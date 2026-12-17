@@ -83,6 +83,7 @@ export function island(scene: T.Scene) {
     [-37, 5],
   ]) {
     const g = group(scene, x, 0, z);
+    g.name = "lighthouse";
     g.scale.setScalar(0.855);
     ball(g, 0x8cbe76, 0, -1, 0, 5, 2, 4);
     cylinder(g, 0xfff6db, 0, 4, 0, 1, 1.6, 7);

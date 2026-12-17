@@ -101,6 +101,7 @@ export async function checkIslandMap(page) {
     await page.screenshot({ path: "/tmp/spot-" + name + ".png" });
     if (name === "風車山丘") {
       await page.reload();
+      await page.click("#play");
       await page.waitForFunction(() => window.game?.actors[0].pos.y > 3.3);
     }
     console.log("PASS: reached", name, hero);

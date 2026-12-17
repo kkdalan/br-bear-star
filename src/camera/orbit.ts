@@ -1,4 +1,5 @@
 import * as T from "three";
+import { wheelSpeed } from "../config/preferences";
 import { view } from "../config/settings";
 import { trees, heightAt, type Vista } from "../world/layout";
 export class Orbit {
@@ -9,6 +10,7 @@ export class Orbit {
   zoom = 1;
   distance = 9;
   groupWidth = 4.8;
+  private lift = 0;
   // Only a named map destination suggests a view. A drag or scroll always wins.
   private vista?: Vista;
   framePlace(view?: Vista) {
@@ -45,8 +47,8 @@ export class Orbit {
         this.yaw -= (e.clientX - p[0]) * 0.006;
         this.pitch = T.MathUtils.clamp(
           this.pitch + (e.clientY - p[1]) * 0.004,
-          -0.035,
-          1.14,
+          -0.035 - this.lift,
+          1.14 - this.lift,
         );
       } else {
         const q = [...points.values()].find((v) => v !== p)!;
@@ -59,7 +61,9 @@ export class Orbit {
     };
     el.onwheel = (e) => {
       e.preventDefault();
-      this.scale(Math.exp(-e.deltaY * 0.001));
+      const unit =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
+      this.scale(Math.exp(-e.deltaY * unit * wheelSpeed() * 0.001));
     };
   }
   scale(f: number) {
@@ -80,15 +84,22 @@ export class Orbit {
       this.center.y,
       heightAt(this.center.x, this.center.z) + 0.92,
     );
+    // Lift the camera over the roofs only beyond the original orbit range.
+    const wide =
+      1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.wideStart);
+    this.lift = T.MathUtils.damp(this.lift, wide * view.wideLift, 9, dt);
+    const pitch = T.MathUtils.clamp(this.pitch + this.lift, -0.035, 1.14);
+    this.pitch = Math.max(this.pitch, -0.035 - this.lift);
     const offset = new T.Vector3().setFromSphericalCoords(
       1,
-      Math.PI / 2 - this.pitch,
+      Math.PI / 2 - pitch,
       this.yaw,
     );
     const fit =
       this.groupWidth /
       (2 * cam.aspect * Math.tan(T.MathUtils.degToRad(cam.fov / 2)));
-    let dist = Math.max(view.distance, fit) / this.zoom;
+    const requested = Math.max(view.distance, fit) / this.zoom;
+    let dist = requested;
     for (const [x, z] of trees) {
       const rel = new T.Vector3(x, 0, z).sub(this.center);
       rel.y = 0;
@@ -96,6 +107,8 @@ export class Orbit {
       if (along > 0 && along < dist + 1 && rel.lengthSq() - along * along < 1.1)
         dist = Math.min(dist, Math.max(6.6, fit / this.zoom, along - 1));
     }
+    // Distant obstructions are already culled along the line of sight.
+    dist = T.MathUtils.lerp(dist, requested, wide);
     this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
     cam.position.copy(this.center).addScaledVector(offset, this.distance);
     // Keep the line of sight clear when looking uphill from the foot of the slope.

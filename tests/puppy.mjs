@@ -29,6 +29,9 @@ export async function checkPuppy(page) {
     );
   });
   await page.goto(entry);
+  await page.waitForSelector("#play:enabled");
+  assert.equal(await page.textContent("#play span"), "繼續遊戲");
+  await page.click("#play");
   await wait(
     () =>
       window.game?.actors.length === 3 && game.renderer.info.render.calls > 0,
@@ -61,6 +64,17 @@ export async function checkPuppy(page) {
   await key("Escape");
   const saved = await all();
   await page.reload();
+  await page.waitForSelector("#play:enabled");
+  const before = await page.evaluate(() =>
+    localStorage.getItem("BrBearCity.island.v2"),
+  );
+  await page.reload();
+  await page.waitForSelector("#play:enabled");
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("BrBearCity.island.v2")),
+    before,
+  );
+  await page.click("#play");
   await wait(() => window.game?.active === 2);
   const restored = await all();
   saved.forEach((p, i) =>

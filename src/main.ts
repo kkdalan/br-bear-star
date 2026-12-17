@@ -1,3 +1,5 @@
+import { renderScale } from "./config/preferences";
+import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
 import { heightAt, type Vista } from "./world/layout";
@@ -42,7 +44,7 @@ const { animateWorld, grass } = island(scene);
 const walk = new AutoWalk(scene);
 const scenery = scene.children.filter((o) => o.userData.occluder);
 const actors = cast.map((spec) => new Actor(createFriend(scene, spec)));
-let active: number = restore(actors),
+let active = 0,
   time = 0,
   last = performance.now();
 function stationary() {
@@ -67,9 +69,9 @@ function cameraTarget() {
   return center.multiplyScalar(1 / total);
 }
 const highlight = selectionRing(scene);
-orbit.center.copy(cameraTarget());
-orbit.center.y = heightAt(orbit.center.x, orbit.center.z) + 1.49;
-window.addEventListener("pagehide", () => save(actors, active));
+window.addEventListener("pagehide", () => {
+  if (!title.open) save(actors, active);
+});
 function selectActor(index: number) {
   walk.cancel();
   if (index !== active) {
@@ -94,6 +96,7 @@ function stopInput() {
   actors[active].velocity.setScalar(0);
 }
 function action(k: string) {
+  if (title.open) return;
   if (k === "Escape") {
     if (map.open) map.close();
     else {
@@ -129,9 +132,15 @@ function action(k: string) {
   }
 }
 const select = hud(action);
-select(active);
-const shortcuts = shortcutPanel(stopInput);
-const paused = () => map.open || shortcuts.open;
+const shortcuts = shortcutPanel(stopInput, resize);
+const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
+  active = restore(actors);
+  others = stationary();
+  select(active);
+  orbit.center.copy(cameraTarget());
+  orbit.center.y = heightAt(orbit.center.x, orbit.center.z) + 1.49;
+});
+const paused = () => title.open || map.open || shortcuts.open;
 const clearInput = setup(action, paused);
 const cancelPointer = scenePointer(
   canvas,
@@ -142,8 +151,8 @@ const cancelPointer = scenePointer(
   selectActor,
   goTo,
 );
-window.onresize = () => {
-  renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
+function resize() {
+  renderer.setPixelRatio(renderScale(devicePixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   orbit.camera.aspect = innerWidth / innerHeight;
   // Widen the vertical field in portrait mode, keeping the camera in front of the shops.
@@ -153,12 +162,23 @@ window.onresize = () => {
     81,
   );
   orbit.camera.updateProjectionMatrix();
-  if (paused()) renderer.render(scene, orbit.camera);
-};
-window.dispatchEvent(new Event("resize"));
+  if (title.open) title.resize(orbit.camera.aspect);
+  else if (paused()) renderer.render(scene, orbit.camera);
+}
+window.addEventListener("resize", resize);
+resize();
 function frame(now: number) {
   const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.05);
   last = now;
+  if (title.open) {
+    time += dt;
+    title.animate(time, dt);
+    animateWorld(time);
+    renderer.render(scene, title.camera);
+    title.ready();
+    requestAnimationFrame(frame);
+    return;
+  }
   if (paused()) {
     requestAnimationFrame(frame);
     return;

@@ -35,6 +35,10 @@ function read(): Save | undefined {
     /* Local storage may be disabled. */
   }
 }
+export function hasSave(actors: Actor[]) {
+  const data = read();
+  return actors.some(({ model }) => valid(data?.points[model.spec.id]));
+}
 export function save(actors: Actor[], active: number) {
   try {
     const points = { ...read()?.points };

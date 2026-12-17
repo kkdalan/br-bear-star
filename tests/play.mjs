@@ -1,3 +1,4 @@
+import { checkWelcome } from "./welcome.mjs";
 import { checkPuppy } from "./puppy.mjs";
 import { checkIslandMap } from "./map.mjs";
 import { checkMovement } from "./movement.mjs";
@@ -23,6 +24,7 @@ try {
     null,
     { timeout: 10000 },
   );
+  await checkWelcome(page);
   await page.waitForTimeout(850);
   assert.equal(await page.getByRole("button", { name: "操控小貓" }).count(), 1);
   assert.equal(await page.getByRole("button", { name: "操控小熊" }).count(), 1);
@@ -119,6 +121,7 @@ try {
   await press("s");
   await wait(() => game.actors[0].pose.sit < 0.01);
   await page.reload();
+  await page.click("#play");
   await wait(() => window.game?.renderer.info.render.calls > 0);
   assert.deepEqual(await shortcuts(), ["A", "S", "D"]);
   await choose("wasd");
@@ -194,11 +197,13 @@ try {
   );
   await page.keyboard.up("w");
   await page.reload();
+  await page.click("#play");
   await wait(() => window.game?.active === 1 && game.actors[1].pos.z < -6);
   await checkMovement(page);
   await checkIslandMap(page);
   await checkPuppy(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
+  await page.click("#play");
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });

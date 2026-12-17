@@ -150,3 +150,78 @@ button.shortcut-row[aria-pressed="true"] {
     max-height: 92dvh;
   }
 }
+
+#shortcuts:not(.system) :is(.system-options, .settings-done) {
+  display: none;
+}
+#shortcuts.system {
+  width: min(420px, 94vw);
+}
+#shortcuts.system section {
+  padding: clamp(12px, 3vw, 21px);
+}
+#shortcuts.system h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.system-options h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  border-top: 1px dashed #d7be96;
+  padding-top: 15px;
+  margin: 18px 0 0;
+}
+.system-options svg {
+  width: 22px;
+}
+.preference {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(3, 1fr);
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.preference label {
+  position: relative;
+  cursor: pointer;
+}
+.preference input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.preference label span {
+  display: block;
+  text-align: center;
+  padding: 9px 0;
+  border-radius: 13px;
+  color: #795337;
+  background: #f3ead7;
+  font-size: 14px;
+}
+.preference input:checked + span {
+  color: #175a53;
+  background: #c6ebdb;
+  box-shadow: inset 0 0 0 2px #73baa4;
+}
+.preference input:focus-visible + span {
+  outline: 2px solid #367d76;
+  outline-offset: 1px;
+}
+.settings-done {
+  width: 100%;
+  margin-top: 17px;
+  height: 42px;
+  background: #ffcf67;
+  box-shadow: 0 3px #df9f41;
+}
+.settings-done:hover {
+  background: #ffdb83;
+}

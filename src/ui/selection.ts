@@ -21,9 +21,12 @@ export function selectionRing(scene: T.Scene) {
     band.rotation.x = -Math.PI / 2;
     circle.add(band);
   }
+  circle.visible = false;
   scene.add(circle);
   return (x: number, z: number) => {
-    if (circle.position.x === x && circle.position.z === z) return;
+    if (circle.visible && circle.position.x === x && circle.position.z === z)
+      return;
+    circle.visible = true;
     const base = heightAt(x, z);
     circle.position.set(x, base + 0.022, z);
     for (const band of circle.children) {

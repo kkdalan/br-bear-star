@@ -1,4 +1,10 @@
 import {
+  choosePreference,
+  options,
+  preference,
+  preferences,
+} from "../config/preferences";
+import {
   chooseLayout,
   currentLayout,
   keyLabel,
@@ -11,7 +17,7 @@ const keyboard = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
   <path d="M5.5 9h.2m4.1 0h.2m4 0h.2m4.1 0h.2M5.5 12.2h.2m4.1 0h.2m4 0h.2m4.1 0h.2M8 15.5h8"/>
 </svg>`;
 
-export function shortcutPanel(pause: () => void) {
+export function shortcutPanel(pause: () => void, resize: () => void) {
   const trigger = document.querySelector<HTMLButtonElement>("#keyboard")!;
   trigger.innerHTML = keyboard;
   const panel = document.createElement("dialog");
@@ -22,6 +28,25 @@ export function shortcutPanel(pause: () => void) {
     <button type="button" aria-label="關閉鍵盤配置">
       <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button></div>
+    <div class="system-options">
+      ${preferences
+        .map(
+          (
+            key,
+          ) => `<div class="preference" role="group" aria-label="${options[key].label}">
+        <span>${options[key].label}</span>
+        ${options[key].choices
+          .map(
+            (label, i) => `<label>
+        <input type="radio" name="${key}" value="${i}" ${i === preference(key) ? "checked" : ""}>
+        <span>${label}</span></label>`,
+          )
+          .join("")}
+      </div>`,
+        )
+        .join("")}
+      <h3>${keyboard}鍵盤配置</h3>
+    </div>
     <div class="shortcut-row" aria-hidden="true"><span></span><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span></div>
     ${layouts
       .map(({ id, move, jump, sit, wave }) => {
@@ -32,8 +57,20 @@ export function shortcutPanel(pause: () => void) {
         <kbd>${j}</kbd><kbd>${s}</kbd><kbd>${w}</kbd></button>`;
       })
       .join("")}
+    <button class="settings-done" type="button">完成</button>
   </section>`;
   document.body.append(panel);
+  for (const key of preferences) {
+    const choices = panel.querySelectorAll<HTMLInputElement>(
+      `input[name="${key}"]`,
+    );
+    choices.forEach((choice, i) => {
+      choice.onchange = () => {
+        choosePreference(key, i);
+        if (key === "quality") resize();
+      };
+    });
+  }
   const rows = panel.querySelectorAll<HTMLButtonElement>("[data-layout]");
   function refresh() {
     rows.forEach((row) =>
@@ -56,22 +93,41 @@ export function shortcutPanel(pause: () => void) {
     row.onclick = () => {
       chooseLayout(layouts[i]);
       refresh();
-      panel.close();
+      if (!panel.classList.contains("system")) panel.close();
     };
   });
-  trigger.onclick = () => {
+  const close = panel.querySelector<HTMLButtonElement>(
+    ".shortcut-title button",
+  )!;
+  const show = (system: boolean) => {
     pause();
+    panel.classList.toggle("system", system);
+    const heading = panel.querySelector("h2")!;
+    heading.innerHTML = system ? "系統設定" : keyboard + "鍵盤配置";
+    close.setAttribute("aria-label", system ? "關閉系統設定" : "關閉鍵盤配置");
     panel.showModal();
+    if (system) {
+      panel.scrollTop = 0;
+      close.focus({ preventScroll: true });
+      return;
+    }
     panel
       .querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
       .focus({ preventScroll: true });
   };
-  panel.querySelector<HTMLButtonElement>(".shortcut-title button")!.onclick =
-    () => panel.close();
+  close.onclick = () => panel.close();
+  panel.querySelector<HTMLButtonElement>(".settings-done")!.onclick = () =>
+    panel.close();
   panel.onclick = (event) => {
     if (event.target === panel) panel.close();
   };
   // Keep native dialog Escape, Tab and Space separate from game controls.
   panel.onkeydown = (event) => event.stopPropagation();
-  return panel;
+  trigger.onclick = () => show(false);
+  return {
+    showSystem: () => show(true),
+    get open() {
+      return panel.open;
+    },
+  };
 }

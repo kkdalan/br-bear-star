@@ -8,28 +8,299 @@
     />
     <title>Br. Bear City · 蜜灣島</title>
     <link rel="icon" href="data:," />
+    <style>
+      body.opening {
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(#8ad9fc, #fff6da 65%, #c4dd95);
+        height: 100dvh;
+      }
+      .opening header,
+      .opening footer {
+        display: none;
+      }
+      #welcome {
+        position: fixed;
+        inset: 0;
+      }
+      #welcome h1 {
+        position: absolute;
+        top: 4%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(85vw, 87vh);
+        margin: 0;
+      }
+      #welcome h1 svg {
+        display: block;
+        width: 100%;
+      }
+      .loading #welcome nav {
+        display: none;
+      }
+      .loading #welcome h1 {
+        top: 45%;
+        transform: translate(-50%, -50%);
+      }
+      .loading #welcome::before {
+        content: "載入中…";
+        position: absolute;
+        left: 50%;
+        top: 63%;
+        transform: translateX(-50%);
+        color: #714630;
+        font:
+          bold 17px "PingFang TC",
+          sans-serif;
+        letter-spacing: 0.1em;
+      }
+    </style>
   </head>
-  <body>
+  <body class="opening loading">
     <canvas
       id="stage"
       aria-label="點布偶或頭像選角，方向鍵移動，右下角可調整鍵盤配置，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"
     ></canvas>
+    <main id="welcome" aria-label="Br. Bear City 蜜灣島">
+      <h1>
+        <svg
+          viewBox="0 0 860 260"
+          role="img"
+          aria-label="Br. Bear City 蜜灣島"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <defs>
+            <!-- The letters follow a shallow arc, drawn as round piping on a patch. -->
+            <path
+              id="capital-b"
+              d="M0 0V-87C65-103 70-48 12-47C78-54 69 10 0 0Z"
+            />
+            <path id="letter-r" d="M0 0V-56M0-28Q6-60 33-60" />
+            <g id="bear-type" fill="none">
+              <use
+                href="#capital-b"
+                transform="translate(76 168) rotate(-13)"
+              />
+              <use
+                href="#letter-r"
+                transform="translate(158 151) rotate(-10)"
+              />
+              <path d="M207 142l.2-.5" />
+              <use
+                href="#capital-b"
+                transform="translate(253 133) rotate(-6)"
+              />
+
+              <g transform="translate(466 123) rotate(2)">
+                <path d="M0-56V0 M-1-36C-9-71-54-60-51-24C-48 10-7 8-1-23" />
+              </g>
+              <use href="#letter-r" transform="translate(500 126) rotate(4)" />
+            </g>
+            <g id="city-type" fill="none">
+              <path d="M642 66C624 36 571 48 570 97C568 132 601 149 629 128" />
+              <path d="M671 91L661 145" />
+              <path d="M723 78L710 133Q703 162 730 156M696 103L738 112" />
+              <path
+                d="M768 118C756 151 749 175 772 175Q797 177 808 129L790 184Q777 223 741 197"
+              />
+            </g>
+            <path
+              id="letter-e"
+              fill="none"
+              d="M340 98L392 90C390 49 336 54 336 94C336 126 369 134 389 116"
+            />
+            <g id="lettering">
+              <use href="#letter-e" />
+              <use href="#bear-type" />
+              <use href="#city-type" />
+            </g>
+            <g id="daisy">
+              <path
+                fill="#fff9e9"
+                stroke="#fff9e9"
+                stroke-width="6"
+                d="M0-15C5-32 24-22 15-8C33-10 30 11 15 9C22 26 3 29 0 15C-6 31-24 20-14 8C-31 9-30-11-14-9C-21-24-4-29 0-15Z"
+              />
+              <circle r="9" fill="#ffba41" />
+            </g>
+            <path id="glow" d="M0-19Q3-3 15 0Q3 3 0 19Q-3 3-15 0Q-3-3 0-19Z" />
+          </defs>
+          <g
+            fill="#ffbd41"
+            stroke="#fffbed"
+            stroke-width="7"
+            paint-order="stroke"
+          >
+            <use href="#glow" transform="translate(26 144) rotate(-9)" />
+            <use
+              href="#glow"
+              transform="translate(193 52) rotate(8) scale(.85)"
+            />
+            <use
+              href="#glow"
+              transform="translate(791 70) rotate(9) scale(1.15)"
+            />
+            <use href="#glow" transform="translate(839 118) scale(.56)" />
+          </g>
+          <use
+            href="#lettering"
+            stroke="#bb7240"
+            stroke-width="45"
+            transform="translate(0 9)"
+          />
+          <use
+            href="#lettering"
+            stroke="#fffae8"
+            stroke-width="47"
+            transform="translate(0 3)"
+          />
+          <use href="#lettering" stroke="#fffae8" stroke-width="46" />
+          <use
+            href="#bear-type"
+            stroke="#522c25"
+            stroke-width="22"
+            transform="translate(0 4)"
+          />
+          <use
+            href="#letter-e"
+            stroke="#522c25"
+            stroke-width="18"
+            transform="translate(0 4)"
+          />
+          <use href="#letter-e" stroke="#794530" stroke-width="18" />
+          <use href="#bear-type" stroke="#794530" stroke-width="22" />
+          <use
+            href="#city-type"
+            stroke="#22605b"
+            stroke-width="22"
+            transform="translate(0 4)"
+          />
+          <use href="#city-type" stroke="#309d95" stroke-width="22" />
+          <path
+            d="M678 69C668 58 654 44 667 35Q678 28 684 41Q697 30 705 42C711 53 693 64 678 69Z"
+            fill="#ff8479"
+            stroke="#fffae8"
+            stroke-width="8"
+          />
+          <g stroke="#fff8de" stroke-width="8">
+            <path
+              fill="#f29937"
+              d="M305 181L228 185L253 209L237 242L319 232Z M555 181L632 185L607 209L623 242L541 232Z"
+            />
+            <path
+              fill="#f6b343"
+              d="M292 172Q430 150 568 172L565 231Q430 214 295 231Z"
+            />
+          </g>
+          <path
+            fill="#ffcf65"
+            d="M296 175Q430 154 564 175L562 219Q430 204 298 219Z"
+          />
+          <path
+            d="M310 181Q430 163 550 181M310 216Q430 202 550 216"
+            stroke="#fff5cc"
+            stroke-width="3"
+            stroke-dasharray="6 7"
+            fill="none"
+          />
+          <use
+            href="#daisy"
+            transform="translate(300 201) rotate(-15) scale(.78)"
+          />
+          <use
+            href="#daisy"
+            transform="translate(560 201) rotate(15) scale(.78)"
+          />
+          <text
+            x="430"
+            y="204"
+            text-anchor="middle"
+            font-size="34"
+            fill="#653a23"
+            font-weight="900"
+            stroke="#653a23"
+            stroke-width=".7"
+          >
+            蜜　灣　島
+          </text>
+        </svg>
+      </h1>
+      <nav aria-label="主選單">
+        <button id="play" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M5 4.6Q5 .7 8.2 2.5l13 7.5q3.1 2 0 4l-13 7.5Q5 23.3 5 19.4Z"
+            />
+          </svg>
+          <span aria-live="polite">載入中…</span>
+        </button>
+        <button
+          id="guide-button"
+          aria-haspopup="dialog"
+          aria-controls="guide"
+          type="button"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+            <path
+              d="M5.5 9q1-0.5 3 .2m7 0q2-.7 3-.2M5.5 13q1-0.5 3 .2m7 0q2-.7 3-.2"
+            />
+          </svg>
+          操作說明
+        </button>
+        <button
+          id="system-settings"
+          aria-haspopup="dialog"
+          aria-controls="shortcuts"
+          type="button"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9.8 2h4.4l.7 2.5 2 .9 2.4-1.2 2.2 3.7-1.8 2v4.2l1.8 2-2.2 3.7-2.4-1.2-2 .9-.7 2.5H9.8l-.7-2.5-2-.9-2.4 1.2-2.2-3.7 1.8-2V9.9l-1.8-2 2.2-3.7 2.4 1.2 2-.9Z"
+            />
+            <circle cx="12" cy="12" r="3.6" />
+          </svg>
+          系統設定
+        </button>
+      </nav>
+      <dialog id="guide" aria-labelledby="guide-title">
+        <section>
+          <div class="shortcut-title">
+            <h2 id="guide-title">操作說明</h2>
+            <button type="button" aria-label="關閉操作說明">
+              <svg
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <dl>
+            <dt>換角色</dt>
+            <dd>點布偶或頭像，長按可以摸摸牠</dd>
+            <dt>散步</dt>
+            <dd>點地面自動走，或用<span id="move-keys"></span>移動</dd>
+            <dt>奔跑</dt>
+            <dd>移動時按住 Shift，或把搖桿推到底</dd>
+            <dt>動作</dt>
+            <dd id="action-keys"></dd>
+            <dt>鏡頭</dt>
+            <dd>拖曳旋轉，滾輪或雙指縮放，C 回正</dd>
+            <dt>地圖</dt>
+            <dd>按 Esc 或點地圖，選地名就會走過去</dd>
+          </dl>
+        </section>
+      </dialog>
+    </main>
     <header>
-      <strong
-        ><svg viewBox="0 0 48 44">
-          <g fill="#74472f">
-            <circle cx="10" cy="10" r="8" />
-            <circle cx="38" cy="10" r="8" />
-            <rect x="2" y="5" width="44" height="37" rx="18" />
-          </g>
-          <g fill="#fff2d3">
-            <circle cx="15" cy="22" r="2.3" />
-            <circle cx="33" cy="22" r="2.3" />
-            <ellipse cx="24" cy="29" rx="8.5" ry="6.8" />
-          </g>
-          <path fill="#74472f" d="M20 26Q24 24 28 26Q24 33 20 26" /></svg
-        >Br. Bear City</strong
-      >
+      <strong>Br. Bear City</strong>
       <nav id="views" aria-label="角色選擇"></nav>
       <aside>
         <button

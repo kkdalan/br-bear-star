@@ -54,9 +54,6 @@ strong {
   letter-spacing: -1.1px;
   text-shadow: 0 2px #ffffff70;
 }
-strong svg {
-  width: 1.45em;
-}
 aside,
 nav {
   pointer-events: auto;
@@ -242,6 +239,6 @@ kbd {
 strong {
   background: #fffae9e8;
   border-radius: 36px;
-  padding: 7px 18px 7px 10px;
+  padding: 9px 18px;
   box-shadow: 0 3px 10px #68472313;
 }
