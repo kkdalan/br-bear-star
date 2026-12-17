@@ -20,23 +20,23 @@ renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
   orbit = new Orbit(canvas);
 scene.fog = new T.FogExp2(0xfff6df, 0.013);
-const sun = new T.DirectionalLight(0xffeed3, 2.05);
-sun.position.set(-8, 13, 6);
+const sun = new T.DirectionalLight(0xffeed5, 3.03);
+sun.position.set(-11, 12, 6.5);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, {
-  left: -26,
-  right: 26,
-  top: 26,
-  bottom: -26,
+  left: -28,
+  right: 28,
+  top: 28,
+  bottom: -28,
   far: 68,
 });
-sun.shadow.normalBias = 0.018;
-sun.shadow.bias = -0.00025;
+sun.shadow.normalBias = 0.012;
+sun.shadow.bias = -0.00012;
 sun.position.multiplyScalar(2);
-scene.add(sun, new T.HemisphereLight(0xfffbf3, 0xffe1cc, 1.63));
-const rim = new T.DirectionalLight(0xffe6c1, 1.4);
-rim.position.set(2, 4, -5);
+scene.add(sun, new T.HemisphereLight(0xd5e9ff, 0xffead6, 1.46));
+const rim = new T.DirectionalLight(0xffefd9, 0.69);
+rim.position.set(2, 3, -5);
 scene.add(rim);
 const { animateWorld, grass } = island(scene);
 const walk = new AutoWalk(scene);

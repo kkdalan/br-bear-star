@@ -1,3 +1,4 @@
+import { plantTurf } from "./botany/turf";
 import { plantTrees } from "./botany/trees";
 import { plantMeadow } from "./botany/garden";
 import { createGround } from "./ground";
@@ -116,6 +117,7 @@ export function island(scene: T.Scene) {
   }
   plantTrees(scene);
   plantMeadow(scene, isMeadow, shade);
+  plantTurf(scene, isMeadow);
   const obj = new T.Object3D();
   scene.traverse((m) => {
     if (
@@ -130,9 +132,10 @@ export function island(scene: T.Scene) {
   });
   const petals = new T.InstancedMesh(
     new T.SphereGeometry(1, 5, 3),
-    new T.MeshBasicMaterial({ color: 0xffbdcb }),
+    new T.MeshStandardMaterial({ color: 0xffbdcb, roughness: 0.8 }),
     130,
   );
+  petals.receiveShadow = true;
   scene.add(petals);
   const starts = Array.from({ length: 130 }, () => [
     rng() * 28 - 14,

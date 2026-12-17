@@ -25,7 +25,8 @@ export function move(
     oldZ = p.z;
   p.add(delta);
   p.y = 0;
-  p.clampLength(0, walkRadius);
+  // Avoid rounding in-bounds coordinates when restoring a stationary plush.
+  if (p.lengthSq() > walkRadius * walkRadius) p.setLength(walkRadius);
   function push(x: number, z: number, r: number) {
     const dx = p.x - x,
       dz = p.z - z,

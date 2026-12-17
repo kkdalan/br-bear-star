@@ -1,3 +1,4 @@
+import { paintLawn, terrainMaterial } from "./botany/turf";
 import * as T from "three";
 import { shape } from "../core/shapes";
 import { grassEdge, heightAt, radius, street, trail } from "./layout";
@@ -18,17 +19,19 @@ export function createGround(scene: T.Scene) {
   c.strokeStyle = "#edc989";
   c.lineWidth = 0.36;
   c.stroke(lawn);
-  c.fillStyle = "#94cc71";
-  c.fill(lawn);
+  paintLawn(c, lawn);
   c.lineJoin = c.lineCap = "round";
   const path = new Path2D(trail);
   const road = new Path2D(street);
   for (const [width, color] of [
-    [1.85, "#bfc968"],
-    [1.61, "#f3d69a"],
+    [1.87, "#aaad64"],
+    [1.61, "#e9cb94"],
   ] as const) {
     c.lineWidth = width;
-    c.strokeStyle = color;
+    const pathColor = c.createRadialGradient(0, 0, 2.8, 0, 0, 5.3);
+    pathColor.addColorStop(0, color + "00");
+    pathColor.addColorStop(1, color);
+    c.strokeStyle = pathColor;
     c.stroke(path);
   }
   // Fade the trail where it meets the sandy shore.
@@ -37,12 +40,6 @@ export function createGround(scene: T.Scene) {
   shore.addColorStop(1, "#ffe2a500");
   c.fillStyle = shore;
   c.fillRect(-2, -23, 7, 5.5);
-  // Blend the footpath into the meadow at the starting clearing.
-  const fade = c.createRadialGradient(0, 0, 2.8, 0, 0, 5.3);
-  fade.addColorStop(0, "#94cc71");
-  fade.addColorStop(1, "#94cc7100");
-  c.fillStyle = fade;
-  c.fillRect(-6, -6, 12, 12);
   c.lineWidth = 5.7;
   c.strokeStyle = "#efcd9b";
   c.stroke(road);
@@ -74,7 +71,7 @@ export function createGround(scene: T.Scene) {
   c.stroke();
   // Fine flecks in the sand and soft patches of light across the lawn.
   for (let i = 0; i < 82000; i++) {
-    c.fillStyle = i < 3000 ? "#5283310b" : i % 2 ? "#7364261d" : "#fffdd04a";
+    c.fillStyle = i < 3000 ? "#44682e0b" : i % 2 ? "#523c1f16" : "#fffdd028";
     c.beginPath();
     c.ellipse(
       (rng() - 0.5) * radius * 2,
@@ -94,14 +91,7 @@ export function createGround(scene: T.Scene) {
   const p = geometry.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, heightAt(p.getX(i), -p.getY(i)));
   geometry.computeVertexNormals();
-  const grass = shape(
-    scene,
-    geometry,
-    new T.MeshStandardMaterial({ map: tex }),
-    0,
-    0.002,
-    0,
-  );
+  const grass = shape(scene, geometry, terrainMaterial(tex), 0, 0.002, 0);
   grass.rotation.x = -Math.PI / 2;
   c.resetTransform();
   function isMeadow(x: number, z: number) {
@@ -118,9 +108,9 @@ export function createGround(scene: T.Scene) {
       v = (z + radius) * scale,
       r = size * scale;
     const shadow = c.createRadialGradient(u, v, 0, u, v, r);
-    shadow.addColorStop(0, "#25482169");
-    shadow.addColorStop(0.49, "#34592832");
-    shadow.addColorStop(1, "#43602c00");
+    shadow.addColorStop(0, "#142f2b85");
+    shadow.addColorStop(0.49, "#1c402c3c");
+    shadow.addColorStop(1, "#31533900");
     c.fillStyle = shadow;
     c.fillRect(u - r, v - r, 2 * r, 2 * r);
   }

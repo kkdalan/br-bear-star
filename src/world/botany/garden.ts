@@ -4,11 +4,11 @@ import { heightAt, shops, trees } from "../layout";
 import { Kit, offset, pos } from "./pieces";
 
 const tau = 2 * Math.PI;
-const leaves = [0x258055, 0x4c9a49, 0x57b444, 0x7abb40, 0x419653];
+const leaves = [0x35664b, 0x518145, 0x709839, 0x95ae46, 0x47783b];
 const meadowColors = [
-  0xfff8de, 0xfffaf0, 0xffb32c, 0xff9197, 0xff855d, 0xffc2ca, 0xffdf56,
+  0xfff4d9, 0xfffafa, 0xf8b229, 0xe9677b, 0xf2825d, 0xf6a7be, 0xffdc61,
 ];
-const sprig = 0x3e9345;
+const sprig = 0x49773d;
 
 function rosette(
   kit: Kit,
@@ -18,8 +18,8 @@ function rosette(
   mint: boolean,
 ) {
   const shades = mint
-    ? [0x318571, 0x56b998, 0x8cd5ac]
-    : [0x298354, 0x49a04c, 0x80c449];
+    ? [0x386c61, 0x63997d, 0x96bfa0]
+    : [0x305f41, 0x578441, 0x96b449];
   for (let layer = 0; layer < 3; layer++) {
     const count = 8 - 2 * layer;
     for (let j = 0; j < count; j++) {
@@ -67,7 +67,7 @@ function daisy(
     col,
     yaw,
     tilt,
-    col === 0xffb32c ? 0xca5626 : 0xffae1d,
+    col === meadowColors[2] ? 0xab541e : 0xe89a21,
   );
 }
 // Two whorls of individually cupped petals, like the curved parts of a toy chrysanthemum.
@@ -82,8 +82,8 @@ function chrysanthemum(
 ) {
   const tip = offset(base, a, 0.1 * h, h);
   const elbow = offset(base, a + 0.97, h * 0.094, h * 0.46);
-  kit.rod(base, elbow, h * 0.047, 0x277346);
-  kit.rod(elbow, tip, h * 0.035, 0x247343);
+  kit.rod(base, elbow, h * 0.047, 0x32583c);
+  kit.rod(elbow, tip, h * 0.035, 0x345f40);
   for (let j = 0; j < 3; j++) {
     const at = base.clone().lerp(tip, 0.24 + 0.18 * j);
     const angle = a + 2.38 * j;
@@ -224,7 +224,7 @@ export function plantMeadow(
         leaves[Math.floor(rand() * leaves.length)],
       );
     }
-    if (i % 4 === 0) kit.add("stud", 0x669e33, hub, 0.062, 0.062, 0.062);
+    if (i % 4 === 0) kit.add("stud", 0x527635, hub, 0.062, 0.062, 0.062);
   }
   for (let i = 0; i < 430; i++) {
     const a = rand() * tau,
@@ -288,8 +288,8 @@ export function plantMeadow(
           0.49 + rand() * 0.24,
           a,
           glade ? 0.201 : 0.247,
-          coral ? 0xff7045 : 0xff88ac,
-          coral ? 0xffb329 : 0xffbfd4,
+          coral ? 0xe95b37 : 0xe16d91,
+          coral ? 0xffae29 : 0xffb6cc,
         );
       } else
         daisy(
@@ -303,5 +303,5 @@ export function plantMeadow(
         );
     }
   }
-  for (const kit of beds.values()) kit.finish(scene, false);
+  for (const kit of beds.values()) kit.finish(scene, { shadowStuds: false });
 }

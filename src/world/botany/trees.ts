@@ -3,9 +3,9 @@ import { group } from "../../core/shapes";
 import { cherry, heightAt, trees } from "../layout";
 import { Kit, offset, pos } from "./pieces";
 
-const bark = [0x774028, 0x874428, 0x99542e, 0x693626];
-const jade = [0x267851, 0x30885b, 0x3a9e5d, 0x51ad65, 0x64bd60, 0x82c94e];
-const pink = [0xff95b2, 0xffaec8, 0xffd2e1, 0xffede9, 0xf5769e, 0xffbed5];
+const bark = [0x624435, 0x785343, 0x835d48, 0x553b31];
+const jade = [0x1c5343, 0x2c6d50, 0x3c864e, 0x589c4a, 0x7eb34e, 0xa4c95e];
+const pink = [0xe892a9, 0xfdaec2, 0xffd0d8, 0xffeee9, 0xe27893, 0xf7bfd2];
 const tau = Math.PI * 2;
 
 // A branch is a chain of tapered pieces with a short collar at the joint.
@@ -22,7 +22,7 @@ function fan(
   sakura: boolean,
   rand: () => number,
 ) {
-  const woody = sakura ? 0x864733 : 0x316844;
+  const woody = sakura ? 0x775142 : 0x365e3d;
   const start = base.clone();
   const tip = offset(start, yaw, 0.78 * size, 0.21 * size);
   const girth = 0.063 * size;
@@ -30,7 +30,10 @@ function fan(
   for (let j = 0; j < 3; j++) {
     const hub = start.clone().lerp(tip, 0.24 + j * 0.38);
     const radius = (j === 2 ? 0.33 : 0.39) * size;
-    const leafColor = () => jade[Math.floor(rand() * jade.length)];
+    // Lower, older fans are blue-green. Young tips face the open sky.
+    const sky = T.MathUtils.clamp((base.y - 2.45) / 2.5, 0, 1);
+    const leafColor = () =>
+      jade[Math.min(5, Math.floor(rand() * 3.45 + sky * 1.55 + j * 0.48))];
     for (const side of [-1, 1]) {
       const direction = yaw + side * (0.87 + (2 - j) * 0.23);
       const node = offset(hub, direction, radius, 0.067 * size);
@@ -43,7 +46,7 @@ function fan(
           0.32,
           0.44 * size,
           0.18 * size,
-          rand() < 0.5 ? 0xba6777 : 0xffb0c6,
+          rand() < 0.5 ? 0xb86472 : 0xec98af,
         );
         kit.flower(
           node,
@@ -51,7 +54,7 @@ function fan(
           pink[Math.floor(rand() * pink.length)],
           direction,
           0.24 + rand() * 1.43,
-          rand() < 0.48 ? 0xef5988 : 0xffb539,
+          rand() < 0.48 ? 0xc8526d : 0xef9b40,
         );
         if (j === 1)
           kit.flower(
@@ -93,11 +96,11 @@ function fan(
       }
     }
   }
-  if (!sakura) kit.leaf(tip, yaw, 0.24, 0.5 * size, 0.35 * size, 0x66b554);
+  if (!sakura) kit.leaf(tip, yaw, 0.24, 0.5 * size, 0.35 * size, 0x8eae44);
   else kit.flower(tip, 0.213 * size, 0xffcbda, yaw, 1.36, 0xf25883);
   kit.add(
     "stud",
-    sakura ? 0xffa8c2 : 0x499e50,
+    sakura ? 0xffa8c2 : 0x4e803f,
     base,
     0.097 * size,
     0.094 * size,
@@ -152,13 +155,13 @@ function assembleTree(
     [fork, 0.59],
     [bend, 0.465],
   ] as const) {
-    kit.add("brick", 0x824527, center, width, 0.26, width, turn);
+    kit.add("brick", 0x674635, center, width, 0.26, width, turn);
     const axis = pos(Math.sin(yaw), 0, Math.cos(yaw));
     for (const side of [-1, 1]) {
       const pivot = center.clone().addScaledVector(axis, side * width * 0.5);
       kit.add(
         "stud",
-        0x995532,
+        0x8a624b,
         pivot,
         0.109,
         0.067,
@@ -177,10 +180,10 @@ function assembleTree(
     const ankle = offset(bottom, a, 0.419, 0.62);
     bough(kit, knee, ankle, 0.208, j);
     bough(kit, ankle, foot, 0.17, j + 1);
-    kit.add("joint", 0x6b3c25, foot, 0.155, 0.142, 0.155);
+    kit.add("joint", 0x503c30, foot, 0.155, 0.142, 0.155);
     kit.add(
       "stud",
-      0x895131,
+      0x6d503c,
       foot.clone().add(pos(0, 0.064, 0)),
       0.094,
       0.052,
@@ -210,7 +213,7 @@ function assembleTree(
       const plate = tip.clone().add(pos(0, 0.026, 0));
       kit.add(
         "brick",
-        sakura ? 0xa65c4c : 0x366f40,
+        sakura ? 0x95584c : 0x426735,
         plate,
         0.465,
         0.118,

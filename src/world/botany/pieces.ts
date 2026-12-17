@@ -1,3 +1,4 @@
+import { materials } from "./materials";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
@@ -84,6 +85,20 @@ function blade(petal = false) {
   const n = (rows - 1) * 4;
   indices.push(0, 1, 2, 0, 2, 3, n, n + 2, n + 1, n, n + 3, n + 2);
   geom.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  // Tightly packed roots receive less skylight than the thin outer edge.
+  const tones = [];
+  for (let row = 0; row < rows; row++) {
+    const t = row / (rows - 1);
+    for (let edge = 0; edge < 4; edge++) {
+      const exposure = (0.54 + 0.59 * Math.sqrt(t)) * (edge === 3 ? 0.84 : 1);
+      tones.push(
+        exposure * (0.88 + 0.34 * t),
+        exposure,
+        exposure * (1.11 - 0.27 * t),
+      );
+    }
+  }
+  geom.setAttribute("color", new T.Float32BufferAttribute(tones, 3));
   geom.setIndex(indices);
   geom.computeVertexNormals();
   return geom;
@@ -156,13 +171,6 @@ export const parts = {
   ),
 };
 type Piece = keyof typeof parts;
-const plastic = new T.MeshStandardMaterial({
-  roughness: 0.38,
-  metalness: 0.015,
-});
-const socketMaterial = plastic.clone();
-socketMaterial.vertexColors = true;
-
 // Group repeated parts per tree or meadow tile. The same meshes serve all colours.
 export class Kit {
   private groups = new Map<Piece, { matrix: T.Matrix4; color: T.Color }[]>();
@@ -235,11 +243,11 @@ export class Kit {
       .add(origin);
     this.add("stud", heart, cap, r * 0.352, r * 0.34, r * 0.352, rot);
   }
-  finish(parent: T.Object3D, castShadow = true) {
+  finish(parent: T.Object3D, { shadowStuds = true } = {}) {
     for (const [key, pieces] of this.groups) {
       const batch = new T.InstancedMesh(
         parts[key],
-        key === "stud" ? socketMaterial : plastic,
+        materials[key],
         pieces.length,
       );
       batch.name = "botany-" + key;
@@ -247,7 +255,8 @@ export class Kit {
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, color);
       });
-      batch.castShadow = castShadow;
+      // Tiny recessed fasteners in the grass need no separate shadow draw.
+      batch.castShadow = shadowStuds || key !== "stud";
       batch.receiveShadow = true;
       parent.add(batch);
     }
