@@ -9,6 +9,9 @@ export class AutoWalk {
   constructor(scene: Scene) {
     this.marker = destination(scene);
   }
+  get waypoint() {
+    return this.route[0];
+  }
   get target() {
     return this.route.at(-1);
   }

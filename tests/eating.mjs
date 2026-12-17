@@ -8,7 +8,14 @@ export async function checkEating(page) {
   const tray = page.locator("#snack-tray");
   await key("1");
   await open();
-  assert.equal(await tray.locator("[data-food]").count(), 6);
+  assert.deepEqual(await tray.locator("[data-food] span").allTextContents(), [
+    "炸雞",
+    "御飯糰",
+    "草莓牛奶",
+    "甜甜圈",
+    "鯛魚燒",
+    "抹茶蛋糕",
+  ]);
   await key("Escape");
   assert(
     (await tray.isHidden()) && (await page.locator("#island-map").isHidden()),
@@ -33,9 +40,9 @@ export async function checkEating(page) {
   await key("e");
   await wait(() => game.actors[1].pose.sit > 0.96);
   await open();
-  await tray.getByRole("button", { name: "草莓蛋糕" }).click();
+  await tray.getByRole("button", { name: "抹茶蛋糕" }).click();
   await wait(
-    () => game.actors[1].model.body.getObjectByName("cake")?.scale.x > 0.95,
+    () => game.actors[1].model.body.getObjectByName("matcha")?.scale.x > 0.95,
   );
   assert(
     await page.evaluate(() => game.sitting && game.actors[1].pose.sit > 0.96),
@@ -45,7 +52,7 @@ export async function checkEating(page) {
     await page.evaluate(
       () =>
         !game.actors[1].eating.kind &&
-        !game.actors[1].model.body.getObjectByName("cake"),
+        !game.actors[1].model.body.getObjectByName("matcha"),
     ),
   );
   await open();
@@ -57,8 +64,15 @@ export async function checkEating(page) {
   await wait(() => !game.actors[2].eating.kind);
   await wait(() => game.actors[2].velocity.length() < 0.01);
   await key("b");
+  assert.equal(
+    await tray
+      .locator(".preferred:focus")
+      .textContent()
+      .then((s) => s.trim()),
+    "炸雞",
+  );
   await key("Enter");
-  await wait(() => game.actors[2].eating.kind === "biscuit");
+  await wait(() => game.actors[2].eating.kind === "chicken");
   await key("Space");
   await wait(() => game.actors[2].h > 0.3 && !game.actors[2].eating.kind);
   await wait(() => game.actors[2].h === 0);

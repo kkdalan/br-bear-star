@@ -3,7 +3,7 @@ import type { Abilities } from "./abilities";
 import * as T from "three";
 import { ball, group, line, type Paint } from "../core/shapes";
 import type { SnackSpec } from "../food/menu";
-import { groom } from "./groom";
+import { foot, plushFoot } from "./feet";
 import { polish } from "./textiles";
 
 export interface Motion {
@@ -29,6 +29,7 @@ export interface CharacterSpec {
   spawn: readonly [number, number];
   scale: number;
   headHeight: number;
+  torsoWidth?: number; // Lateral scale of the shirt, including its trim.
   snack: SnackSpec;
   look: number;
   earAngle: number;
@@ -42,6 +43,7 @@ export interface CharacterSpec {
   eye: (head: T.Group, side: number) => { eye: T.Group; lid: T.Group };
   tail: (body: T.Group, fur: Paint) => T.Group;
   dress: (body: T.Group, fur: Paint) => (arm: T.Group) => T.Group;
+  toeThread: number;
   foot: (leg: T.Group) => void;
   animate?: (model: Friend, motion: Motion) => void;
 }
@@ -109,7 +111,12 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   const body = group(root),
     head = group(body, 0, spec.headHeight, 0.02);
   const fur = spec.fur();
-  const makeSleeve = spec.dress(body, fur);
+  // Widen the silhouette without pushing the chest forward. Sleeves pivot
+  // at the adjusted shoulders, but keep their original length and shape.
+  const torso = group(body);
+  torso.scale.x = spec.torsoWidth ?? 1;
+  const makeSleeve = spec.dress(torso, fur);
+  const shoulder = 0.456 * torso.scale.x;
   const tail = spec.tail(body, fur);
   const restingMouth = spec.face(head, fur);
   const legs: T.Group[] = [],
@@ -119,16 +126,11 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
     eyes: T.Group[] = [],
     lids: T.Group[] = [];
   for (const side of [-1, 1]) {
-    const leg = group(body, side * 0.246, 0.482, 0);
+    const leg = group(body, side * foot.halfStance, foot.hip, 0);
     legs.push(leg);
-    groom(
-      ball(leg, fur, 0, -0.216, 0.027, 0.219, 0.269, 0.246),
-      3050,
-      0.114,
-      spec.curly,
-    );
+    plushFoot(leg, fur, spec.curly, spec.toeThread);
     spec.foot(leg);
-    const arm = group(body, side * 0.456, 1.03, 0);
+    const arm = group(body, side * shoulder, 1.03, 0);
     arms.push(arm);
     paws.push(makeSleeve(arm));
     ears.push(spec.ear(head, side, fur));

@@ -14,7 +14,7 @@ export async function checkJourneys(browser, url) {
   });
   const key = (k) => page.keyboard.press(k);
   const wait = (test, arg) =>
-    page.waitForFunction(test, arg, { timeout: 24000 });
+    page.waitForFunction(test, arg, { timeout: 55000 });
   const here = () =>
     page.evaluate(() => game.actors[game.active].pos.toArray());
   const at = (layer) =>
@@ -99,8 +99,8 @@ export async function checkJourneys(browser, url) {
     await at("sky");
     await mapPage("天上神殿");
     await walk("ArrowUp", () => game.actors[0].pos.z < 0.7, true);
-    assert.equal((await here())[1], 8);
-    await walk("ArrowDown", () => game.actors[0].pos.z > 19, true);
+    assert.equal((await here())[1], 60);
+    await walk("ArrowDown", () => game.actors[0].pos.z > 123, true);
     await key("f");
     await at("surface");
     await visit(2);

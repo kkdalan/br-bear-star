@@ -83,8 +83,10 @@ export const puppy: CharacterSpec = {
   <ellipse cx="20" cy="25" rx="7.9" ry="7.4" fill="#fff5ee"/>
   <g fill="#261d1e"><circle cx="14" cy="19" r="1.85"/><circle cx="26" cy="19" r="1.85"/><ellipse cx="20" cy="22.5" rx="2.8" ry="1.85"/></g>
   <path stroke="#492e21" d="M20 24v6"/><g fill="white"><circle cx="13.5" cy="18.3" r=".55"/><circle cx="25.5" cy="18.3" r=".55"/></g>`,
-  snack: { favorite: "biscuit", mouth: [-0.477, 0.856] },
+  snack: { favorite: "chicken", mouth: [-0.477, 0.856] },
   headHeight: 1.84,
+  torsoWidth: 1.1,
+  sitOffset: 0.3,
   look: -0.096,
   earAngle: 0.032,
   curly: true,
@@ -157,8 +159,9 @@ export const puppy: CharacterSpec = {
     groom(tuft, 2300, 0.157, true);
     return tail;
   },
+  toeThread: 0x6e3d27,
   foot(leg) {
-    ball(leg, coat(0x94623d), 0, -0.46, 0.027, 0.118, 0.038, 0.127);
+    ball(leg, coat(0x94623d), 0, -0.539, 0.104, 0.153, 0.041, 0.164);
   },
   dress(body, fur) {
     const cotton = fabric(lemon, 164, 86),

@@ -1,4 +1,6 @@
 import * as T from "three";
+import { constellations, starDrawing } from "../../render/constellations";
+import { air, weather } from "../../render/weather";
 import type { SkyUniforms } from "../../environment/lighting";
 
 // The sky, ground bounce and shadow sun share one direction. Cloud coordinates
@@ -10,6 +12,8 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
     depthWrite: false,
     uniforms: {
       elapsed,
+      constellations,
+      ...weather,
       ...skyLight,
     },
     vertexShader: `
@@ -20,7 +24,10 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
         gl_Position.z=gl_Position.w;
       }
     `,
-    fragmentShader: `
+    fragmentShader:
+      air +
+      starDrawing +
+      `
       varying vec3 ray;
       uniform float elapsed;
       uniform vec3 sunDirection, moonDirection;
@@ -31,22 +38,6 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
         q+=dot(q,q.yzx+33.33);
         return fract((q.x+q.y)*q.z);
       }
-      float field(vec2 p){
-        vec2 i=floor(p), f=fract(p);
-        f=f*f*(3.-2.*f);
-        return mix(mix(randomAt(i),randomAt(i+vec2(1.,0.)),f.x),
-          mix(randomAt(i+vec2(0.,1.)),randomAt(i+vec2(1.)),f.x),f.y);
-      }
-      float cumulus(vec2 p){
-        float cloud=0.;
-        float amp=.53;
-        for(int i=0;i<5;i++){
-          cloud+=amp*field(p);
-          p=mat2(1.63,-1.29,1.29,1.63)*p+vec2(5.4,3.2);
-          amp*=.49;
-        }
-        return cloud;
-      }
       void main(){
         vec3 d=normalize(ray);
         float h=max(d.y,0.);
@@ -54,8 +45,8 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
         float moon=max(dot(d,moonDirection),0.);
         float day=1.-darkness;
         float lowSun=1.-smoothstep(.015,.56,sunDirection.y);
-        vec3 base=mix(horizonColor,skyColor,smoothstep(-.05,.35,h));
-        base=mix(base,topColor,smoothstep(.27,1.,h));
+        vec3 base=mix(horizonColor,skyColor,smoothstep(-.025,.226,h));
+        base=mix(base,topColor,smoothstep(.14,.87,h));
         base+=vec3(.48,.31,.17)*pow(sun,8.)*day;
         base+=vec3(.74,.31,.07)*pow(sun,19.)*lowSun*day;
         if(darkness>.5 && h>.035){
@@ -74,15 +65,23 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
         base+=vec3(.18,.26,.49)*darkness*(.2*pow(moon,51.)+.68*pow(moon,620.));
         base+=vec3(.96,.97,1.)*darkness*smoothstep(.99938,.99947,moon);
         base+=vec3(1.,.79,.53)*day*(.49*pow(sun,114.)+smoothstep(.99954,.99979,sun));
-        if(h>.008){
-          vec2 uv=d.xz*2.3/(h+.115)+vec2(elapsed*.016,elapsed*.003);
-          float f=cumulus(uv);
-          float density=smoothstep(.47,.698,f);
-          float rim=smoothstep(.47,.63,f)*(1.-smoothstep(.59,.78,f));
-          vec3 white=mix(vec3(.81,.852,.877),vec3(1.13,1.04,.914),rim+.36*sun);
-          white=mix(white,horizonColor*(.76+.42*rim+.47*sun),lowSun*.87);
-          white=mix(white,skyColor*(1.25+rim*.44)+horizonColor*(.23+.42*moon),darkness);
-          base=mix(base,white,density*smoothstep(.008,.135,h)*.91);
+        if(h>.003){
+          vec2 p=d.xz*1.5/(h+.092)-vec2(.021,.009)*elapsed;
+          vec2 shift=vec2(sunDirection.x,.28+sunDirection.z)*.47;
+          float body=billow(p+.32*billow(p*1.81+vec2(.015*elapsed,0.)));
+          float cap=billow(p+shift);
+          float fine=billow(p*3.9+elapsed*.021);
+          float f=body+.137*(fine-.5);
+          float veil=smoothstep(.477,.653,f);
+          float edge=clamp(.58+2.7*(body-cap)+.56*(fine-.5),0.,1.);
+          float silver=pow(1.-abs(veil-.48),2.)*.35*pow(sun,3.);
+          vec3 cloud=mix(vec3(.35,.46,.67),vec3(1.03,1.017,.988),edge);
+          cloud=mix(cloud,horizonColor*(.58+.8*edge)+vec3(.39,.085,.057)*edge,lowSun*.85);
+          cloud=mix(cloud,skyColor*(.76+edge*.87)+horizonColor*(.11+.62*moon),darkness);
+          float mist=smoothstep(.003,.093,h);
+          base=mix(base,cloud,veil*mist*.94)+silver*mist*day;
+          base+=starFigures(d,darkness,elapsed)*(1.-.72*veil);
+          base+=vec3(.12,.104,.089)*smoothstep(.57,.85,billow(p*vec2(.61,2.4)+elapsed*.013))*day;
         }
         gl_FragColor=vec4(base,1.);
         #include <colorspace_fragment>

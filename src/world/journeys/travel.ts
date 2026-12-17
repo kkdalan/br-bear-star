@@ -5,17 +5,39 @@ import { voyageUI } from "../../ui/voyage";
 import { world } from "../regions";
 import type { Passage, Point, Region } from "../regions/types";
 import { passages } from "../regions/passages";
-import { landingSpacing } from "./landing";
+import { landingSpacing, padPosition } from "./landing";
 import { destinations } from "./destinations";
 
 type Journey = {
   to: Region;
   at: Point;
   gate?: Passage;
+  boarding?: ReturnType<typeof boardBeam>;
   title?: string;
   elapsed: number;
   landed: boolean;
 };
+// Stop following player input at the edge of the pad. Finish walking into
+// the beam before rising, including when a diagonal step crossed the rim.
+function boardBeam(actor: Actor, gate: Passage) {
+  const from = actor.pos.clone();
+  const center = padPosition(gate);
+  const duration = MathUtils.clamp(
+    (1.3 * from.distanceTo(center)) / actor.abilities.walk,
+    0.12,
+    0.64,
+  );
+  return (elapsed: number) => {
+    const u = Math.min(1, elapsed / duration);
+    actor.pos.lerpVectors(from, center, MathUtils.smoothstep(u, 0, 1));
+    // Derivative of smoothstep drives the existing foot and turn animation.
+    actor.velocity
+      .subVectors(center, from)
+      .multiplyScalar((6 * u * (1 - u)) / duration);
+    return Math.max(0, elapsed - duration);
+  };
+}
+
 export function travelManager(
   current: () => Actor,
   clock: GameClock,
@@ -38,9 +60,11 @@ export function travelManager(
       const reach =
         p.via === "return"
           ? 5.15 + landingSpacing
-          : p.via === "dive"
-            ? 6.6
-            : 5.65;
+          : p.via === "cloud-stairs"
+            ? 12.2
+            : p.via === "dive"
+              ? 6.6
+              : 5.65;
       if (d <= reach)
         return {
           p,
@@ -54,7 +78,17 @@ export function travelManager(
     stop();
     current().ground();
     ui.hint("");
-    trip = { to: world.get(to), at, gate, title, elapsed: 0, landed: false };
+    const boarding =
+      gate?.via === "starlight" ? boardBeam(current(), gate) : undefined;
+    trip = {
+      to: world.get(to),
+      at,
+      gate,
+      title,
+      boarding,
+      elapsed: 0,
+      landed: false,
+    };
     ui.fade(0, "#fff6dc");
     onStart(gate);
   }
@@ -109,8 +143,15 @@ export function travelManager(
     const dive = gate?.via === "dive",
       water = dive || gate?.from === "reef";
     trip.elapsed += dt;
-    const duration = stars ? 3.15 : water ? 1.22 : 0.67;
-    const t = trip.elapsed / duration;
+    const duration = stars
+      ? 3.15
+      : water
+        ? 1.22
+        : gate?.via === "cloud-stairs"
+          ? 1.58
+          : 0.67;
+    const elapsed = trip.boarding?.(trip.elapsed) ?? trip.elapsed;
+    const t = elapsed / duration;
     if (!trip.landed && t >= 1) {
       if (!arrive(to, at)) {
         trip = undefined;
@@ -118,21 +159,23 @@ export function travelManager(
         ui.note("那裡有點擠", "換個地方散步，稍後再來吧");
         return 0;
       }
+      trip.boarding = undefined;
+      trip.elapsed = elapsed;
       trip.landed = true;
     }
     const fade =
       t < 1
         ? MathUtils.smoothstep(t, stars ? 0.68 : 0.13, 1)
-        : 1 - MathUtils.smoothstep(trip.elapsed - duration, 0.06, 0.69);
+        : 1 - MathUtils.smoothstep(elapsed - duration, 0.06, 0.69);
     ui.fade(fade, water ? "#48b5ce" : stars ? "#fff2bc" : "#fff6e6");
     if (trip.landed && fade <= 0) {
       const hint =
         to.layer === "underwater"
-          ? "空白鍵上浮　E 下潛　回到光圈按 F 浮出水面"
+          ? "空白鍵上浮　E 下潛　沿海溝游向深海夜市"
           : to.layer === "stars"
-            ? "沿著星光走向星軌儀"
+            ? "踏上光點，沿路走就會慢慢加速"
             : to.layer === "sky"
-              ? "沿著白色階梯走向神殿"
+              ? "沿雲梯走向神殿，向下拖曳能俯瞰群島"
               : to.id === "lagoon"
                 ? "走進水灣游泳，靠近貝殼按 F 潛水"
                 : "";
@@ -152,7 +195,7 @@ export function travelManager(
               : gate?.from === "reef"
                 ? 3
                 : gate?.via === "cloud-stairs"
-                  ? 2
+                  ? 6
                   : 0);
   }
   return {

@@ -42,6 +42,18 @@ function lash(
   shape(eye, tube, 0x311921);
 }
 
+// Stagger short swishes on the animation clock so pauses freeze the tail too.
+function tailSway(time: number) {
+  const cycle = Math.floor(time / 8);
+  const start = cycle * 8 + 2.8 + 1.25 * Math.sin(cycle * 2.4);
+  const phase = (time - start) / 2.35;
+  if (phase <= 0 || phase >= 1) return 0;
+
+  // Alternate the leading side and ease to rest on the centreline.
+  const swing = cycle % 2 === 0 ? 0.43 : -0.43;
+  return swing * Math.sin(Math.PI * phase) * Math.sin(2 * Math.PI * phase);
+}
+
 export const kitten: CharacterSpec = {
   id: "cat",
   name: "小貓",
@@ -219,15 +231,17 @@ export const kitten: CharacterSpec = {
   },
   tail(body) {
     const tail = group(body, 0, 0.552, -0.404);
+    // The resting tail points straight back along local -Z.
+    const tip = new T.Vector3(0, 0.215, -0.97);
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(),
-      new T.Vector3(0.27, 0.056, -0.332),
-      new T.Vector3(0.685, 0.231, -0.512),
-      new T.Vector3(0.887, 0.493, -0.453),
+      new T.Vector3(0, 0.008, -0.33),
+      new T.Vector3(0, 0.064, -0.684),
+      tip,
     ]);
     const tube = new T.TubeGeometry(curve, 48, 0.145, 20);
     groom(shape(tail, tube, coat(gray, "tail")), 4200, 0.046, false);
-    ball(tail, coat(0x93818c), 0.887, 0.493, -0.453, 0.146);
+    ball(tail, coat(0x93818c), tip.x, tip.y, tip.z, 0.146);
 
     return tail;
   },
@@ -235,23 +249,25 @@ export const kitten: CharacterSpec = {
     const { cloth, trim } = hoodie(body, true);
     return (arm) => sleeve(arm, cloth, trim, fur, true);
   },
+  toeThread: 0xe89498,
   foot(leg) {
-    ball(leg, 0xffa6b3, 0, -0.46, 0.027, 0.082, 0.038, 0.079);
+    ball(leg, 0xffa6b3, 0, -0.54, 0.09, 0.108, 0.04, 0.103);
     for (const toe of [-1, 0, 1])
       ball(
         leg,
         0xffb1bb,
-        toe * 0.084,
-        -0.433,
-        0.146 - 0.03 * Math.abs(toe),
-        0.035,
-        0.03,
-        0.04,
+        toe * 0.111,
+        -0.515,
+        0.246 - 0.037 * Math.abs(toe),
+        0.044,
+        0.042,
+        0.052,
       );
   },
   animate({ tail, ears }, { time, step, pet, air }) {
-    tail.rotation.y = -0.25 + 0.36 * Math.sin(time * 2.4) + 0.09 * step;
-    tail.rotation.z = 0.25 * pet + 0.1 * Math.cos(time * 3.2) + 0.19 * air;
+    tail.rotation.y = tailSway(time);
+    tail.rotation.x =
+      0.028 * Math.sin(time * 2.4) + 0.035 * step + 0.105 * pet + 0.075 * air;
     ears.forEach(
       (ear, i) => (ear.rotation.z += 0.026 * Math.sin(time * 3 + i)),
     );

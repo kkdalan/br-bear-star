@@ -1,6 +1,6 @@
 import type { Region } from "../types";
 import { draw } from "./sketch";
-export const climb = (z: number) => Math.max(0, Math.min(8, (17 - z) * 0.5));
+import { climb, foot, wayBack } from "./route";
 export const heaven: Region = {
   id: "heaven",
   name: "天上神殿",
@@ -8,11 +8,11 @@ export const heaven: Region = {
   biome: "cloud",
   x: 0,
   z: 0,
-  r: 30,
+  r: foot + 11,
   elevation: (_, z) => climb(z),
   platforms: {
     islands: [
-      { x: 0, z: 22, r: 5 },
+      { x: 0, z: foot + 5, r: 5 },
       { x: 0, z: -13.5, r: 14.5 },
     ],
     lanes: [[0, 1]],
@@ -29,7 +29,7 @@ export const heaven: Region = {
   ],
   tracks: [
     [
-      [0, 22],
+      [0, foot + 5],
       [0, -8],
     ],
     [
@@ -46,6 +46,6 @@ export const heaven: Region = {
   notebook: { draw, color: "#d5b786", anchor: [0, -11], reveal: [0, -5] },
   highlights: [
     { name: "雲端花園", at: [0, -4] },
-    { name: "下行雲梯", at: [2.47, 22.35] },
+    { name: "下行雲梯", at: wayBack },
   ],
 };

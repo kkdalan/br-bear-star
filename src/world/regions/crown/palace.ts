@@ -34,17 +34,10 @@ const gothic = new T.ExtrudeGeometry(arch, {
 const stainedGlass = litMould(gothic);
 const needle = new T.ConeGeometry(1, 1, 10);
 const octagon = new T.CylinderGeometry(1, 1, 1, 12, 1, false, pi / 12);
-const flagShape = new T.Shape();
-flagShape.moveTo(0, 0);
-flagShape.lineTo(1, 0.15);
-flagShape.lineTo(0.73, 0.51);
-flagShape.lineTo(1, 1);
-flagShape.lineTo(0, 0.94);
-flagShape.closePath();
-const banner = new T.ExtrudeGeometry(flagShape, {
-  depth: 0.04,
-  bevelEnabled: false,
-});
+import { pennant } from "../../../render/cloth";
+import { finishMould } from "../../buildings/kit";
+const flag = pennant(true);
+const banner = finishMould(flag.g, flag.fabric);
 
 function lancet(b: Bricks, w: number, h: number) {
   b.part(gothic, cap, 0, -0.12, 0, w + 0.31, h + 0.29, 0.115);

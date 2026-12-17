@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 // A single instance buffer per mould in each house. Local frames let the same
 // window, arch and trim pieces wrap around corners without extra draw calls.
-const block = new RoundedBoxGeometry(1, 1, 1, 1, 0.042);
+const block = new RoundedBoxGeometry(1, 1, 1, 1, 0.013);
 const peg = new T.LatheGeometry(
   [
     [0, -0.5],
@@ -27,39 +27,8 @@ const fan = new T.ExtrudeGeometry(half, {
   curveSegments: 10,
 });
 fan.translate(0, 0, -0.5);
-// Subtle edge darkening and a broad reflected sky highlight on polished plastic.
-const plastic = new T.MeshStandardMaterial({
-  roughness: 0.46,
-  metalness: 0.025,
-});
-plastic.onBeforeCompile = (shader) => {
-  shader.vertexShader =
-    "varying float vContact;\n" +
-    shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      `
-    #include <begin_vertex>
-    vec3 local = (instanceMatrix * vec4(position,1.)).xyz;
-    float ledge = 1.-smoothstep(0.,.50,max(0.,3.53-local.y));
-    float shade = (1.-smoothstep(3.5,3.58,local.y))*ledge;
-    vContact = (.71+.29*smoothstep(0.,.84,local.y)) * (1.-.23*shade);
-    vContact *= .92 + .08*smoothstep(-.51,.26,position.y);
-  `,
-    );
-  shader.fragmentShader =
-    "varying float vContact;\n" +
-    shader.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `
-    vec3 direction = normalize(vViewPosition);
-    vec3 reflected = inverseTransformDirection(reflect(-direction,normal),viewMatrix);
-    float rim = pow(1.-saturate(dot(normal,direction)),3.);
-    outgoingLight *= vContact * .935;
-    outgoingLight += vec3(.12,.17,.22) * rim * smoothstep(-.42,.7,reflected.y);
-    #include <opaque_fragment>
-  `,
-    );
-};
+import { masonry } from "../../render/stone";
+const facade = masonry();
 const glass = new T.MeshStandardMaterial({
   emissive: 0xffa54b,
   emissiveIntensity: 0,
@@ -84,12 +53,11 @@ glass.onBeforeCompile = (shader) => {
       "#include <opaque_fragment>",
       `
     vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-    float u=vPane.x-.57*vPane.y+.19*(reflected.x+reflected.z);
-    float stripe=1.-smoothstep(.045,.061,abs(u+.165));
-    stripe+=.7*(1.-smoothstep(.01,.023,abs(u+.045)));
-    float edge=smoothstep(.0,.095,.5-max(abs(vPane.x),abs(vPane.y)));
-    outgoingLight = outgoingLight*(.69+.24*edge) + vec3(.09,.185,.22)*(.33+.67*edge)*
-      (.45*stripe+.52*smoothstep(-.49,.012,reflected.y));
+    float border=smoothstep(.0,.068,.5-max(abs(vPane.x),abs(vPane.y)));
+    float sky=smoothstep(-.41,.49,reflected.y);
+    float reflection=.081+.46*pow(1.-saturate(dot(normalize(vViewPosition),normal)),4.);
+    vec3 landscape=mix(vec3(.076,.113,.081),vec3(.51,.78,.93),sky);
+    outgoingLight=outgoingLight*(.61+.29*border)+landscape*reflection*border;
     #include <opaque_fragment>
   `,
     );
@@ -234,7 +202,10 @@ export class Bricks {
     this.part(peg, c, x, y, z, r, h, depth);
   }
   stud(c: number, x: number, y: number, z: number, r = 0.084, h = 0.066) {
-    this.post(c, x, y + h * 0.36, z, r, h);
+    // Keep the metal caps on decorated railings. Flat masonry and roof
+    // courses are continuous, without exposed connecting studs.
+    if (c === brass || c === iron)
+      this.dome(c, x, y, z, r * 0.64, h * 0.37, r * 0.64);
   }
   disc(c: number, x: number, y: number, z: number, r: number, d: number) {
     this.at(x, y, z, 0, 0, pi / 2).post(c, 0, 0, 0, r, d);
@@ -268,7 +239,7 @@ export class Bricks {
       const mesh = new T.InstancedMesh(
         geo,
         finishes.get(geo) ??
-          (geo === pane ? glass : litMoulds.has(geo) ? warm : plastic),
+          (geo === pane ? glass : litMoulds.has(geo) ? warm : facade),
         items.length,
       );
       mesh.name =
@@ -283,7 +254,7 @@ export class Bricks {
         mesh.setMatrixAt(i, matrix);
         mesh.setColorAt(i, color.setHex(c));
       });
-      mesh.castShadow = geo !== pane;
+      mesh.castShadow = geo !== pane && !mesh.material.transparent;
       mesh.receiveShadow = true;
       parent.add(mesh);
       if (geo === lantern) {

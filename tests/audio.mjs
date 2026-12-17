@@ -19,6 +19,7 @@ async function open(url, touch = false) {
   // Listen in parallel at the real output. Do not replace the browser clock,
   // sound generators, gesture policy or the connection to the speakers.
   await page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(1024);
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (dest, ...rest) {
       if (dest === this.context.destination) {
@@ -115,8 +116,17 @@ async function actions(url) {
   // identities are looked up in the development build only.
   const samples = await page.evaluate(async () => {
     const { surfaceAt, habitat } = await import("/src/audio/habitat.ts");
-    const { Mixer } = await import("/src/audio/mixer.ts");
-    const fx = await import("/src/audio/foley.ts");
+    // Web Audio compares functions by identity. Reuse the exact URLs that
+    // the game loaded, including Vite's optional hot-update timestamps.
+    const loaded = performance.getEntriesByType("resource");
+    const audioModule = (file) => {
+      const path = "/src/audio/" + file + ".ts";
+      return import(
+        loaded.find((e) => new URL(e.name).pathname === path)?.name ?? path
+      );
+    };
+    const { Mixer } = await audioModule("mixer");
+    const fx = await audioModule("foley");
     const voices = new Map(
       Object.entries({ ...fx, ...fx.bites, ...fx.feet }).map(([k, v]) => [
         v,
@@ -175,7 +185,7 @@ async function actions(url) {
   await wait(() => heard.some((v) => v.name === "settle"));
   assert.equal((await cues()).filter((v) => v === "leap").length, 1);
   assert.equal((await cues()).filter((v) => v === "settle").length, 1);
-  for (const kind of ["chicken", "cake", "drink"]) {
+  for (const kind of ["chicken", "onigiri", "matcha", "drink"]) {
     await key("b");
     await page.click("[data-food=" + kind + "]");
     await clear();
@@ -196,7 +206,7 @@ async function actions(url) {
     );
   }
   await key("b");
-  await page.click("[data-food=biscuit]");
+  await page.click("[data-food=matcha]");
   await clear();
   await key("2");
   await page.waitForTimeout(1460);

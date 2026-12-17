@@ -5,6 +5,18 @@ import { Bricks, brass, iron, milk, pi, porcelain, sides, sill } from "./kit";
 import { badge } from "./goods";
 import type { Style } from "./styles";
 
+import * as T from "three";
+import { finishMould } from "./kit";
+import { pennant } from "../../render/cloth";
+const flag = pennant(false);
+const banner = finishMould(flag.g, flag.fabric);
+const terracotta = new T.BoxGeometry(1, 1, 9, 1, 2);
+const profile = terracotta.attributes.position;
+for (let i = 0; i < profile.count; i++) {
+  const x = profile.getX(i);
+  profile.setY(i, profile.getY(i) * 0.54 + 0.56 * Math.cos(x * 5.41));
+}
+terracotta.computeVertexNormals();
 function chimney(b: Bricks) {
   b.box(0x804635, 0, 0.407, 0, 0.568, 0.833, 0.543);
   for (let i = 0; i < 4; i++) {
@@ -70,7 +82,7 @@ function tower(b: Bricks, s: Style, parent: Group) {
   b.spire(s.roof, 0, 3.365, 0, 0.319, 0.381);
   b.post(iron, 0, 3.671, 0, 0.044, 0.391);
   b.dome(brass, 0, 3.877, 0, 0.104);
-  b.box(0xcb4c38, 0.212, 3.709, 0, 0.38, 0.172, 0.06);
+  b.part(banner, 0xb64332, 0.212, 3.709, 0, 0.38, 0.172, 1);
   return (minutes: number) => {
     front(minutes);
     side(minutes);
@@ -112,7 +124,8 @@ function pitched(b: Bricks, s: Style, steep: boolean) {
       const v = ((j + 0.5) * length) / rows;
       for (let i = -5; i <= 5; i++) {
         const tile = plane.at(i * 0.434, 0.102, v, 0, 0, -0.076);
-        tile.box(
+        tile.part(
+          terracotta,
           (i + j) % 7 ? s.roof : s.ridge,
           0,
           0,
@@ -121,8 +134,6 @@ function pitched(b: Bricks, s: Style, steep: boolean) {
           0.106,
           length / rows + 0.043,
         );
-        if (j === 0 || j === rows - 1)
-          tile.stud(s.roof, 0, 0.06, 0, 0.076, 0.048);
       }
     }
     for (const edge of sides) {

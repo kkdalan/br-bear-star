@@ -1,6 +1,9 @@
+import { bankHeight } from "./regions/heaven/route";
 import { shopWalls } from "./buildings/plan";
 import {
   home,
+  bridges,
+  regions,
   activeLayer,
   landInset,
   bridgeAt,
@@ -29,7 +32,24 @@ export const obstacles = [
   ...trees.map(([x, z]) => ({ x, z, r: 0.47 })),
   ...shops.flatMap(({ x, z }) => shopWalls(x, z, z < town.z ? 1 : -1)),
   ...parasols.map(({ x, z }) => ({ x, z, r: 0.21 })),
-  { ...windmill, r: 2.1 },
+  { ...windmill, r: 2.26 },
+  ...regions.flatMap((r) =>
+    (r.signs ?? []).map(({ at: [x, z] }) => ({
+      x: r.x + x,
+      z: r.z + z,
+      r: 1.11,
+    })),
+  ),
+  ...bridges.flatMap((b) =>
+    [-1, 1].map((s) => {
+      const d = s === 1 ? 0 : b.length;
+      return {
+        x: b.x + d * b.u + b.v * 4.05 * s,
+        z: b.z + d * b.v - b.u * 4.05 * s,
+        r: 1.12,
+      };
+    }),
+  ),
   ...structuresBounds,
   ...woodland,
 ];
@@ -60,7 +80,8 @@ export function heightAt(x: number, z: number) {
     if (bridge) return deckHeight(bridge, x, z);
     const r = regionAt(x, z);
     if (!r) return -0.72;
-    return elevation(r, x - r.x, z - r.z);
+    const y = elevation(r, x - r.x, z - r.z);
+    return r.id === "pines" ? y + bankHeight(x - r.x, z - r.z) : y;
   }
   return homeElevation(x, z);
 }

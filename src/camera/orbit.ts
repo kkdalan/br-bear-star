@@ -1,3 +1,5 @@
+import { trail } from "../world/regions/heaven/route";
+import { seaCentreZ } from "../world/regions/heaven/overlook";
 import { activeLayer } from "../world/archipelago/regions";
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
@@ -14,6 +16,9 @@ export class Orbit {
   distance = 9;
   groupWidth = 4.8;
   private lift = 0;
+  get scenic() {
+    return this.pitch < -0.14 || this.pitch > 1.01;
+  }
   private vista = 0;
   private openView = 0;
   private skylineTilt = 0;
@@ -37,8 +42,8 @@ export class Orbit {
         this.yaw -= (e.clientX - p[0]) * 0.006;
         this.pitch = T.MathUtils.clamp(
           this.pitch + (e.clientY - p[1]) * 0.004,
-          -0.035 - this.lift,
-          1.14 - this.lift,
+          -1.32,
+          1.58,
         );
       } else {
         const q = [...points.values()].find((v) => v !== p)!;
@@ -64,11 +69,12 @@ export class Orbit {
     const k = T.MathUtils.smootherstep(height, 0, 14);
     const target = focus.clone().add(new T.Vector3(0, 1.5, 0));
     const shot = target.clone().add(new T.Vector3(-6 * k, -2.9, 15.7));
-    this.camera.position.lerp(shot, k);
+    // Compute the original sight line before moving the camera sideways.
     const look = this.camera
       .getWorldDirection(new T.Vector3())
       .multiplyScalar(this.distance)
       .add(this.camera.position);
+    this.camera.position.lerp(shot, k);
     target.y += 2.21;
     this.camera.lookAt(look.lerp(target, k));
     this.center.lerp(target, k);
@@ -152,7 +158,7 @@ export class Orbit {
     );
     const tilt =
       biome === "cloud"
-        ? 0.214
+        ? 0.214 + 0.082 * ramp(target.z, 5, 29)
         : biome === "cosmos"
           ? 0.099
           : biome === "lagoon"
@@ -163,7 +169,29 @@ export class Orbit {
                 ? 0.16
                 : 0.195;
     this.skylineTilt = T.MathUtils.damp(this.skylineTilt, tilt * focus, 6, dt);
-    const lens = 1 / (1 + 0.86 * frame + this.openView);
+    const lookUp = ramp(-this.pitch, 0.035, 1.32);
+    const lookDown = ramp(this.pitch, 1.03, 1.58);
+    const panorama =
+      activeLayer === "sky"
+        ? ramp(target.y, trail.rise - 10, trail.rise) *
+          ramp(this.pitch, 0.76, 1.58)
+        : 0;
+    // Fit the complete archipelago, including when the view is rotated.
+    const across = Math.abs(Math.cos(this.yaw)),
+      along = Math.abs(Math.sin(this.yaw));
+    const span = Math.max(
+      (201 * across + 120 * along) / cam.aspect,
+      125 * across + 201 * along,
+    );
+    const overhead =
+      ((trail.altitude + trail.rise + 12) *
+        Math.tan(T.MathUtils.degToRad(cam.fov / 2))) /
+      span;
+    const lens = T.MathUtils.lerp(
+      1 / (1 + 0.86 * frame + this.openView + 0.27 * lookUp),
+      overhead,
+      panorama,
+    );
     if (cam.zoom !== lens) {
       cam.zoom = lens;
       cam.updateProjectionMatrix();
@@ -173,7 +201,6 @@ export class Orbit {
       0.14 + 0.64 * this.pitch,
       frame,
     );
-    this.pitch = Math.max(this.pitch, -0.035 - this.lift);
     const offset = new T.Vector3().setFromSphericalCoords(
       1,
       Math.PI / 2 - pitch,
@@ -219,5 +246,27 @@ export class Orbit {
       this.center.y + this.distance * (frame * 0.297 + this.skylineTilt),
       this.center.z,
     );
+    // Beyond the comfortable orbit, turn the lens in place. This allows a
+    // zenith view without moving the eye through the ground or the plush.
+    if (lookUp || lookDown || panorama) {
+      const angle = lookUp ? 1.565 : -1.565;
+      const rotation = new T.Quaternion().setFromEuler(
+        new T.Euler(angle, this.yaw, 0, "YXZ"),
+      );
+      cam.quaternion.slerp(rotation, Math.max(lookUp, lookDown, panorama));
+      if (lookUp) {
+        // Let the lens clear the roof behind the player when looking skyward.
+        p.lerp(
+          new T.Vector3(this.center.x, this.center.y + 1.76, this.center.z),
+          ramp(lookUp, 0.46, 1),
+        );
+      }
+      if (panorama) {
+        // Rise past the dome before gliding over the north balustrade.
+        const w = ramp(panorama, 0.22, 1);
+        cam.position.lerp(new T.Vector3(0, trail.rise + 12, seaCentreZ - 8), w);
+        cam.position.y += Math.sin(panorama * Math.PI) * 17;
+      }
+    }
   }
 }

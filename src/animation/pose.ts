@@ -1,8 +1,11 @@
+import { foot, footReach } from "../characters/feet";
 import { Stuffing } from "./stuffing";
 import type { Friend } from "../characters/friends";
 import { MathUtils } from "three";
 export class Pose {
   stuffing = new Stuffing();
+  private quiet = 0;
+  private relax = 0;
   phase = 0;
   stride = 0;
   sit = 0;
@@ -17,6 +20,7 @@ export class Pose {
     waving: boolean,
     height: number,
     verticalSpeed: number,
+    atRest = true,
   ) {
     const smooth = (a: number, b: number) => MathUtils.damp(a, b, 12, dt);
     this.phase += dt * (6 + speed * 1.37);
@@ -28,7 +32,21 @@ export class Pose {
     // Tuck on the way up, extend the legs and look down before contact.
     const tuck = a * MathUtils.smoothstep(verticalSpeed, -3.2, -0.45);
     const k = this.stride * (1 - a);
-    const breath = Math.sin(t * 2.6),
+    this.quiet =
+      seated && atRest && !waving && speed < 0.08 ? this.quiet + dt : 0;
+    this.relax = MathUtils.damp(
+      this.relax,
+      this.quiet > 2 ? 1 : 0,
+      this.quiet ? 1.7 : 10,
+      dt,
+    );
+    const rest = this.relax;
+    const sigh = rest * MathUtils.smoothstep(Math.cos(t * 0.72), 0.13, 0.96);
+    const breath = MathUtils.lerp(
+        Math.sin(t * 2.6),
+        Math.sin(t * 1.44) * 1.46,
+        rest,
+      ),
       step = Math.sin(p) * k;
     const { pressure, pitch, roll, pet } = this.stuffing.update(
       dt,
@@ -36,35 +54,59 @@ export class Pose {
       step,
     );
     f.body.scale.set(1 + pressure * 0.43, 1 - pressure, 1 + pressure * 0.43);
-    f.head.position.y = f.spec.headHeight - pressure * 0.18;
+    f.head.position.y = f.spec.headHeight - pressure * 0.18 - 0.04 * sigh;
     f.body.position.y =
-      0.005 + 0.006 * breath + 0.032 * k * Math.cos(p * 2) - s * 0.285;
+      0.005 +
+      0.006 * breath +
+      0.032 * k * Math.cos(p * 2) -
+      s * 0.285 +
+      (1 - s) * (foot.drop + foot.height - foot.hip);
     f.body.rotation.z = 0.059 * step + 0.012 * Math.sin(t * 1.7);
     f.body.rotation.x = 0.072 * k - 0.07 * s;
     f.head.rotation.set(
-      pitch - 0.035 + 0.018 * breath - 0.12 * tuck + 0.1 * (a - tuck),
+      pitch -
+        0.035 +
+        0.018 * breath +
+        0.16 * sigh -
+        0.12 * tuck +
+        0.1 * (a - tuck),
       f.spec.look * (1 - Math.min(1, k)) - 0.042 * Math.sin(t * 1.6),
-      roll + 0.037 * Math.sin(t * 1.9) + w * 0.08,
+      roll +
+        0.037 * Math.sin(t * 1.9) +
+        0.073 * rest * Math.cos(t * 0.71) +
+        w * 0.08,
     );
     for (let i = 0; i < 2; i++) {
       const side = i * 2 - 1,
         raised = i === 0 ? w : 0;
       f.legs[i].position.z = s * (f.spec.sitOffset ?? 0.23);
-      // Lower the planted foot as the hip swings. Lift only the returning foot.
+      // Counter the body's roll on the planted side. Seated feet rest on
+      // the rounded heel as their soles turn towards the camera.
       const swing = side * 0.71 * step;
       const lift = 0.122 * k * Math.max(0, -side * Math.cos(p));
+      const sway = side * foot.halfStance * Math.sin(f.body.rotation.z);
       f.legs[i].position.y =
-        0.482 +
+        foot.hip +
+        0.024 * s -
+        sway * (1 - a) +
         0.07 * tuck +
         (1 - s) *
           (1 - a) *
-          (lift - 0.216 * (1 - Math.cos(swing)) - 0.032 * k * Math.cos(p * 2));
+          (lift +
+            footReach(swing + f.body.rotation.x) -
+            foot.drop -
+            foot.height -
+            0.032 * k * Math.cos(p * 2));
       f.legs[i].rotation.x = swing - s * 1.49 - tuck * (0.34 + 0.3 * side);
       f.arms[i].position.z = 0.17 * raised;
       f.paws[i].rotation.x = raised * (0.76 + 0.3 * s);
       f.paws[i].rotation.y = side * Math.PI * (0.5 + 0.5 * raised);
       f.arms[i].rotation.set(
-        -side * 0.65 * step - 0.3 * s - 0.76 * raised - 0.45 * pet,
+        -side * 0.65 * step -
+          0.3 * s -
+          0.76 * raised -
+          0.45 * pet -
+          0.33 * rest,
         0,
         side *
           (0.29 +
@@ -81,9 +123,11 @@ export class Pose {
         step * 0.088;
       f.ears[i].rotation.x = -pitch * 0.7 - 0.15 * k + 0.08 * step;
       const openness =
+        (1 - 0.987 * sigh) *
         (1 - 0.76 * pet) *
         (1 - 0.96 * Math.pow(Math.max(0, Math.cos(t * 1.7)), 180));
-      const closed = pet >= 0.58 || openness < (f.spec.blinkThreshold ?? 0);
+      const closed =
+        sigh > 0.77 || pet >= 0.58 || openness < (f.spec.blinkThreshold ?? 0);
       f.eyes[i].visible = !closed;
       f.lids[i].visible = closed;
       f.eyes[i].scale.y = openness;

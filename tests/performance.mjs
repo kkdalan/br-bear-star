@@ -12,7 +12,23 @@ page.on("console", (e) => {
 });
 try {
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
+  const reef = process.env.GAME_REEF === "1";
+  if (reef) {
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "BrBearStar.island.v2",
+        JSON.stringify({
+          active: "bear",
+          points: { bear: [0, -38, 0] },
+          layers: { bear: "underwater" },
+          longTrails: true,
+        }),
+      );
+    });
+  }
   await page.click("#play");
+  if (reef)
+    await page.waitForFunction(() => game.actors[0].layer === "underwater");
   if (process.env.GAME_MINUTES !== undefined) {
     const minutes = Number(process.env.GAME_MINUTES);
     assert(minutes >= 0 && minutes < 1440, "GAME_MINUTES must be in [0, 1440)");
@@ -26,11 +42,18 @@ try {
       return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "unknown";
     }),
   );
-  for (const [name, x, z, yaw, pitch, zoom] of [
-    ["start", -2.2, 0, 0, 0.131, 1],
-    ["bridge", 86, 0, -1.571, 0.11, 0.51],
-    ["crown", 126, 0, -1.571, 0.2, 0.45],
-  ]) {
+  const views = reef
+    ? [
+        ["reef gate", 0, -38, 0, 0.15, 0.72],
+        ["coral market", 10.85, -55.53, -0.9, 0.18, 0.81],
+        ["pearl palace", 0, -109, 0, 0.09, 0.36],
+      ]
+    : [
+        ["start", -2.2, 0, 0, 0.131, 1],
+        ["bridge", 86, 0, -1.571, 0.11, 0.51],
+        ["crown", 126, 0, -1.571, 0.2, 0.45],
+      ];
+  for (const [name, x, z, yaw, pitch, zoom] of views) {
     if (name !== "start")
       await page.evaluate(
         async ({ x, z, yaw, pitch, zoom }) => {
@@ -43,6 +66,23 @@ try {
         { x, z, yaw, pitch, zoom },
       );
     await page.waitForTimeout(1400);
+    if (reef) {
+      const frame = await page.evaluate(() => {
+        const bear = game.actors[game.active],
+          scene = bear.model.root.parent;
+        return {
+          x: bear.pos.x,
+          z: bear.pos.z,
+          open: scene.getObjectByName("inner-court")?.visible,
+          lit: scene
+            .getObjectByName("festival-lights")
+            ?.children.some((o) => o.isPointLight && o.intensity > 0),
+        };
+      });
+      assert(Math.hypot(frame.x - x, frame.z - z) < 0.3);
+      if (name === "coral market") assert(frame.lit);
+      assert.equal(frame.open, name === "pearl palace");
+    }
     console.log(
       name,
       await page.evaluate(async () => {

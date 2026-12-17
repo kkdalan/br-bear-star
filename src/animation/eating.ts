@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion, Vector3 } from "three";
-import { ball, group } from "../core/shapes";
+import { ball, group, material } from "../core/shapes";
 import type { Friend } from "../characters/friends";
 import { makeFood, releaseFood, type SnackKind } from "../food/menu";
 import { makeSnackProps } from "./snackProps";
@@ -70,6 +70,10 @@ export class Eating {
     this.facing = facing;
     this.props ??= accessories(this.f);
     this.serving = makeFood(kind);
+    const { crumbs } = this.serving;
+    this.props.crumbs.forEach((piece, i) => {
+      piece.material = material(crumbs[i % 2]);
+    });
     this.props.props.add(this.serving.food);
     this.props.props.visible = true;
     this.kind = kind;

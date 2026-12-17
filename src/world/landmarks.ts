@@ -3,7 +3,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { group, shape } from "../core/shapes";
-import { heightAt, parasols, shops, windmill, radius } from "./layout";
+import { heightAt, parasols, shops, windmill } from "./layout";
 
 const cream = 0xfff1d3,
   wood = 0x996045;
@@ -69,7 +69,7 @@ function mill(scene: T.Scene) {
   post(g, wood, 0, 4, 0, 1.25, 1.25, 0.18);
   trim(g, wood, 0, 0.94, 1.23, 1.7, 1.95, 0.24, 0.12);
   trim(g, 0x6599a5, 0, 2.37, 1.09, 0.55, 0.68, 0.08, 0.04);
-  const rotor = group(g, 0, 3.7, 1.56);
+  const rotor = group(g, 0, 4.53, 1.56);
   for (let i = 0; i < 4; i++) {
     const blade = group(rotor);
     blade.rotation.z = (i * Math.PI) / 2;
@@ -156,33 +156,13 @@ function coast(scene: T.Scene) {
     }
   }
   batch(shells);
-  const surf = group(scene, 0, -0.648, 0);
-  for (let i = 0; i < 96; i++) {
-    const a = (i * Math.PI) / 48;
-    shape(
-      surf,
-      new T.RingGeometry(
-        radius - 0.26,
-        radius + 0.28 + rng() * 0.47,
-        8,
-        1,
-        a,
-        0.052 + rng() * 0.023,
-      ),
-      0xd3fff8,
-    ).rotation.x = -Math.PI / 2;
-  }
-  batch(surf);
-  return surf;
 }
 export function landmarks(scene: T.Scene) {
   const towers = shops.map((shop) => storefront(scene, shop));
-  const rotor = mill(scene),
-    surf = coast(scene);
+  const rotor = mill(scene);
+  coast(scene);
   return (t: number, minutes: number) => {
     for (const update of towers) update?.(minutes);
     rotor.rotation.z = -t * 0.46;
-    surf.scale.setScalar(1 + 0.009 * Math.sin(t * 1.4));
-    surf.rotation.y = Math.sin(t * 0.21) * 0.03;
   };
 }

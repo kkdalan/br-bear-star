@@ -2,13 +2,7 @@ import type { Layer, Footprint } from "../regions/types";
 import { realms, worldRegions } from "../regions";
 import { MathUtils, type Vector3 } from "three";
 
-import {
-  regions,
-  regionAt,
-  surface,
-  type Region,
-  type Point,
-} from "../regions";
+import { regions, surface, type Region, type Point } from "../regions";
 export {
   regions,
   regionAt,
@@ -22,7 +16,7 @@ export {
   type Point,
 } from "../regions";
 export const landInset = 0.65,
-  railLimit = 2.02;
+  railLimit = 1.41;
 export const bridges = surface.connections.map(([from, to]) => {
   const dx = to.x - from.x,
     dz = to.z - from.z;

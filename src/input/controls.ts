@@ -1,6 +1,7 @@
 import type { Abilities } from "../characters/abilities";
 import { commandFor, currentLayout } from "./layout";
-import { Vector3 } from "three";
+import { arrowPace } from "../config/settings";
+import { MathUtils, Vector3 } from "three";
 
 const keys = new Set<string>();
 const axis = new Vector3();
@@ -15,12 +16,23 @@ const buttons = new Map<string, HTMLButtonElement>();
 const pointers = new Map<number, string>();
 const taps = new Map<string, number>();
 
-function pressed(code: string, now: number) {
+let arrowSince: number | undefined;
+
+function held(code: string) {
   return (
     keys.has(code) ||
-    (taps.get(code) ?? 0) > now ||
     (pointers.size > 0 && Array.from(pointers.values()).includes(code))
   );
+}
+
+// Count only a continuous, non-cancelling arrow hold. Buffered taps and
+// WASD also light up the arrows, but must not start the acceleration timer.
+function updateArrowHold() {
+  const moving =
+    held("ArrowUp") !== held("ArrowDown") ||
+    held("ArrowLeft") !== held("ArrowRight");
+  if (moving) arrowSince ??= performance.now();
+  else arrowSince = undefined;
 }
 
 export function setup(action: (key: string) => void, paused: () => boolean) {
@@ -40,6 +52,7 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
       return;
     }
     keys.add(e.code);
+    if (buttons.has(e.code)) updateArrowHold();
     // A short keystroke can start and end between two animation frames.
     const key = directions.find(
       ([arrow, letter]) =>
@@ -48,7 +61,9 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
     if (key) taps.set(key[0], performance.now() + 60);
     action(e.code);
   };
-  window.onkeyup = (e) => keys.delete(e.code);
+  window.onkeyup = (e) => {
+    if (keys.delete(e.code) && buttons.has(e.code)) updateArrowHold();
+  };
   const clearInput = () => {
     keys.clear();
     taps.clear();
@@ -59,6 +74,7 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
         if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
     });
     pointers.clear();
+    arrowSince = undefined;
   };
   window.onblur = clearInput;
 
@@ -74,10 +90,14 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
       if (e.button !== 0) return;
       button.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, code);
+      updateArrowHold();
       // Even a click shorter than a frame takes a small step.
       taps.set(code, performance.now() + 110);
     };
-    button.onlostpointercapture = (e) => pointers.delete(e.pointerId);
+    button.onlostpointercapture = (e) => {
+      pointers.delete(e.pointerId);
+      updateArrowHold();
+    };
     button.onclick = (e) => {
       if (e.detail === 0) taps.set(code, performance.now() + 110);
     };
@@ -122,7 +142,9 @@ export function input(yaw: number, abilities: Abilities) {
   const now = performance.now();
   const [forward, left, backward, right] = directions.map(([arrow, letter]) => {
     const down =
-      pressed(arrow, now) || (currentLayout.id === "wasd" && keys.has(letter));
+      held(arrow) ||
+      (taps.get(arrow) ?? 0) > now ||
+      (currentLayout.id === "wasd" && keys.has(letter));
     const button = buttons.get(arrow)!;
     if (button.classList.contains("down") !== down)
       button.classList.toggle("down", down);
@@ -133,7 +155,11 @@ export function input(yaw: number, abilities: Abilities) {
     .clampLength(0, 1);
   const running =
     keys.has("ShiftLeft") || keys.has("ShiftRight") || axis.length() > 0.9;
+  const seconds = arrowSince === undefined ? 0 : (now - arrowSince) / 1000;
+  const pace = running
+    ? 1
+    : MathUtils.smoothstep(seconds, arrowPace.walkUntil, arrowPace.runAt);
   return dir
     .applyAxisAngle(up, yaw)
-    .multiplyScalar(running ? abilities.run : abilities.walk);
+    .multiplyScalar(MathUtils.lerp(abilities.walk, abilities.run, pace));
 }

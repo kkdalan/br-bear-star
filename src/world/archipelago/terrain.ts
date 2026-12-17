@@ -1,4 +1,4 @@
-import { terrainMaterial } from "../botany/turf";
+import { grassField, terrainMaterial } from "../botany/turf";
 import * as T from "three";
 import { Bricks, lantern, brass, iron, milk, walnut } from "../buildings/kit";
 import { group, shape } from "../../core/shapes";
@@ -114,7 +114,12 @@ function groundTexture(r: Region) {
   return tex;
 }
 export function makeLand(scene: T.Scene, r: Region) {
-  const geo = new T.RingGeometry(0, r.r, 180, 92);
+  const geo = new T.RingGeometry(
+    0,
+    r.r,
+    r.biome === "ocean" ? 384 : 180,
+    r.biome === "ocean" ? 232 : 92,
+  );
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -132,18 +137,22 @@ export function makeLand(scene: T.Scene, r: Region) {
   const land = shape(
     scene,
     geo,
-    r.biome
-      ? new T.MeshStandardMaterial({
-          map: groundTexture(r),
-          roughness: r.biome === "snow" ? 0.62 : 0.89,
-        })
-      : terrainMaterial(groundTexture(r)),
+    terrainMaterial(groundTexture(r), r.biome),
     r.x,
     0.002,
     r.z,
   );
   land.name = "land-" + r.id;
   land.rotation.x = -Math.PI / 2;
+  if (!r.biome)
+    land.userData.tend = grassField(
+      scene,
+      (land.material as T.MeshStandardMaterial).map!.image as HTMLCanvasElement,
+      r.x,
+      r.z,
+      r.r,
+      (x, z) => elevation(r, x, z),
+    );
   return land;
 }
 function sign(

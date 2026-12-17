@@ -51,6 +51,8 @@ export async function checkMovement(page) {
   };
   await page.keyboard.press("1");
   await place(-1, 0);
+  // Leave space for an unobstructed step to the right before the detour tests.
+  await page.evaluate(() => game.actors[1].pos.set(2.2, 0, 0));
   for (const [key, axis, sign] of [
     ["ArrowUp", 2, -1],
     ["ArrowRight", 0, 1],
@@ -83,11 +85,30 @@ export async function checkMovement(page) {
   assert((await position())[0] > before[0] + 0.17);
   await page.hover("#ArrowDown");
   await page.mouse.down();
-  await wait(() => game.actors[0].velocity.z > 2.8);
+  await wait(() => game.actors[0].velocity.z > 5.7);
   await page.mouse.move(400, 500);
   await page.mouse.up();
   await idle();
-  console.log("PASS: arrow keys, diagonal running, on-screen tap and hold");
+  // A held arrow builds up to the same capped speed as Shift. Turning
+  // through a diagonal keeps that speed, releasing every arrow resets it.
+  await place(-1, 0);
+  await page.keyboard.down("ArrowUp");
+  await wait(() => game.actors[0].velocity.z < -5.7);
+  await page.keyboard.down("ArrowLeft");
+  await wait(() => game.actors[0].velocity.x < -3.85);
+  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 6.001));
+  await page.keyboard.up("ArrowUp");
+  await wait(() => game.actors[0].velocity.x < -5.7);
+  await page.keyboard.up("ArrowLeft");
+  await idle();
+  await page.keyboard.down("ArrowRight");
+  await wait(() => game.actors[0].velocity.x > 2.5);
+  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 3.05));
+  await page.keyboard.up("ArrowRight");
+  await idle();
+  console.log(
+    "PASS: arrow tap, hold to run, diagonal turn, release, Shift and on-screen buttons",
+  );
 
   await place(-1, 0);
   await page.mouse.click(650, 95);
@@ -167,7 +188,7 @@ export async function checkMovement(page) {
     }
     return nearest;
   });
-  assert(clearance >= 0.929 && clearance < 1.5, "tree clearance " + clearance);
+  assert(clearance >= 1.409 && clearance < 2.0, "tree clearance " + clearance);
   const final = await position();
   assert.equal(await target(), undefined);
   assert(Math.hypot(final[0] - 8, final[2] + 7) < 0.06);

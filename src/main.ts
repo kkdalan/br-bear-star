@@ -14,12 +14,10 @@ import { useLayer } from "./world/archipelago/regions";
 import { realms, type Region, type Point } from "./world/regions";
 import { stageManager } from "./world/journeys/scenes";
 import { travelManager } from "./world/journeys/travel";
-import { padPosition } from "./world/journeys/portals";
-import { findLanding } from "./world/journeys/landing";
+import { findLanding, padPosition } from "./world/journeys/landing";
 import { heightAt } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
 import { AutoWalk } from "./interaction/walk";
-import { selectionRing } from "./ui/selection";
 import { save, restore } from "./save/state";
 import * as T from "three";
 
@@ -32,6 +30,9 @@ import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
 
+import { lens } from "./render/lens";
+import { mapsReady } from "./render/surfaces";
+import { seconds, paws, focus, viewpoint } from "./render/weather";
 audio.listen();
 await boot.modulesReady();
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
@@ -43,8 +44,8 @@ const scene = new T.Scene(),
 const clock = new GameClock();
 const light = lighting(scene);
 light.update(clock.minutes, orbit.center);
-await boot.rendererReady();
-const stages = stageManager(scene, light.uniforms);
+await Promise.all([boot.rendererReady(), mapsReady]);
+const stages = stageManager(scene, light.uniforms, renderer);
 const { animateWorld, surfaces, scenery } = stages;
 await boot.islandReady();
 const walk = new AutoWalk(scene);
@@ -84,7 +85,6 @@ function cameraTarget() {
   orbit.groupWidth = 4.8 + 2.28 * T.MathUtils.smoothstep(neighbours, 1, 2);
   return center.multiplyScalar(1 / total);
 }
-const highlight = selectionRing(scene);
 const journal = new Journal();
 function showLayer(resetCamera = false) {
   const hero = actors[active];
@@ -307,6 +307,31 @@ const cancelPointer = scenePointer(
     if (walk.target) audio.tap();
   },
 );
+function landscape() {
+  seconds.value = time;
+  focus.value.copy(actors[active].pos);
+  viewpoint.copy(orbit.camera.position);
+  for (const [index, paw] of paws.value.entries()) {
+    const actor = actors[index];
+    if (actor && actor.model.root.visible) paw.copy(actor.pos);
+    else paw.set(5000, 0, 5000);
+  }
+  animateWorld(time, clock.minutes);
+}
+const expose = lens(renderer);
+const sea = scene.getObjectByName("tidal-water")!;
+function draw(camera: T.PerspectiveCamera) {
+  if (sea.parent === scene) sea.userData.mirror(renderer, scene, camera);
+  expose(
+    scene,
+    camera,
+    title.open
+      ? 11.75
+      : orbit.scenic
+        ? 440
+        : orbit.center.distanceTo(camera.position),
+  );
+}
 function resize() {
   renderer.setPixelRatio(renderScale(devicePixelRatio));
   renderer.setSize(innerWidth, innerHeight);
@@ -319,7 +344,7 @@ function resize() {
   );
   orbit.camera.updateProjectionMatrix();
   if (title.open) title.resize(orbit.camera.aspect);
-  else if (paused()) renderer.render(scene, orbit.camera);
+  else if (paused()) draw(orbit.camera);
 }
 window.addEventListener("resize", resize);
 resize();
@@ -332,8 +357,8 @@ function frame(now: number) {
   if (title.open) {
     time += dt;
     title.animate(time, dt);
-    animateWorld(time, clock.minutes);
-    renderer.render(scene, title.camera);
+    landscape();
+    draw(title.camera);
     requestAnimationFrame(frame);
     return;
   }
@@ -357,7 +382,19 @@ function frame(now: number) {
     if (actor.layer !== hero.layer) return;
     const t = time + i * 0.56;
     if (i === active) {
-      const impact = actor.tick(t, dt, dir, others);
+      // The boarding step owns both the horizontal position and velocity.
+      // Applying normal steering here would move the plush a second time.
+      const impact = actor.tick(
+        t,
+        dt,
+        travel.soaring ? undefined : dir,
+        others,
+        walk.waypoint,
+      );
+      if (travel.soaring && transit > 0.01) {
+        actor.shadow.visible = false;
+        for (const contact of actor.contacts) contact.visible = false;
+      }
       audio.follow(actor, dt, impact, travel.busy);
     } else actor.tick(t, dt);
   });
@@ -375,12 +412,6 @@ function frame(now: number) {
     hero.submerged ? "underwater" : hero.afloat ? "surface" : "land",
   );
   journal.books[hero.layer].visit(hero.pos.x, hero.pos.z);
-  highlight(
-    hero.pos.x,
-    hero.pos.z,
-    !travel.busy &&
-      (!hero.afloat || others.some((p) => p.distanceToSquared(hero.pos) < 49)),
-  );
   hero.pos.y += transit;
   orbit.update(
     cameraTarget(),
@@ -392,7 +423,7 @@ function frame(now: number) {
   );
   if (travel.soaring) orbit.followAscent(hero.pos, transit);
   light.update(clock.minutes, hero.pos, hero.layer);
-  animateWorld(time, clock.minutes);
+  landscape();
   const cam = orbit.camera.position;
   // The base coat has the same markings as the individual fibres at a distance.
   for (const actor of actors) {
@@ -400,7 +431,7 @@ function frame(now: number) {
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
   updateOcclusion(scenery, cam, orbit.center, hero.pos);
-  renderer.render(scene, orbit.camera);
+  draw(orbit.camera);
   hero.pos.y -= transit;
   requestAnimationFrame(frame);
 }

@@ -42,7 +42,7 @@ export async function checkPuppy(page) {
   assert(
     Math.abs(old[0][0] + 0.95) < 0.001 && Math.abs(old[1][0] - 0.99) < 0.001,
   );
-  assert(old[2][0] - old[1][0] >= 1.7299);
+  assert(old[2][0] - old[1][0] >= 1.9399);
   await page.getByRole("button", { name: "操控小狗" }).click();
   assert.equal(await page.evaluate(() => game.active), 2);
   await page.keyboard.down("ArrowUp");
@@ -118,7 +118,7 @@ export async function checkPuppy(page) {
     return { nearest, end: dog.pos.x, walking: !!game.walk.target };
   });
   assert(
-    result.nearest >= 1.729 && result.end > 3.45 && !result.walking,
+    result.nearest >= 1.939 && result.end > 3.45 && !result.walking,
     JSON.stringify(result),
   );
   assert.deepEqual((await all()).slice(0, 2), [

@@ -23,6 +23,8 @@ export const bear: CharacterSpec = {
   scale: 1,
   snack: { favorite: "donut", mouth: [-0.33, 0.895] },
   headHeight: 1.856,
+  torsoWidth: 1.12,
+  sitOffset: 0.3,
   look: 0.072,
   earAngle: 0.05,
   curly: true,
@@ -77,7 +79,8 @@ export const bear: CharacterSpec = {
     const { cloth, trim } = hoodie(body, false);
     return (arm) => sleeve(arm, cloth, trim, fur, false);
   },
+  toeThread: 0x754329,
   foot(leg) {
-    ball(leg, 0x93592f, 0, -0.46, 0.027, 0.125, 0.038, 0.134);
+    ball(leg, 0x93592f, 0, -0.539, 0.104, 0.161, 0.041, 0.17);
   },
 };

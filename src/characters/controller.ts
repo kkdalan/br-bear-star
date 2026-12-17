@@ -1,3 +1,4 @@
+import { StarCurrent } from "../physics/starlight";
 import { Swimming } from "../animation/swimming";
 import { seaLevel } from "../world/regions/lagoon/basin";
 import { standardAbilities, type Abilities } from "./abilities";
@@ -8,6 +9,7 @@ import { Pose } from "../animation/pose";
 import { jumpSettings } from "../config/settings";
 import { JumpMotion } from "../physics/jump";
 import { move } from "../physics/move";
+import { foot } from "./feet";
 import type { Friend } from "./friends";
 export class Actor {
   layer: import("../world/regions/types").Layer = "surface";
@@ -23,7 +25,9 @@ export class Actor {
         heightAt(this.pos.x, this.pos.z) < seaLevel - 0.4)
     );
   }
+  current = new StarCurrent();
   ground() {
+    this.current.reset();
     this.swimming.reset();
     this.flight = new JumpMotion();
     this.velocity.setScalar(0);
@@ -48,13 +52,13 @@ export class Actor {
     canvas.width = canvas.height = 128;
     const c = canvas.getContext("2d")!,
       gradient = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, "#462c12aa");
-    gradient.addColorStop(0.52, "#50341765");
+    gradient.addColorStop(0, "#181115f2");
+    gradient.addColorStop(0.52, "#26162197");
     gradient.addColorStop(1, "#593a1100");
     c.fillStyle = gradient;
     c.fillRect(0, 0, 128, 128);
     this.shadow = new T.Mesh(
-      new T.PlaneGeometry(1.71, 1.08),
+      new T.PlaneGeometry(1.96, 1.36),
       new T.MeshBasicMaterial({
         map: new T.CanvasTexture(canvas),
         transparent: true,
@@ -66,7 +70,7 @@ export class Actor {
     this.contacts = model.legs.map(() => {
       const shadow = this.shadow.clone();
       shadow.material = this.shadow.material.clone();
-      shadow.scale.set(0.46, 0.65, 1);
+      shadow.scale.set(0.52, 0.74, 1);
       model.root.add(shadow);
       return shadow;
     });
@@ -91,15 +95,23 @@ export class Actor {
       this.abilities.takeoff,
     );
   }
-  tick(t: number, dt: number, dir?: T.Vector3, others?: readonly T.Vector3[]) {
+  tick(
+    t: number,
+    dt: number,
+    dir?: T.Vector3,
+    others?: readonly T.Vector3[],
+    waypoint?: T.Vector3,
+  ) {
     if (dir) {
-      if (this.afloat)
-        dir.clampLength(
+      if (this.afloat) {
+        const { walk, run, swim, fastSwim } = this.abilities;
+        const pace = T.MathUtils.clamp(
+          T.MathUtils.inverseLerp(walk, run, dir.length()),
           0,
-          dir.length() > this.abilities.walk + 0.01
-            ? this.abilities.fastSwim
-            : this.abilities.swim,
+          1,
         );
+        dir.clampLength(0, T.MathUtils.lerp(swim, fastSwim, pace));
+      }
       const response = !this.flight.airborne
         ? 11
         : dir.lengthSq() > 0
@@ -115,7 +127,13 @@ export class Actor {
         Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 14));
     }
     const previousY = this.pos.y;
-    if (dir) move(this.pos, this.velocity.clone().multiplyScalar(dt), others);
+    if (dir) {
+      const delta = this.velocity.clone().multiplyScalar(dt);
+      if (this.layer === "stars" && !this.airborne)
+        this.current.carry(this.pos, dir, delta, dt, waypoint);
+      else this.current.reset();
+      move(this.pos, delta, others);
+    } else this.current.reset();
     const floor = heightAt(this.pos.x, this.pos.z);
     const impact = this.flight.step(dt, previousY, floor);
     const water = this.afloat;
@@ -134,7 +152,7 @@ export class Actor {
     this.shadow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal);
     const localHeight = this.h / root.scale.y;
     this.shadow.position.y = 0.009 - localHeight;
-    this.shadow.material.opacity = 0.85 / (1 + 1.35 * this.h);
+    this.shadow.material.opacity = 0.93 / (1 + 1.35 * this.h);
     this.wave -= dt;
     this.pose.update(
       this.model,
@@ -145,6 +163,7 @@ export class Actor {
       this.wave > 0,
       this.h,
       this.up,
+      !this.eating.kind && !water,
     );
     this.eating.update(dt);
     this.swimming.pose(t, dt, speed, water, this.submerged, this.wave > 0);
@@ -154,12 +173,12 @@ export class Actor {
       contact.visible = !water;
       leg.updateMatrix();
       contact.position
-        .set(0, -0.216, 0.027)
+        .set(0, -foot.drop, foot.forward)
         .applyMatrix4(leg.matrix)
         .applyMatrix4(this.model.body.matrix);
       contact.material.opacity = Math.max(
         0,
-        0.75 - (Math.max(0, contact.position.y - 0.26) + this.h) * 3,
+        0.75 - (Math.max(0, contact.position.y - foot.height) + this.h) * 3,
       );
       contact.quaternion.copy(this.shadow.quaternion);
       const { x, z } = contact.position;

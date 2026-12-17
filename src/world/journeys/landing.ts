@@ -1,7 +1,20 @@
-import type { Vector3 } from "three";
-import type { Point, Region } from "../regions/types";
+import { Vector3 } from "three";
+import { world } from "../regions";
+import { elevation } from "../archipelago/regions";
+import type { Passage, Point, Region } from "../regions/types";
 import { passages } from "../regions/passages";
 import { free, plushSpacing } from "../../physics/move";
+
+// The light column, walking target and takeoff use the same world coordinates.
+export function padPosition(p: Passage) {
+  const r = world.get(p.from);
+  const { x, z } = p.entrance;
+  return new Vector3(
+    x + r.x,
+    p.via === "dive" ? -0.66 : elevation(r, x, z),
+    z + r.z,
+  );
+}
 
 // Reserve a row across the trail before looking further afield. Friends arriving
 // one at a time can all see the destination without spawning on a departure pad.

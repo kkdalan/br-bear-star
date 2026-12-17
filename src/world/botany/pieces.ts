@@ -2,7 +2,6 @@ import { materials } from "./materials";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-const full = Math.PI * 2;
 export const yAxis = new T.Vector3(0, 1, 0);
 export const pos = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export function offset(
@@ -23,27 +22,19 @@ function turn(profile: number[][], sides = 12) {
     sides,
   );
 }
-// A moulded connection with a bevel, a recessed opening and a dark floor.
-function socket() {
-  const g = turn(
-    [
-      [0.96, 0],
-      [1, 0.13],
-      [1, 0.86],
-      [0.9, 1],
-      [0.57, 1],
-      [0.5, 0.9],
-      [0.48, 0.25],
-      [0, 0.25],
-    ],
-    10,
-  );
-  const tones = [];
-  for (let i = 0; i < g.attributes.position.count; i++) {
-    const light = [0.76, 0.88, 1, 1, 1, 0.56, 0.25, 0.19][i % 8];
-    tones.push(light, light, light);
+// A slightly uneven pollen cushion with ochre grains on the exposed side.
+function pollen() {
+  const g = new T.SphereGeometry(1, 12, 8);
+  const p = g.attributes.position,
+    col: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i),
+      m = 0.96 + 0.065 * Math.cos(17 * p.getX(i) + 12 * p.getZ(i) + 8 * y);
+    p.setXYZ(i, p.getX(i) * m, (y * 0.72 + 0.16) * m, p.getZ(i) * m);
+    col.push(0.88 + 0.23 * y, 0.69 + 0.36 * y, 0.42 + 0.26 * y);
   }
-  g.setAttribute("color", new T.Float32BufferAttribute(tones, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
   return g;
 }
 // Curved blades have a centre ridge and a solid, rounded underside.
@@ -59,14 +50,16 @@ function blade(petal = false) {
   for (let j = 0; j < rows; j++) {
     const t = j / (rows - 1),
       w = widths[j],
-      y = petal ? 0.32 * t * t : 0.17 * Math.sin(t * Math.PI) - 0.1 * t * t;
-    const h = petal ? 0.09 : 0.065;
+      y = petal
+        ? 0.23 * t * t + 0.064 * Math.sin(3.1 * t)
+        : 0.16 * Math.sin(t * Math.PI) - 0.19 * t * t;
+    const h = petal ? 0.026 : 0.016;
     vertices.push(
       -w,
       y,
       t,
       0,
-      y + (petal ? -0.05 : 0.066),
+      y + (petal ? -0.036 : 0.038),
       t,
       w,
       y,
@@ -103,32 +96,35 @@ function blade(petal = false) {
   geom.computeVertexNormals();
   return geom;
 }
-// A five-lobed blossom cup with rounded petal edges. The centre stud is a separate piece.
+// The centre is separate so each species can choose its own pollen colour.
 function blossom() {
   const g = new T.BufferGeometry(),
     v: number[] = [],
     ix: number[] = [];
-  const count = 30;
-  for (let i = 0; i < count; i++) {
-    const a = (i * full) / count,
-      t = (1 + Math.cos(a * 5)) / 2;
-    const lobe = 1 - 0.4 * Math.pow(1 - t, 2),
-      h = 0.1 + 0.15 * t;
-    for (const [r, y] of [
-      [0.01, -0.21],
-      [lobe * 0.86, h - 0.23],
-      [lobe, h - 0.09],
-      [lobe * 0.94, h],
-      [0.36, 0],
-      [0, 0],
-    ]) {
-      v.push(r * Math.sin(a), y, r * Math.cos(a));
-    }
-    for (let j = 0; j < 5; j++) {
-      const k = i * 6 + j,
-        q = ((i + 1) % count) * 6 + j;
-      ix.push(k, q, k + 1, q, q + 1, k + 1);
-    }
+  // Curl the rim of each petal separately so the edges cast small shadows.
+  for (let k = 0; k < 7; k++) {
+    const a = (k * Math.PI * 2) / 7,
+      start = v.length / 3;
+    for (let i = 0; i <= 5; i++)
+      for (let j = -1; j <= 1; j++) {
+        const t = i / 5,
+          w =
+            j * (0.035 + 0.32 * Math.pow(Math.sin(t * Math.PI * 0.956), 0.62));
+        const r = 0.068 + t * (0.9 + 0.081 * Math.sin(3.1 * k)) - 0.05 * j * j;
+        v.push(
+          r * Math.sin(a) + w * Math.cos(a),
+          -0.09 +
+            0.27 * t * t +
+            0.074 * j * j +
+            0.069 * t * Math.sin(k * 2.6) +
+            0.034 * j,
+          r * Math.cos(a) - w * Math.sin(a),
+        );
+        if (i > 0 && j > -1) {
+          const n = start + i * 3 + j + 1;
+          ix.push(n - 4, n - 1, n, n - 4, n, n - 3);
+        }
+      }
   }
   g.setAttribute("position", new T.Float32BufferAttribute(v, 3));
   g.setIndex(ix);
@@ -136,19 +132,9 @@ function blossom() {
   return g;
 }
 export const parts = {
-  stud: socket(),
+  stud: pollen(),
   stem: new T.CylinderGeometry(1, 1, 1, 8),
-  joint: turn(
-    [
-      [0, -0.5],
-      [0.88, -0.5],
-      [1, -0.39],
-      [1, 0.39],
-      [0.88, 0.5],
-      [0, 0.5],
-    ],
-    12,
-  ),
+  joint: new T.SphereGeometry(0.91, 8, 6),
   limb: new T.CylinderGeometry(0.73, 1, 1, 8, 1, false, Math.PI / 8),
   brick: new RoundedBoxGeometry(1, 1, 1, 1, 0.068),
   leaf: blade(),
@@ -255,7 +241,7 @@ export class Kit {
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, color);
       });
-      // Tiny recessed fasteners in the grass need no separate shadow draw.
+      // Tiny centres in the grass need no separate shadow draw.
       batch.castShadow = shadowStuds || key !== "stud";
       batch.receiveShadow = true;
       parent.add(batch);

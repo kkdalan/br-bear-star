@@ -36,7 +36,7 @@ function guide() {
   const layout = currentLayout;
   const keys = [
     ["散步", layout.id === "wasd" ? "方向鍵 / WASD" : "方向鍵"],
-    ["奔跑", "Shift + 移動"],
+    ["奔跑", "長按方向鍵 / Shift + 移動"],
     ["跳躍", keyLabel(layout.jump)],
     ["坐下 / 站起", keyLabel(layout.sit)],
     ["揮手", keyLabel(layout.wave)],
@@ -59,7 +59,7 @@ function guide() {
       .join("") +
     '</div><p class="pointer-guide">' +
     icon("mouse") +
-    "在主畫面點地面散步，長按布偶摸摸牠。拖曳旋轉鏡頭，滾輪或雙指縮放。</p>"
+    "在主畫面點地面散步，長按布偶摸摸牠。上拖看星空，下拖俯瞰，左右拖曳轉向。滾輪或雙指縮放。</p>"
   );
 }
 

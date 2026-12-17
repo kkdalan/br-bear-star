@@ -131,8 +131,8 @@ function pastry(crisp: number, pitch: number) {
 }
 export const bites: Record<Exclude<SnackKind, "drink">, Voice> = {
   chicken: () => pastry(1, 2300).grains(0.08, 0.22, 24, 1430, 0.35),
-  biscuit: () => pastry(0.9, 3500).air(0.033, 0.071, 1300, 5100, 0.51, 0.003),
-  cake: () => pastry(0.12, 950).air(0.049, 0.23, 180, 710, 0.37, 0.049),
+  onigiri: () => pastry(0.24, 1280).grains(0.006, 0.07, 13, 3600, 0.15),
+  matcha: () => pastry(0.12, 950).air(0.049, 0.23, 180, 710, 0.37, 0.049),
   donut: () => pastry(0.29, 1550).note(0.034, 0.154, 240, 196, 0.087, 0.008),
   taiyaki: () => pastry(0.62, 1750).grains(0.052, 0.1, 14, 2900, 0.26),
 };

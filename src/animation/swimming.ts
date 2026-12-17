@@ -21,8 +21,7 @@ export class Swimming {
     const bead = new T.SphereGeometry(1, 10, 8);
     const frost = new T.MeshStandardMaterial({
       color: 0xb9faff,
-      emissive: 0x72e4ff,
-      emissiveIntensity: 0.25,
+      emissive: 0x000000,
       roughness: 0.14,
       transparent: true,
       opacity: 0.52,

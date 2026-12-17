@@ -104,25 +104,3 @@ export function taiyaki(food: T.Group) {
   ball(food, 0xfff2c0, -0.226, 0.054, 0.1, 0.009);
   return { width: 0.315, height: 0.193 };
 }
-
-export function biscuit(food: T.Group) {
-  const dough = 0xd88739,
-    glaze = 0xffefd4;
-  ball(food, dough, 0, 0, 0, 0.294, 0.294, 0.079);
-  for (let i = 0; i < 16; i++) {
-    const angle = (i * Math.PI) / 8;
-    const x = Math.cos(angle),
-      y = Math.sin(angle);
-    ball(food, dough, x * 0.248, y * 0.248, 0, 0.058, 0.058, 0.052);
-    ball(food, 0xb0652c, x * 0.22, y * 0.22, 0.051, 0.013);
-  }
-  shape(food, new T.TorusGeometry(0.192, 0.012, 8, 40), 0xffba63, 0, 0, 0.06);
-  ball(food, glaze, 0, -0.053, 0.078, 0.106, 0.074, 0.022);
-  for (const s of [-1, 1]) {
-    ball(food, glaze, s * 0.046, 0.092, 0.077, 0.035, 0.047, 0.018).rotation.z =
-      -s * 0.25;
-    ball(food, glaze, s * 0.122, 0.041, 0.072, 0.03, 0.042, 0.016).rotation.z =
-      -s * 0.52;
-  }
-  return { width: 0.294, height: 0.294 };
-}

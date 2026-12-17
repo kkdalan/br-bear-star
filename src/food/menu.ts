@@ -1,7 +1,9 @@
 import { Group, InstancedMesh } from "three";
-import { biscuit, donut, taiyaki } from "./bakery";
+import { donut, taiyaki } from "./bakery";
 import { chicken } from "./chicken";
-import { cake, drink } from "./strawberry";
+import { drink } from "./strawberry";
+import { matcha } from "./matcha";
+import { onigiri } from "./onigiri";
 
 interface Portion {
   width: number; // Half-width between the paws.
@@ -14,6 +16,7 @@ interface Recipe {
   name: string;
   motion: "bite" | "sip";
   build: (food: Group) => Portion;
+  crumbs?: readonly [number, number];
 }
 
 export const menu = {
@@ -24,12 +27,13 @@ export const menu = {
     motion: "bite",
     build: chicken,
   },
-  cake: {
-    subtitle: "Strawberry Cake",
-    description: "兩層鬆軟的海綿蛋糕，夾著奶油和草莓。",
-    name: "草莓蛋糕",
+  onigiri: {
+    subtitle: "Onigiri",
+    description: "溫熱的三角飯糰裹著一片烤海苔，撒上幾粒黑芝麻。",
+    name: "御飯糰",
     motion: "bite",
-    build: cake,
+    build: onigiri,
+    crumbs: [0xfffaf0, 0xfff0dc],
   },
   drink: {
     subtitle: "Strawberry Milk",
@@ -52,12 +56,13 @@ export const menu = {
     motion: "bite",
     build: taiyaki,
   },
-  biscuit: {
-    subtitle: "Paw Cookie",
-    description: "烤得金黃的小掌印，帶著淡淡的奶油香。",
-    name: "掌印餅乾",
+  matcha: {
+    subtitle: "Matcha Cake",
+    description: "抹茶海綿蛋糕夾著鮮奶油，頂上點綴蜜紅豆和嫩茶葉。",
+    name: "抹茶蛋糕",
     motion: "bite",
-    build: biscuit,
+    build: matcha,
+    crumbs: [0xa1bc59, 0x73903a],
   },
 } as const satisfies Record<string, Recipe>;
 
@@ -72,7 +77,7 @@ export interface SnackSpec {
 // The picker and the plush share geometry and materials, never transforms.
 const prototypes = new Map<SnackKind, Portion & { food: Group }>();
 export function makeFood(kind: SnackKind) {
-  const recipe = menu[kind];
+  const recipe: Recipe = menu[kind];
   let original = prototypes.get(kind);
   if (!original) {
     const food = new Group();
@@ -85,6 +90,7 @@ export function makeFood(kind: SnackKind) {
     ...original,
     food,
     motion: recipe.motion,
+    crumbs: recipe.crumbs ?? [0xffd184, 0xde843a],
     bite: food.getObjectByName("bite"),
   };
 }

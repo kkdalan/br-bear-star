@@ -32,7 +32,7 @@ export const trees = [
   [-11, 19],
   [18, 2.5],
   [22, 8],
-  [7, 23.1],
+  [12.15, 22.52],
   [-19, 12],
   [-10, -13],
   [11, -14],
@@ -91,7 +91,7 @@ export const parasols = [
   { x: 6, z: -22, color: 0x61bbbc },
   { x: 14, z: -18.5, color: 0xffaa40 },
 ];
-export const windmill = { x: -15.6, z: 7 };
+export const windmill = { x: -16.32, z: 7 };
 export function grassRadius(a: number) {
   return (
     26.2 -

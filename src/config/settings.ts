@@ -17,6 +17,11 @@ export const view = {
 };
 
 // World units are metres, time is in seconds.
+export const arrowPace = {
+  walkUntil: 0.4,
+  runAt: 1.2,
+};
+
 export const jumpSettings = {
   gravity: 9.81,
   takeoffSpeed: 4,

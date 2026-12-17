@@ -124,7 +124,7 @@ export class Motion {
         if (kind !== "drink") m.play(fx.bites[kind], "effects", 0.91, rate);
         break;
       case "chew":
-        m.play(fx.chew, "effects", kind === "cake" ? 0.63 : 0.83, rate);
+        m.play(fx.chew, "effects", kind === "matcha" ? 0.63 : 0.83, rate);
         break;
       case "sip":
         m.play(fx.sip, "effects", 0.8, rate);

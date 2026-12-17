@@ -65,10 +65,10 @@ export async function checkMenu(page) {
   await key("e");
   await pageIs("bag");
   assert.equal(await menu.locator(".menu-row").count(), 6);
-  assert.equal(
-    await menu.locator(".profile-name h2").textContent(),
-    "掌印餅乾",
-  );
+  assert.equal(await menu.locator(".profile-name h2").textContent(), "炸雞");
+  assert.match(await menu.locator(".profile-text").innerText(), /小狗的最愛/);
+  await menu.getByRole("button", { name: "御飯糰" }).click();
+  assert.equal(await menu.locator(".profile-name h2").textContent(), "御飯糰");
   await menu.getByRole("button", { name: "草莓牛奶" }).click();
   await menu.locator(".menu-cta").click();
   await page.waitForFunction(() => game.actors[2].eating.kind === "drink");

@@ -2,8 +2,10 @@ import { Vector3 } from "three";
 import { constrain, onLand } from "../world/archipelago/regions";
 import { activeObstacles } from "../world/layout";
 
-export const bodyRadius = 0.46;
-export const plushSpacing = 1.73;
+// Include the cheeks and ears in the footprint. Pathfinding and manual
+// steering must agree, or automatic movement can wedge a head in a door.
+export const bodyRadius = 0.94;
+export const plushSpacing = 1.94;
 
 export function free(x: number, z: number, others: readonly Vector3[]) {
   return (

@@ -5,6 +5,7 @@ import { checkArchipelago } from "./archipelago.mjs";
 import { checkMenu, showButtons } from "./menu.mjs";
 import { checkBoot } from "./boot.mjs";
 import { checkEating } from "./eating.mjs";
+import { checkFeet } from "./feet.mjs";
 import { checkJump } from "./jump.mjs";
 import { checkBuildings } from "./buildings.mjs";
 import { checkWelcome } from "./welcome.mjs";
@@ -203,18 +204,33 @@ try {
     game.actors[0].pos.set(4, 0, -5);
   });
   await page.keyboard.down("w");
-  await wait(() => game.actors[1].pos.z < -6);
+  // The new head clearance is wider than the old foot-only radius.
+  const stopZ = await page.evaluate(async () => {
+    const { bodyRadius } = await import("/src/physics/move.ts");
+    const { activeObstacles } = await import("/src/world/layout.ts");
+    const trunk = activeObstacles().find((o) => o.x === 6 && o.z === -7);
+    return trunk.z + trunk.r + bodyRadius;
+  });
+  assert(stopZ >= -5.65);
+  await page.waitForFunction((z) => game.actors[1].pos.z <= z + 0.015, stopZ);
   await page.waitForTimeout(490);
-  assert(
-    await page.evaluate(() => game.actors[1].pos.z >= -6.08 && !game.sitting),
-  );
+  const treeContact = await page.evaluate(() => [
+    game.actors[1].pos.z,
+    game.sitting,
+  ]);
+  assert(Math.abs(treeContact[0] - stopZ) < 0.015 && !treeContact[1]);
   await page.keyboard.up("w");
   await page.reload();
   await page.click("#play");
-  await wait(() => window.game?.active === 1 && game.actors[1].pos.z < -6);
+  await page.waitForFunction(
+    (z) =>
+      window.game?.active === 1 && Math.abs(game.actors[1].pos.z - z) < 0.016,
+    stopZ,
+  );
   await checkMovement(page);
   await checkIslandMap(page);
   await checkBuildings(page);
+  await checkFeet(page);
   await checkJump(page);
   await checkPuppy(page);
   await checkEating(page);

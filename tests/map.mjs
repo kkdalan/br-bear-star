@@ -64,6 +64,7 @@ export async function checkIslandMap(page) {
         game.actors[0].pos.set(x, 0, z);
         game.actors[0].velocity.setScalar(0);
         game.actors[1].pos.set(0.99, 0, 0);
+        game.actors[2].pos.set(15, 0, -4);
         game.actors.forEach((a) => (a.sitting = false));
       },
       [x, z],

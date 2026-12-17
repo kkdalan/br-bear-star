@@ -15,7 +15,7 @@ export const destinations: {
     at: [0, 4],
     name: "珍珠海域",
     subtitle: "PEARL LAGOON",
-    note: "沿木棧道走進水灣，游向貝殼拱門。按 F 潛入海底皇宮，和魚群一起穿過珊瑚花園。",
+    note: "靠近貝殼按 F 下潛，游過海溝。深海有十二條螺旋夜市街，每條街都通往巨蚌裡的皇宮。",
   },
   {
     id: "cloud",
@@ -23,7 +23,7 @@ export const destinations: {
     at: [4, 13],
     name: "雲梯入口",
     subtitle: "CLOUD STAIRWAY",
-    note: "松果高地的雲霧裡藏著一段白石階。踏上金色光圈，沿著雲梯走到天上神殿。",
+    note: "從松果高地走入雲霧，沿著長長的雲梯登上神殿。向下拖曳看整片群島，抬頭看星星。",
   },
   {
     id: "meadow",
@@ -31,7 +31,7 @@ export const destinations: {
     at: [9, -6],
     name: "星光草地",
     subtitle: "STARLIGHT MEADOW",
-    note: "深夜零點至清晨六點前，星光會落在蜜灣島。走進光束就能升上星座，也可以在草地旁按 F 等到深夜。",
+    note: "深夜零點至清晨六點前，走進光圈就會沿著星光升空。向上拖曳鏡頭看星座，或在草地旁按 F 等到深夜。",
   },
   {
     id: "volcano",
@@ -39,7 +39,7 @@ export const destinations: {
     at: [0, 21],
     name: "火焰山",
     subtitle: "EMBER MOUNTAIN",
-    note: "循著黑岩海岸繞山散步。從南邊的觀景步道，可以看見亮橙色的熔岩一層層落下。",
+    note: "越過乾燥的礫石灘，看看山腳蔓延的火焰與流下山壁的熔岩。這裡的火不會傷到布偶。",
   },
   {
     id: "glacier",

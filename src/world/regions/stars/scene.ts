@@ -1,9 +1,8 @@
 import * as T from "three";
-import { Bricks, pi, sides } from "../../buildings/kit";
+import { Bricks, pi } from "../../buildings/kit";
 import {
   studio,
   star,
-  lightTile,
   lightOrb,
   gem,
   pearl,
@@ -14,18 +13,22 @@ import {
   blade,
   blossom,
 } from "../../journeys/studio";
-import { deck, strip, dais } from "../../journeys/decks";
-import { nodes, links } from "./index";
+import { deck, dais } from "../../journeys/decks";
+import { constellations, starDrawing } from "../../../render/constellations";
+import { nodes } from "./chart";
+import { stardust } from "./stardust";
 import type { Region } from "../types";
 
 function starscape(scene: T.Scene) {
-  const uniforms = { time: { value: 0 } };
+  const uniforms = { time: { value: 0 }, constellations };
   const shader = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
     uniforms,
     vertexShader: `varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
-    fragmentShader: `
+    fragmentShader:
+      starDrawing +
+      `
   varying vec3 ray;uniform float time;
   float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float cloud(vec2 p){
@@ -38,16 +41,19 @@ function starscape(scene: T.Scene) {
    vec2 p=vec2(v.x+v.z*.41,v.y-v.x*.4+v.z*.14);
    float n=cloud(p*5.)*.48+cloud(p*12.)*.24+cloud(p*26.)*.15+cloud(p*85.)*.092+cloud(p*169.)*.06;
    float milky=exp(-abs(p.y+.03+.13*n)*5.);
-   vec3 col=mix(vec3(.029,.035,.139),vec3(.18,.183,.428),exp(-abs(v.y)*3.4));
-   col+=mix(vec3(.303,.122,.54),vec3(.085,.52,.91),n)*milky*n;
-   col+=vec3(.68,.389,.587)*smoothstep(.45,.78,n)*milky;
+   vec3 col=mix(vec3(.0008,.0014,.0068),vec3(.0033,.006,.021),exp(-abs(v.y)*3.4));
+   col+=mix(vec3(.014,.004,.036),vec3(.002,.036,.071),n)*milky*n;
+   col+=vec3(.032,.012,.037)*smoothstep(.46,.83,n)*milky;
    for(int i=0;i<3;i++){
     vec3 q=v*(90.+75.*float(i));float seed=hash(floor(q));
-    float d=length(fract(q)-.5);
-    float spark=smoothstep(.72,1.,seed)*(.72+.28*sin(seed*262.+time*1.4));
-    col+=vec3(1.,.945,.855)*spark*(1.-smoothstep(0.,.16,d));
+    vec3 jitter=vec3(hash(floor(q)+1.17),hash(floor(q)+21.32),hash(floor(q)+7.4));
+    float d=length(fract(q)-.5-(jitter-.5)*.62);
+    float spark=smoothstep(.76,1.,seed)*(.72+.28*sin(seed*262.+time*1.4));
+    col+=vec3(1.,.945,.855)*spark*((1.-smoothstep(0.,.18,d))+.11*(1.-smoothstep(.0,.32,d)));
    }
+   col+=starFigures(v,1.,time);
    gl_FragColor=vec4(col,1.);
+   #include <colorspace_fragment>
   }`,
   });
   const sky = new T.Mesh(new T.SphereGeometry(240, 40, 22), shader);
@@ -105,48 +111,12 @@ export function nightGarden(scene: T.Scene, r: Region, targets: T.Mesh[]) {
     }
     ribbon(site, gold, radius * 0.35, 0.012, 0.069, 32);
   }
-  for (const [i, j] of links) {
-    const a = nodes[i],
-      c = nodes[j],
-      dx = c.x - a.x,
-      dz = c.z - a.z,
-      dist = Math.hypot(dx, dz),
-      yaw = Math.atan2(dx, dz);
-    const lane = b.at(a.x, 0, a.z, yaw);
-    const length = dist - a.r - c.r + 1.62;
-    strip(scene, targets, (a.x + c.x) / 2, 0, (a.z + c.z) / 2, dist, 3.77, yaw);
-    const n = Math.ceil(length / 0.48);
-    for (let k = 0; k < n; k++) {
-      const slab = lane.at(0, -0.108, a.r - 0.81 + (length * (k + 0.5)) / n);
-      slab.box(
-        k % 2 ? 0x678ace : 0x6f71ba,
-        0,
-        0,
-        0,
-        3.65,
-        0.2,
-        length / n - 0.022,
-      );
-      for (const s of sides) {
-        slab.part(
-          lightTile,
-          0xffd47c,
-          s * 1.8,
-          0.117,
-          0,
-          0.115,
-          0.086,
-          length / n,
-        );
-        slab.stud(gold, s * 1.47, 0.101, 0, 0.081, 0.055);
-      }
-      slab.part(lightTile, 0xffedc0, 0, 0.103, 0, 0.068, 0.024, length / n);
-    }
-  }
+  stardust(scene, targets, rand);
+  const orrery = nodes[4];
   // A moving orrery at the heart of the constellation.
   const core = new T.Group();
   root.add(core);
-  core.position.set(4, 4.9, -16);
+  core.position.set(orrery.x, 4.9, orrery.z);
   const heart = new Bricks();
   heart.part(pearl, 0xffcb80, 0, 0, 0, 1.81, 1.81, 1.81);
   heart.finish(core);
@@ -180,22 +150,22 @@ export function nightGarden(scene: T.Scene, r: Region, targets: T.Mesh[]) {
   for (let j = 0; j < 4; j++)
     b.post(
       j % 2 ? gold : 0x564591,
-      4,
+      orrery.x,
       0.24 + j * 0.32,
-      -16,
+      orrery.z,
       2.45 - j * 0.37,
       0.38,
     );
-  b.post(gold, 4, 2, -16, 0.26, 1.9);
+  b.post(gold, orrery.x, 2, orrery.z, 0.26, 1.9);
   for (const [x, z, w] of [
-    [-13, -18, 1.15],
-    [20, -4, 1],
-    [26, -61, 5.13],
-    [-47, -63, 7.12],
+    [nodes[3].x, nodes[3].z, 1.15],
+    [nodes[5].x, nodes[5].z, 1],
+    [35, -175, 5.13],
+    [-94, -72, 7.12],
     [-32, 46, 4.1],
   ]) {
     const k = b.at(x, w > 2 ? w * 2.41 : 2.6, z).stretch(w, w, w);
-    if (x === -13) {
+    if (x === nodes[3].x) {
       for (let j = -11; j <= 11; j++) {
         const q = k.at(0, 0, 0, 0, j * 0.174 + 0.61);
         q.part(
@@ -226,30 +196,6 @@ export function nightGarden(scene: T.Scene, r: Region, targets: T.Mesh[]) {
         );
     }
   }
-  for (let j = 0; j < 12; j++) {
-    const chain = b.at(0, 0, 0, (j * pi) / 6);
-    for (let i = 0; i < 6; i++) {
-      const q = chain.at(
-        i * 5 - 15,
-        12 + Math.sin((j + i) * 1.6) * 4 + (j % 4) * 4,
-        -65,
-      );
-      star(q, 0, 0, 0, 0.62 + rand() * 0.81);
-      if (i !== 5) {
-        const dy = (Math.sin((j + i + 1) * 1.6) - Math.sin((j + i) * 1.6)) * 4;
-        q.at(2.5, dy * 0.5, 0, 0, Math.atan2(dy, 5)).part(
-          lightTile,
-          0xe9c7a4,
-          0,
-          0,
-          0,
-          Math.hypot(5, dy),
-          0.055,
-          0.055,
-        );
-      }
-    }
-  }
-  ticks.push(drift(root, rand, 1200, 45, 30, 0.38, 0xffdc83, 0.29, true));
+  ticks.push(drift(root, rand, 2300, 141, 30, 0.38, 0xffdc83, 0.29, true));
   return finish();
 }

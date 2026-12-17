@@ -24,7 +24,7 @@ export function createGround(scene: T.Scene) {
   const path = new Path2D(trail);
   const road = new Path2D(street);
   for (const [width, color] of [
-    [1.87, "#aaad64"],
+    [1.87, "#d4ba83"],
     [1.61, "#e9cb94"],
   ] as const) {
     c.lineWidth = width;

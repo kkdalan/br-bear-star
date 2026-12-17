@@ -5,11 +5,7 @@ export function makeSnackProps(body: T.Group) {
   const props = group(body);
   props.name = "snack-props";
   const crumbs = Array.from({ length: 7 }, (_, i) =>
-    shape(
-      props,
-      new T.IcosahedronGeometry(0.019 + 0.006 * (i % 3)),
-      i % 2 ? 0xffd184 : 0xde843a,
-    ),
+    shape(props, new T.IcosahedronGeometry(0.019 + 0.006 * (i % 3)), 0xffffff),
   );
   const outline = new T.Shape();
   outline.moveTo(0, -0.14);

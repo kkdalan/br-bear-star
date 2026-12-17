@@ -12,7 +12,9 @@ import { createGround } from "./ground";
 import { landmarks } from "./landmarks";
 import * as T from "three";
 import { ball } from "../core/shapes";
-const lowSphere = new T.SphereGeometry(1, 20, 14);
+import { boulder } from "../render/stone";
+import { beacon } from "./regions/cape/beacon";
+const lowSphere = boulder();
 
 const rng = T.MathUtils.seededRandom;
 
@@ -42,7 +44,10 @@ export function island(scene: T.Scene, light: SkyUniforms) {
   }
   plantTrees(scene);
   plantMeadow(scene, isMeadow, shade);
-  plantTurf(scene, isMeadow);
+  grass.userData.tend = plantTurf(
+    scene,
+    (grass.material as T.MeshStandardMaterial).map!.image as HTMLCanvasElement,
+  );
   const obj = new T.Object3D();
   const petals = new T.InstancedMesh(
     new T.SphereGeometry(1, 5, 3),
@@ -66,9 +71,12 @@ export function island(scene: T.Scene, light: SkyUniforms) {
   for (const b of bridges) surfaces.push(makeBridge(scene, b));
   directions(scene);
   landmarksBeyond(scene);
+  const rotate = beacon(scene.getObjectByName("light")!);
   const animateWorld = (t: number, minutes: number) => {
+    for (const ground of surfaces) ground.userData.tend?.();
     setWindowLights(light.darkness.value);
     updateLandmarks(t, minutes);
+    rotate(t, light.darkness.value);
     updateSky(t);
     updateSea(t);
     starts.forEach(([x, y, z], i) => {

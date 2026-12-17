@@ -14,47 +14,14 @@ import { shell } from "../../journeys/shells";
 import { palms } from "./index";
 import type { Region } from "../types";
 
-function palm(b: Bricks, h: number) {
-  for (let i = 0; i < 11; i++) {
-    const y = (h * (i + 0.4)) / 11;
-    b.at(0.04 * i, y, 0, 0, -0.09).post(
-      i % 2 ? 0xa26638 : 0xbb8655,
-      0,
-      0,
-      0,
-      0.37 - 0.009 * i,
-      h / 10.8,
-    );
-  }
-  const top = b.at(0.43, h, 0);
-  for (let j = 0; j < 11; j++) {
-    const p = top.at(0, 0, 0, (j * pi * 2) / 11);
-    for (let i = 0; i < 8; i++) {
-      const c = (j + i) % 3 === 0 ? 0x659638 : j % 2 ? 0x338455 : 0x2a7359;
-      const f = p.at(
-        0,
-        0.58 * Math.sin(i * 0.49) + 0.095 * (j % 3) * i,
-        i * 0.35,
-        0,
-        0,
-        0.3 * Math.cos(i * 0.51),
-      );
-      f.box(c, 0, 0, 0, 0.19, 0.112, 0.46);
-      for (const side of sides)
-        f.at(side * 0.24, -0.078, 0.105, 0, -0.31 * side).dome(
-          c,
-          0,
-          0,
-          0,
-          0.33,
-          0.069,
-          0.186,
-        );
-      f.stud(c, 0, 0.048, 0);
-    }
-    if (j % 3 === 0) p.dome(walnut, 0, -0.24, 0.33, 0.19, 0.272, 0.19);
-  }
-}
+import { growTree } from "../../botany/canopy";
+import { finishMould } from "../../buildings/kit";
+import { stone } from "../../journeys/studio";
+import { pennant, sails } from "../../../render/cloth";
+const silk = sails(),
+  streamer = pennant(false);
+const sail = finishMould(silk.g, silk.fabric);
+const flag = finishMould(streamer.g, streamer.fabric);
 function sailboat(b: Bricks, accent: number) {
   for (let i = -6; i <= 6; i++) {
     const w = 1.6 - 0.032 * i * i;
@@ -65,20 +32,19 @@ function sailboat(b: Bricks, accent: number) {
       b.stud(gold, s * w * 0.39, 0.94, i * 0.47, 0.09, 0.053);
   }
   b.post(walnut, 0, 3.26, 0, 0.079, 5.4);
-  for (const s of sides)
-    for (let i = 0; i < 18; i++) {
-      const w = (18 - i) * 0.115;
-      b.box(
-        i % 5 === 1 ? accent : marble,
-        0.13 * Math.sin(i * 0.17),
-        1.3 + i * (s > 0 ? 0.22 : 0.18),
-        s * (0.13 + w * 0.5),
-        0.083,
-        0.215,
-        w,
-      );
-    }
-  b.box(accent, 0, 5.7, 0.38, 0.1, 0.34, 0.79);
+  for (const s of sides) {
+    b.at(0, 1.25, s * 0.12, s < 0 ? pi : 0).part(
+      sail,
+      s < 0 ? 0xf7e6c9 : marble,
+      0,
+      0,
+      0,
+      1,
+      s > 0 ? 4.05 : 3.51,
+      2.1,
+    );
+  }
+  b.at(0, 5.7, 0.43, -pi / 2).part(flag, accent, 0, 0, 0, 0.83, 0.34, 1);
 }
 export function tideGarden(scene: T.Scene, r: Region) {
   const {
@@ -97,7 +63,7 @@ export function tideGarden(scene: T.Scene, r: Region) {
       z,
       2.3,
       7.6,
-      (k) => palm(k, 4.2 + rand() * 1.89),
+      (_, g) => growTree(g, "palm", 0.84 + rand() * 0.38, rand),
       3.7,
     );
   for (const s of sides) {
@@ -120,6 +86,8 @@ export function tideGarden(scene: T.Scene, r: Region) {
       ticks.push((t) => {
         boat.position.y = -0.88 + 0.09 * Math.cos(t * 1.48 + a);
         boat.rotation.z = Math.sin(t + a) * 0.065;
+        boat.rotation.x = 0.043 * Math.cos(t * 1.37 - a);
+        boat.rotation.y = a + 0.27 + 0.091 * Math.sin(0.43 * t + a);
       });
     }
   }
@@ -168,11 +136,12 @@ export function tideGarden(scene: T.Scene, r: Region) {
       (z < 0 && Math.abs(x - 0.257 * z) < 5)
     )
       continue;
-    b.dome(
+    b.at(x, -0.75, z, a).part(
+      stone,
       j % 2 ? 0x98aaa7 : 0xc1b199,
-      x,
-      -0.75,
-      z,
+      0,
+      0,
+      0,
       0.35 + rand(),
       rand() * 0.76,
       0.77,

@@ -1,3 +1,5 @@
+import { landing, wayBack, trail } from "./heaven/route";
+import { inlet } from "./reef/profile";
 import type { Passage } from "./types";
 // The landing is offset from the pad to avoid an immediate return, even with a
 // second plush already waiting at the destination. Coordinates are local.
@@ -7,25 +9,25 @@ export const passages: Passage[] = [
     entrance: { x: 0, z: -9, r: 1.55 },
     via: "dive",
     to: "reef",
-    exit: [0, 19],
+    exit: [0, inlet + 19],
   },
   {
     from: "reef",
-    entrance: { x: 3.7, z: 22.3, r: 1.6 },
+    entrance: { x: 3.7, z: inlet + 22.3, r: 1.6 },
     via: "return",
     to: "lagoon",
     exit: [0, -4],
   },
   {
     from: "pines",
-    entrance: { x: 4, z: 8, r: 1.55 },
+    entrance: { x: trail.approachX, z: trail.approachEnd, r: 1.25 },
     via: "cloud-stairs",
     to: "heaven",
-    exit: [0, 19],
+    exit: landing,
   },
   {
     from: "heaven",
-    entrance: { x: 2.47, z: 22.35, r: 1.55 },
+    entrance: { x: wayBack[0], z: wayBack[1], r: 1.55 },
     via: "return",
     to: "pines",
     exit: [3, 12],

@@ -10,12 +10,16 @@ import {
   crownDome,
   pearl,
   column,
-  lightOrb,
   glowAt,
-  shaft,
-  lightTile,
+  stone,
 } from "../../journeys/studio";
+import { crossSection, streets } from "./streets";
+import { tail } from "./fins";
 import { shell } from "../../journeys/shells";
+import { festival } from "./festival";
+import { nightMarket } from "./nightMarket";
+import { giantClam } from "./clam";
+import { scale, px, pz, ledges, seafloor, inlet } from "./profile";
 import { coralBeds } from "./index";
 import type { Region } from "../types";
 
@@ -65,16 +69,8 @@ function fish(k: Bricks, tone: number) {
     k.dome(0x233d50, x, 0, 0, 0.13, 0.306, 0.226);
     k.dome(0xfff6d9, x, 0, 0, 0.093, 0.333, 0.232);
   }
+  k.part(tail, tone, -0.54, 0, 0, 1, 1, 1);
   for (const side of sides) {
-    k.at(-0.7, side * 0.107, 0, 0, side * -0.72).dome(
-      tone,
-      0,
-      0,
-      0,
-      0.29,
-      0.109,
-      0.064,
-    );
     k.dome(0x142d43, 0.437, 0.067, side * 0.156, 0.066, 0.075, 0.045);
     k.dome(marble, 0.451, 0.087, side * 0.202, 0.017);
     k.dome(tone, -0.06, -0.061, side * 0.222, 0.15, 0.066, 0.09);
@@ -84,20 +80,48 @@ function fish(k: Bricks, tone: number) {
 export function pearlReef(scene: T.Scene, r: Region) {
   const {
     root,
-    parts: b,
+    parts: seabed,
     height,
     rand,
-    landmark,
     ticks,
     finish,
   } = studio(scene, r, 2851);
-  landmark("pearl-palace", 0, -8, 5.94, 17, (k, g) => {
+  const court = new T.Group(),
+    b = new Bricks();
+  function palace(
+    name: string,
+    x: number,
+    z: number,
+    radius: number,
+    h: number,
+    build: (k: Bricks, g: T.Group) => void,
+  ) {
+    const tower = new T.Group(),
+      builder = new Bricks();
+    tower.name = name;
+    tower.position.set(px(x), height(px(x), pz(z)), pz(z));
+    build(builder, tower);
+    builder.finish(tower);
+    court.add(tower);
+    tower.scale.setScalar(scale);
+    for (const mesh of tower.children) {
+      if (mesh instanceof T.Mesh && mesh.name === "glazing") {
+        const glass = mesh.material.clone() as T.MeshStandardMaterial;
+        glass.emissive.setHex(0xffb445);
+        glass.emissiveIntensity = 2.7;
+        mesh.material = glass;
+      }
+    }
+    glowAt(tower, 0, h * 0.57, radius * 0.62, 0xffbf6b, radius * 2.8, 0.45);
+    return tower;
+  }
+  palace("pearl-palace", 0, -8, 5.94, 17, (k, g) => {
     rotunda(k, 4.95, 8.84, 0xfbd6df);
-    const lantern = new T.PointLight(0xffb749, 33, 14);
+    const lantern = new T.PointLight(0xffb749, 158, 27);
     lantern.position.set(0, 3.9, 9.03);
     g.add(lantern);
     for (const s of sides) {
-      const light = new T.PointLight(0xffb86b, 58, 16);
+      const light = new T.PointLight(0xffb86b, 203, 32);
       light.position.set(s * 7, 5, 7.68);
       g.add(light);
     }
@@ -121,63 +145,69 @@ export function pearlReef(scene: T.Scene, r: Region) {
     glowAt(g, 0, 1.92, 8.1, 0xffdea8, 5, 0.99);
   });
   for (const s of sides) {
-    landmark("pearl-annex", s * 7, -6.1, 3.33, 12, (k) =>
+    palace("pearl-annex", s * 7, -6.1, 3.33, 12, (k) =>
       rotunda(k, 2.72, 6.1, 0x98d9df),
     );
-    landmark("tide-tower", s * 12.7, -9.3, 2.23, 14, (k) =>
+    palace("tide-tower", s * 12.7, -9.3, 2.23, 14, (k) =>
       rotunda(k, 1.86, 8.9, 0xcebad8),
     );
     for (const z of [1.2, 6.7]) {
-      const a = b.at(5 * s, height(5 * s, z), z);
+      const a = b
+        .at(px(5 * s), height(px(5 * s), pz(z)), pz(z))
+        .stretch(scale, scale, scale);
       column(a, 3.26);
       a.part(pearl, 0xffe3d8, 0, 3.54, 0, 0.53, 0.53, 0.53);
       a.post(gold, 0, 3.17, 0, 0.59, 0.16);
-      glowAt(root, 5 * s, height(5 * s, z) + 3.67, z, 0xffd694, 2.6, 0.59);
+      glowAt(
+        court,
+        px(5 * s),
+        height(px(5 * s), pz(z)) + px(3.67),
+        pz(z),
+        0xffd694,
+        4.5,
+        0.59,
+      );
     }
-    for (let i = 0; i < 4; i++) {
-      const k = b.at(s * (12.9 + i * 4.4), -1, -11.8);
+    for (let i = 0; i < 1; i++) {
+      const k = b
+        .at(px(s * (12.9 + i * 4.4)), height(0, pz(-11.8)) - 0.3, pz(-11.8))
+        .stretch(scale, scale, scale);
       column(k, 4, 0.35);
       arch(k, s * 2.2, 3.98, 0, 2.21, marble, 0.466);
     }
   }
   for (let i = 0; i < 11; i++) {
-    const z = 0.92 + i * 0.547;
+    const z = pz(0.92 + i * 0.547);
     b.box(
       i % 2 ? 0xffe8bd : marble,
       0,
-      height(0, z) - 0.16,
+      height(0, z) - 0.12,
       z,
-      5 + i * 0.234,
+      px(5 + i * 0.234),
       0.38,
-      0.54,
+      px(0.54),
     );
-    for (const s of sides)
-      b.stud(
-        gold,
-        (2.34 + i * 0.117) * s,
-        height(0, z) + 0.034,
-        z,
-        0.11,
-        0.051,
-      );
   }
+  b.finish(court);
+  ticks.push(giantClam(root, court), nightMarket(root), festival(root));
   const hues = [0xf8665d, 0xf88d74, 0xc568ac, 0xe54658, 0xf69ec8];
   for (const [i, [x, z]] of coralBeds.entries()) {
     const h = height(x, z);
-    const group = b.at(x, h, z, rand() * 2 * pi);
+    const group = seabed.at(x, h, z, rand() * 2 * pi);
     for (let j = 0; j < 17; j++) {
       const a = rand() * 2 * pi,
         d = rand() * 2.3;
       const t = group.at(Math.sin(a) * d, 0, Math.cos(a) * d);
-      t.post(
-        j % 2 ? 0x417f8f : 0x609c9c,
+      t.part(
+        stone,
+        j % 2 ? 0x346376 : 0x548782,
         0,
-        0.021,
         0,
-        0.29 + rand() * 0.49,
-        0.37 + rand() * 0.5,
+        0,
+        0.35 + rand() * 0.55,
+        0.49 + rand() * 0.53,
+        0.62,
       );
-      t.stud(0x8ac1b0, 0, 0.38, 0, 0.17);
     }
     coral(group, 0.98 + rand() * 3.3, hues[i % hues.length], rand);
     for (let j = 0; j < 8; j++)
@@ -192,7 +222,7 @@ export function pearlReef(scene: T.Scene, r: Region) {
         j % 2 ? 0x1a8879 : 0x39976f,
         0.17 + rand() * 0.52,
       );
-    shell(group.at(-1.1, 0.41, 0.91, 0, 0, -0.28), 0.56);
+    group.dome(0x96755f, -1.1, 0.24, 0.91, 0.57, 0.32, 0.49);
     for (let a = 0; a < 5; a++) {
       const sponge = group.at(
         0.43 * rand(),
@@ -206,8 +236,54 @@ export function pearlReef(scene: T.Scene, r: Region) {
       sponge.stud(0xb05d15, 0, 0.43, 0, 0.09, 0.021);
     }
   }
+  // Kelp and anemones fill the space between counters, leaving the lit
+  // sand path clear even where neighbouring spiral streets converge.
+  const vents: number[][] = [];
+  for (const street of streets) {
+    for (let j = 0; j < 19; j++) {
+      const { x, z, u, v } = crossSection(street.id, (j + 0.25) / 19);
+      const w = (j % 2 ? 1 : -1) * (3.01 + rand() * 0.42);
+      const a = x + w * v,
+        c = z - w * u;
+      const edge = seabed.at(a, seafloor(a, c), c);
+      for (let m = 0; m < 7; m++)
+        blade(
+          edge,
+          (rand() - 0.5) * 0.54,
+          0,
+          (rand() - 0.5) * 0.59,
+          m * 2.4,
+          0.45 + rand() * 0.96,
+          0.08 + 0.076 * rand(),
+          m % 2 ? 0x28cba3 : 0x73ae7e,
+          0.12 + rand() * 0.91,
+        );
+      if (j % 3 === 1) {
+        vents.push([a, c]);
+        for (let k = 0; k < 5; k++) {
+          const anemone = edge.at(
+            rand() - 0.5,
+            0,
+            rand() - 0.5,
+            rand() * 6,
+            rand() - 0.5,
+          );
+          anemone.dome(
+            hues[(k + street.id) % 5],
+            0,
+            0.215,
+            0,
+            0.083,
+            0.29,
+            0.083,
+          );
+          anemone.dome(0xffdaa7, 0, 0.479, 0, 0.078);
+        }
+      }
+    }
+  }
   // Fish are batched by shoal, with alternating turns and buoyant movement.
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 27; i++) {
     const g = new T.Group(),
       k = new Bricks();
     root.add(g);
@@ -222,11 +298,20 @@ export function pearlReef(scene: T.Scene, r: Region) {
     k.finish(g);
     ticks.push((t) => {
       const a = t * (0.109 + i * 0.006) + i * 2.4;
-      g.position.set(
-        Math.sin(a) * (14 + i * 0.86),
-        3.7 + (i % 4) * 1.9 + 0.37 * Math.sin(2 * a),
-        5 + Math.cos(a) * 13,
-      );
+      const x = Math.sin(a) * (10 + i * 0.41),
+        z = inlet + 16 - i * 3.4 + Math.cos(a) * 7;
+      if (i < 15)
+        g.position.set(
+          x,
+          seafloor(x, z) + 3.2 + (i % 4) * 1.58 + 0.37 * Math.sin(2 * a),
+          z,
+        );
+      else {
+        const r = 50 + (i % 4) * 12,
+          gx = Math.sin(a) * r,
+          gz = Math.cos(a) * r - 32;
+        g.position.set(gx, seafloor(gx, gz) + 6 + 0.8 * Math.sin(a * 4), gz);
+      }
       g.rotation.y = a;
       g.rotation.z = 0.06 * Math.sin(t * 2 + i);
     });
@@ -241,21 +326,21 @@ export function pearlReef(scene: T.Scene, r: Region) {
       opacity: 0.27,
       depthWrite: false,
     }),
-    320,
+    780,
   );
   bubbles.frustumCulled = false;
   root.add(bubbles);
-  const seeds = Array.from({ length: 320 }, (_, i) => [
-    ...coralBeds[i % coralBeds.length],
+  const seeds = Array.from({ length: bubbles.count }, (_, i) => [
+    ...(i < 320 ? coralBeds[i % coralBeds.length] : vents[i % vents.length]),
     rand() * 17,
-    rand() * 0.108 + 0.042,
+    rand() * 0.091 + 0.032,
   ]);
   const dummy = new T.Object3D();
   ticks.push((t) => {
     seeds.forEach(([x, z, y, s], i) => {
       dummy.position.set(
         x + Math.sin(t + i) * 0.54,
-        (y + t * (s * 5 + 0.62)) % 17,
+        seafloor(x, z) + ((y + t * (s * 5 + 0.62)) % 17),
         z + 0.7 * Math.sin(i * 0.73 + t),
       );
       dummy.scale.setScalar(s);
@@ -264,61 +349,27 @@ export function pearlReef(scene: T.Scene, r: Region) {
     });
     bubbles.instanceMatrix.needsUpdate = true;
   });
-  for (let j = 0; j < 28; j++) {
-    const ray = shaft(
-      root,
-      (rand() - 0.5) * 72,
-      16,
-      (rand() - 0.5) * 55,
-      36,
-      0.64 + rand() * 2,
-      0xabf8ff,
-      0.021,
-    );
-    ray.rotation.z = -0.39;
+  // The sunlit sill narrows to a blue ravine before opening onto the palace.
+  for (const { x, z, r, height: h, yaw } of ledges) {
+    seabed
+      .at(x, height(x, z) - 0.6, z, yaw)
+      .part(stone, h > 5 ? 0x254856 : 0x395761, 0, 0, 0, r, h, r * 0.96);
   }
-  // Animated caustics on the actual landscape. Fade away in deep water.
-  const seabed = scene.getObjectByName("land-reef") as T.Mesh<
-    T.BufferGeometry,
-    T.MeshStandardMaterial
-  >;
-  const time = { value: 0 };
-  seabed.material.onBeforeCompile = (shader) => {
-    shader.uniforms.tide = time;
-    shader.vertexShader =
-      "varying vec2 floorXZ;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n floorXZ=position.xy;",
-      );
-    shader.fragmentShader =
-      "varying vec2 floorXZ; uniform float tide;\n" +
-      shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `
-   #include <color_fragment>
-   vec2 p=floorXZ*1.7;
-   float t=tide*.64;
-   p+=sin(p.yx*1.28+t)*.61+sin(p.xy*.53-t);
-   float d=abs(.43*sin(p.x+t)+.46*cos(p.y-t)+.27*sin(p.x-p.y));
-   diffuseColor.rgb+=vec3(.14,.39,.36)*pow(max(0.,1.-d),15.);
-  `,
-      );
-  };
-  ticks.push((t) => (time.value = t));
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 210; i++) {
     const a = rand() * pi * 2,
-      d = 37 + rand() * 13;
-    b.post(
-      i % 2 ? 0x1d5b71 : 0x326b81,
-      d * Math.sin(a),
-      -1,
-      d * Math.cos(a),
-      1 + rand() * 3,
-      3 + rand() * 17,
+      d = 151 + rand() * 6;
+    const x = d * Math.sin(a),
+      z = d * Math.cos(a);
+    seabed.part(
+      stone,
+      i % 2 ? 0x1d4757 : 0x2f5362,
+      x,
+      height(x, z),
+      z,
+      3 + rand() * 4,
+      6 + rand() * 24,
+      4,
     );
   }
-  b.part(lightTile, 0xffffbe, 0, 2.24, -1.1, 0.12, 0.89, 0.25);
-  b.part(lightOrb, 0xffffff, 0, 2.9, -1, 0.24, 0.24, 0.29);
   return finish();
 }

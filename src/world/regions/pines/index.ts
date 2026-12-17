@@ -21,7 +21,7 @@ export const pines: Region = {
     trees: "fir",
     count: 44,
     seed: 2833,
-    exclude: (x, z) => Math.hypot(x - 4, z - 8) < 4.2,
+    exclude: (x, z) => Math.abs(x - 4) < 4.2 && z > -3 && z < 14,
   },
   highlights: [{ name: "雲梯", at: [4, 8] }],
   notebook: { draw, color: "#a3b982", anchor: [-5, -5] },
@@ -40,6 +40,7 @@ export const pines: Region = {
     [
       [1, 15],
       [4, 8],
+      [4, 2],
       [0, 2],
       [-4, 0],
       [-9, -2],

@@ -26,9 +26,21 @@ export function overview(lands: readonly Region[]) {
 }
 const atlas = overview(regions);
 export function sheet(page: Page) {
-  const scale = page ? 432 / page.r : atlas.scale;
+  // A long climb and an asymmetric constellation need the paper centred
+  // on the actual path, not on the bounding circle used by physics.
+  const discs = page?.platforms?.islands;
+  const top = discs ? Math.min(...discs.map((p) => p.z - p.r)) : 0;
+  const bottom = discs ? Math.max(...discs.map((p) => p.z + p.r)) : 0;
+  const scale = discs
+    ? Math.min(
+        824 / (bottom - top),
+        660 / Math.max(...discs.map((p) => Math.abs(p.x) + p.r)),
+      )
+    : page
+      ? 432 / page.r
+      : atlas.scale;
   const cx = page ? 768 - page.x * scale : atlas.cx,
-    cy = page ? 526 - page.z * scale : atlas.cy;
+    cy = page ? 526 - (page.z + (top + bottom) / 2) * scale : atlas.cy;
   return {
     scale,
     paper: (x: number, z: number) =>
@@ -237,6 +249,20 @@ export function drawings(page: Page) {
             plan.islands[id].z + r.z,
           ).toArray() as Point,
       );
+      if (r.layer === "stars") {
+        const [[ax, ay], [bx, by]] = ends;
+        const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 11);
+        for (let k = 0; k < n; k++)
+          oval(
+            ax + ((bx - ax) * k) / n,
+            ay + ((by - ay) * k) / n,
+            2.55,
+            2.55,
+            shadow,
+            draft ? "#ece9de" : gold,
+          );
+        continue;
+      }
       stroke(ends, shadow, plan.halfWidth * scale * 2);
       stroke(ends, draft ? "#f0ece4" : "#ffdea1", plan.halfWidth * scale * 1.5);
     }

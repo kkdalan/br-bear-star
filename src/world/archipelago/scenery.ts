@@ -1,7 +1,8 @@
+import { stone as boulder } from "../journeys/studio";
 import { Kit, offset, pos } from "../botany/pieces";
 import * as T from "three";
 import { group } from "../../core/shapes";
-import { Bricks, pi, sides } from "../buildings/kit";
+import { Bricks, pi } from "../buildings/kit";
 import { heightAt } from "../layout";
 import { regions, type Region } from "./regions";
 import { structures, woodland, sequence, besidePath } from "./sites";
@@ -25,78 +26,7 @@ export function landmarksBeyond(scene: T.Scene) {
 const leaf = new T.SphereGeometry(1, 7, 5);
 const petal = new T.SphereGeometry(1, 5, 3);
 const twig = new T.CylinderGeometry(0.73, 1, 1, 7);
-// The same sockets, curved blades and bark as the home garden. Place leaf fans
-// along the boughs instead of scaling up a single crown for the entire tree.
-function groveTree(g: T.Group, r: Region, scale: number, rand: () => number) {
-  const fir = r.forest.trees === "fir";
-  const mapleTree = r.forest.trees === "maple";
-  const k = new Kit();
-  const colours = fir
-    ? [0x1d423c, 0x214f42, 0x275b45, 0x36734e, 0x528858, 0x789853]
-    : mapleTree
-      ? rand() > 0.5
-        ? [0x702d29, 0x8c3527, 0xbb4427, 0xd95a27, 0xe68635, 0xf0ab42]
-        : [0x7f3a21, 0x9c4926, 0xc45a21, 0xcf761f, 0xe39b2a, 0xe9b451]
-      : [0x2c5836, 0x426b3a, 0x56813f, 0x779541, 0x8aa849, 0xaab653];
-  const top = (fir ? 6.35 : 4.55) * scale;
-  const bark = fir ? 0x594031 : 0x694130;
-  k.rod(pos(0, -0.7, 0), pos(0, top * 0.68, 0), 0.37, bark, "limb");
-  k.rod(pos(0, top * 0.65, 0), pos(0, top, 0), 0.22, bark, "limb");
-  for (let j = 0; j < 5; j++) {
-    const a = j * 1.257;
-    const root = offset(pos(), a, 0.65, 0);
-    root.y =
-      heightAt(g.position.x + root.x, g.position.z + root.z) -
-      g.position.y -
-      0.04;
-    k.rod(pos(0, 0.58, 0), root, 0.175, bark, "limb");
-  }
-  const tiers = fir ? 5 : 3;
-  for (let i = 0; i < tiers; i++) {
-    const n = fir ? 8 - i : 7 - i;
-    const radius = (fir ? 1.54 - 0.282 * i : 1.63 - 0.58 * i) * scale;
-    const y = (fir ? 2.22 + 1.02 * i : 2.64 + i * 0.93) * scale;
-    for (let j = 0; j < n; j++) {
-      const a = ((j + rand() * 0.18) * pi * 2) / n + i * 1.73;
-      const base = pos(0, y - (fir ? -0.19 : 0.93) * scale, 0);
-      const end = offset(
-        pos(),
-        a,
-        radius * (0.89 + rand() * 0.2),
-        y + rand() * 0.36,
-      );
-      k.rod(base, end, 0.11 - i * 0.009, bark, "limb");
-      for (let section = 0; section < 2; section++) {
-        const p = base.clone().lerp(end, section ? 0.98 : 0.56);
-        const light = Math.min(
-          5,
-          Math.floor(((i + 1) * 2.4) / tiers + rand() * 1.5 + section),
-        );
-        const color = colours[light];
-        k.add("joint", color, p, 0.24, 0.136, 0.24);
-        k.add("stud", color, offset(p, 0, 0, 0.053), 0.107, 0.1, 0.107);
-        for (let m = -2; m <= 2; m++) {
-          const yaw = a + m * 0.61;
-          const len =
-            scale * (fir ? 0.93 - 0.062 * i : 1.08) * (0.84 + rand() * 0.38);
-          const rise = (fir ? -0.37 : 0.07) + rand() * 0.45;
-          k.leaf(
-            p,
-            yaw,
-            rise,
-            len,
-            len * (fir ? 0.53 : 0.69),
-            colours[Math.min(5, light + (m % 2))],
-            rand() * 0.4 - 0.2,
-          );
-        }
-        if (r.forest.trees === "orchard" && section && rand() < 0.49)
-          k.add("joint", 0xc66a2d, offset(p, a, 0.08, -0.14), 0.17, 0.28, 0.17);
-      }
-    }
-  }
-  k.finish(g, { shadowStuds: false });
-}
+import { growTree } from "../botany/canopy";
 export function woods(scene: T.Scene, r: Region) {
   const rand = sequence(r.r * 1741 + r.x);
   const extras = new Bricks(),
@@ -104,7 +34,7 @@ export function woods(scene: T.Scene, r: Region) {
   for (const t of woodland.filter((t) => t.region === r)) {
     const g = group(scene, t.x, heightAt(t.x, t.z), t.z);
     const scale = 0.86 + 0.32 * rand();
-    groveTree(g, r, scale, rand);
+    growTree(g, r.forest.trees, scale, rand);
     g.name = "grove-" + r.id;
     g.userData.occluder = {
       radius: 2.68 * scale,
@@ -147,7 +77,7 @@ export function woods(scene: T.Scene, r: Region) {
     }
   }
 
-  // Rounded stratified granite blocks at the high water mark.
+  // Granite outcrops at high water.
   for (const [x, z] of r.crags ?? []) {
     const angle = Math.atan2(x, z);
     const cliff = extras.at(x, 0, z, angle);
@@ -158,7 +88,9 @@ export function woods(scene: T.Scene, r: Region) {
       ];
       const sx = 2.4 + rand() * 0.4 - j * 0.205;
       const dx = (rand() - 0.5) * 0.47;
-      cliff.box(col, dx, y - 1.2 + j * 0.53, 0.7 - j * 0.245, sx, 0.545, 1.76);
+      cliff
+        .at(dx, y - 1.2 + j * 0.53, 0.7 - j * 0.245, j * 0.27)
+        .part(boulder, col, 0, 0, 0, sx * 0.62, 0.96, 1.2);
       if (j === 2 || j === 4) {
         const sprig = pos(
           x + Math.sin(angle) * (1.41 - j * 0.245),
@@ -175,15 +107,6 @@ export function woods(scene: T.Scene, r: Region) {
             i % 2 ? 0x597830 : 0x75963e,
           );
       }
-      for (let i = -1; i <= 1; i++)
-        cliff.stud(
-          col,
-          i * 0.49,
-          y - 0.94 + j * 0.53,
-          1.41 - j * 0.245,
-          0.107,
-          0.074,
-        );
     }
   }
   for (let i = 0; i < 46; i++) {
@@ -195,10 +118,9 @@ export function woods(scene: T.Scene, r: Region) {
     for (let row = 0; row < count; row++) {
       const w = 0.71 + rand() * 0.54;
       const col = tones[(row + i) % 4];
-      stone.box(col, 0, row * 0.31, 0, w, 0.34, 1.87 - row * 0.49);
-      if (row === count - 1)
-        for (const side of sides)
-          stone.stud(col, side * 0.24, row * 0.31 + 0.17, 0, 0.115, 0.066);
+      stone
+        .at(0, row * 0.25, 0, i + row * 0.95)
+        .part(boulder, col, 0, 0, 0, w * 0.78, 0.69, 1.24 - row * 0.27);
     }
   }
   if (r.sunflowers)

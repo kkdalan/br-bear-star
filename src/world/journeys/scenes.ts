@@ -1,4 +1,5 @@
 import * as T from "three";
+import { overlook } from "../regions/heaven/overlook";
 import type { SkyUniforms } from "../../environment/lighting";
 import { setWindowLights } from "../buildings/kit";
 import { island } from "../island";
@@ -16,20 +17,26 @@ import { sanctuary } from "../regions/heaven/scene";
 import { portals } from "./portals";
 
 type Stage = {
+  prepare?: (renderer: T.WebGLRenderer) => void;
   nodes: T.Object3D[];
   surfaces: T.Mesh[];
   tick: (t: number, minutes: number) => void;
 };
 // Keep the shared renderer, actors, shadows and clock. Build hidden worlds only
 // on first arrival and detach their meshes, lights and ray targets on departure.
-export function stageManager(scene: T.Scene, light: SkyUniforms) {
+export function stageManager(
+  scene: T.Scene,
+  light: SkyUniforms,
+  renderer: T.WebGLRenderer,
+) {
   const layers = new Map<Layer, Stage>();
   const surfaces: T.Mesh[] = [],
     scenery: T.Object3D[] = [];
   function create(layer: Layer): Stage {
     const set = new T.Scene();
-    const gate = portals(set, layer);
+    let prepare: Stage["prepare"];
     const hits: T.Mesh[] = [];
+    const gate = portals(set, layer, hits);
     let update: (t: number, minutes: number) => void;
     if (layer === "surface") {
       const town = island(set, light);
@@ -52,6 +59,7 @@ export function stageManager(scene: T.Scene, light: SkyUniforms) {
         swim(t);
       };
     } else if (layer === "sky") {
+      prepare = overlook(set, layers.get("surface")!.nodes, light);
       const wind = daylight(set, light),
         rise = sanctuary(set, heaven, hits);
       update = (t) => {
@@ -60,10 +68,14 @@ export function stageManager(scene: T.Scene, light: SkyUniforms) {
       };
     } else update = nightGarden(set, stars, hits);
     return {
+      prepare,
       nodes: [...set.children],
       surfaces: hits,
       tick(t, m) {
-        if (layer !== "surface") setWindowLights(layer === "sky" ? 0.13 : 0.54);
+        if (layer !== "surface")
+          setWindowLights(
+            layer === "sky" ? 0.13 + light.darkness.value * 0.75 : 0.54,
+          );
         update(t, m);
         gate(t, m);
       },
@@ -78,6 +90,7 @@ export function stageManager(scene: T.Scene, light: SkyUniforms) {
     }
     if (current === next) return;
     if (current) scene.remove(...current.nodes);
+    next.prepare?.(renderer);
     scene.add(...next.nodes);
     current = next;
     surfaces.splice(0, surfaces.length, ...next.surfaces);

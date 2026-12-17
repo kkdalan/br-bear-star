@@ -1,4 +1,5 @@
 import * as T from "three";
+import { flexible } from "../../render/weather";
 
 // Thin layers scatter some of the light striking their backs. RE_Direct receives
 // the shadowed light from Three, so hidden leaves do not glow through a canopy.
@@ -42,6 +43,7 @@ function foliage(kind: "leaf" | "petal" | "blossom") {
   const mat = new T.MeshStandardMaterial({
     roughness: kind === "leaf" ? 0.62 : 0.78,
     vertexColors: kind !== "blossom",
+    side: kind === "blossom" ? T.DoubleSide : T.FrontSide,
   });
   mat.customProgramCacheKey = () => "garden-" + kind;
   mat.onBeforeCompile = (shader) => {
@@ -66,7 +68,7 @@ function foliage(kind: "leaf" | "petal" | "blossom") {
                 : ""),
         );
   };
-  return mat;
+  return bend(mat, kind);
 }
 
 // A small, seamless relief map shared by the large and miniature tree trunks.
@@ -111,6 +113,12 @@ function bark() {
   return wood;
 }
 
+// All parts of a head sample the same wind, with extra flutter at leaf tips.
+function bend(mat: T.MeshStandardMaterial, kind: string) {
+  const curl =
+    kind === "leaf" ? "+.102*max(0.,position.z)*length(plant[2].xyz)" : "";
+  return flexible(mat, ".075*clamp(wp.y,0.,.85)" + curl, kind);
+}
 const matte = new T.MeshStandardMaterial({ roughness: 0.76 });
 export const materials = {
   leaf: foliage("leaf"),
@@ -119,7 +127,10 @@ export const materials = {
   limb: bark(),
   brick: matte,
   joint: matte,
-  stem: matte,
-  stud: new T.MeshStandardMaterial({ roughness: 0.62, vertexColors: true }),
+  stem: bend(matte.clone(), "stem"),
+  stud: bend(
+    new T.MeshStandardMaterial({ roughness: 0.91, vertexColors: true }),
+    "pollen",
+  ),
   vessel: new T.MeshStandardMaterial({ roughness: 0.36 }),
 };

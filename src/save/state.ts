@@ -1,3 +1,4 @@
+import { migrateTrails } from "./trails";
 import { readStored, writeStored } from "./storage";
 import type { GameClock } from "../environment/clock";
 import { Vector3 } from "three";
@@ -35,8 +36,11 @@ function read(): Save | undefined {
       data?.points &&
       typeof data.points === "object" &&
       !Array.isArray(data.points)
-    )
+    ) {
+      if (!data.longTrails)
+        migrateTrails(data.points, data.layers, data.otherPages);
       return data;
+    }
     const old = JSON.parse(readStored("island.v1") || "null");
     if (Array.isArray(old?.points)) {
       return {
@@ -76,6 +80,7 @@ export function save(
     writeStored(
       "island.v2",
       JSON.stringify({
+        longTrails: true,
         active: actors[active].model.spec.id,
         points,
         layers,

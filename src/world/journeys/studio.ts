@@ -87,10 +87,9 @@ export const pearl = finishMould(
     iridescenceThicknessRange: [130, 520],
   }),
 );
-export const stone = finishMould(
-  new T.CylinderGeometry(1, 1, 1, 8),
-  new T.MeshStandardMaterial({ roughness: 0.76, flatShading: true }),
-);
+import { boulder, masonry } from "../../render/stone";
+import { flexible } from "../../render/weather";
+export const stone = finishMould(boulder(), masonry(true));
 export const disc = finishMould(
   new T.CylinderGeometry(1, 1, 1, 64),
   new T.MeshStandardMaterial({ roughness: 0.54 }),
@@ -292,6 +291,28 @@ export function drift(
     p.needsUpdate = true;
   };
 }
+function frond() {
+  const g = new T.PlaneGeometry(1, 1, 2, 8),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) + 0.5,
+      w = p.getX(i) * 2;
+    p.setXYZ(
+      i,
+      w * (0.025 + 0.91 * Math.sin(Math.PI * t)),
+      t,
+      0.11 * Math.sin(5 * t) - 0.049 * w * w,
+    );
+  }
+  g.computeVertexNormals();
+  const m = flexible(
+    new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.74 }),
+    "position.y*length(plant[1].xyz)*.14",
+    "kelp",
+  );
+  return finishMould(g, m);
+}
+const botanical = frond();
 export function blade(
   b: Bricks,
   x: number,
@@ -304,7 +325,7 @@ export function blade(
   tilt = 0.7,
 ) {
   const k = b.at(x, y, z, a, 0, tilt);
-  k.dome(color, 0, len * 0.5, 0, width, len * 0.52, width * 0.29);
+  k.part(botanical, color, 0, 0, 0, width, len, len);
 }
 export function blossom(
   b: Bricks,

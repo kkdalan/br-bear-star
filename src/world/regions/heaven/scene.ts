@@ -17,21 +17,25 @@ import {
 } from "../../journeys/studio";
 import { deck, strip, dais } from "../../journeys/decks";
 import type { Region } from "../types";
-import { climb } from "./index";
+import { climb, foot, trail } from "./route";
+
+import { mist } from "../../../render/vapour";
+import { cloudWalk } from "./path";
 
 export function clouds(b: Bricks, rand: () => number, w: number) {
-  for (let j = 0; j < 9; j++) {
+  for (let j = 0; j < 5; j++) {
     const a = rand() * pi * 2,
-      d = rand() * w * 0.69,
-      r = w * (0.24 + rand() * 0.37);
-    b.dome(
-      j % 3 ? 0xfff7f2 : 0xdce7fc,
-      d * Math.cos(a),
-      rand() * 0.27 * w,
-      d * Math.sin(a),
-      r * 1.48,
-      r * 0.88,
-      r,
+      d = rand() * w * 0.67,
+      r = w * (0.38 + rand() * 0.47);
+    b.part(
+      mist,
+      0xffffff,
+      Math.cos(a) * d,
+      rand() * w * 0.165,
+      Math.sin(a) * d,
+      r * 3.88,
+      r * 2.22,
+      r * 2,
     );
   }
 }
@@ -74,7 +78,18 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
   for (const { x, z, r: radius } of r.platforms!.islands) {
     const h = climb(z);
     deck(scene, targets, x, h, z, radius);
-    dais(b.at(x, h, z), radius, marble);
+    if (h > 0) dais(b.at(x, h, z), radius, marble);
+    else
+      for (let i = 0; i < 20; i++)
+        clouds(
+          b.at(
+            x + Math.sin(i) * rand() * 3,
+            h - 1.66,
+            z + Math.cos(i) * rand() * 3,
+          ),
+          rand,
+          2.84,
+        );
     for (let i = 0; i < 42; i++) {
       const a = (pi * 2 * i) / 42;
       clouds(
@@ -88,29 +103,44 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
       );
     }
   }
-  // Extend the first and last treads into the round platforms at each edge.
-  for (const [y, z] of [
-    [0, 17.54],
-    [8, 0.46],
-  ]) {
-    b.box(marble, 0, y - 0.19, z, 5.28, 0.38, 1.12);
-    strip(scene, targets, 0, y, z, 1.12, 5.15, 0);
-  }
-  strip(scene, targets, 0, 4, 9, 16, 5.15, 0, 8);
-  for (let j = 0; j < 32; j++) {
-    const z = 16.75 - j * 0.5,
+  strip(scene, targets, 0, 0, foot + 0.54, 1.12, 5.15, 0);
+  strip(scene, targets, 0, trail.rise, 0.46, 1.12, 5.15, 0);
+  strip(
+    scene,
+    targets,
+    0,
+    trail.rise / 2,
+    foot - trail.run / 2,
+    trail.run,
+    5.15,
+    0,
+    trail.rise,
+  );
+  ticks.push(cloudWalk(root));
+  for (let i = 0; i < Math.ceil(trail.run / 0.87) + 2; i++) {
+    const z = foot + 0.82 - 0.87 * i,
       y = climb(z);
-    b.box(j % 2 ? 0xffefd3 : marble, 0, y - 0.195, z, 5.28, 0.4, 0.509);
-    b.box(0xe3ae58, 0, y - 0.046, z + 0.246, 5.26, 0.069, 0.049);
-    b.box(0xe9b276, 0, y + 0.01, z, 0.107, 0.027, 0.46);
-    for (const s of sides) {
-      b.stud(gold, 2.08 * s, y + 0.005, z, 0.089, 0.046);
-      if (j % 5 === 1) lamp(b.at(2.44 * s, y, z), 1.52, gold);
-      if (j % 3 === 0) clouds(b.at(2.92 * s, y - 1.13, z), rand, 1.5);
-      if (j % 4 === 1) garland(b.at(2.97 * s, y + 0.14, z), rand, 8);
+    for (const s of sides)
+      clouds(
+        b.at(
+          s * (2.18 + rand() * 0.99 + 0.5 * Math.sin(z * 0.24 + s)),
+          y - 1.24,
+          z,
+        ),
+        rand,
+        1.29 + rand() * 0.68,
+      );
+    clouds(b.at(0, y - 1.58, z), rand, 1.68);
+    if (i % 8 === 2) {
+      const side = i % 16 === 2 ? 1 : -1;
+      clouds(
+        b.at(side * (9 + rand() * 8), y - 3 - rand() * 3, z + 2),
+        rand,
+        5 + rand() * 4,
+      );
     }
   }
-  const temple = b.at(0, 8, -11);
+  const temple = b.at(0, trail.rise, -11);
   for (const radius of [2.25, 2.4, 5.95, 6.2, 7.7, 7.9])
     ribbon(temple, gold, radius, 0.007, 0.058, 64);
   for (let i = 0; i < 12; i++) {
@@ -141,13 +171,13 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
   k.finish(orb);
   glowAt(orb, 0, 0, 0.6, 0xffe987, 4);
   ticks.push((t) => {
-    orb.position.set(0, 10.24 + 0.24 * Math.sin(t), -11);
+    orb.position.set(0, trail.rise + 2.24 + 0.24 * Math.sin(t), -11);
     orb.rotation.y = t * 0.42;
   });
   for (let j = 0; j < 42; j++) {
     const a = (pi * 2 * j) / 42;
     if (Math.cos(a) > 0.95) continue;
-    const q = b.at(0, 8, -13.5, a).at(0, 0, 13.52);
+    const q = b.at(0, trail.rise, -13.5, a).at(0, 0, 13.52);
     q.post(marble, 0, 0.49, 0, 0.29, 0.98);
     q.dome(gold, 0, 1.03, 0, 0.25);
     if (j % 3 === 0) lamp(q, 1.88, gold);
@@ -157,11 +187,15 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
     const a = rand() * pi * 2,
       d = 35 + rand() * 88;
     clouds(
-      b.at(d * Math.cos(a), -9 + rand() * 13, d * Math.sin(a)),
+      b.at(
+        d * Math.cos(a),
+        Math.min(climb(d * Math.sin(a)) - 9, trail.rise * rand()) - rand() * 20,
+        d * Math.sin(a),
+      ),
       rand,
       4 + rand() * 9,
     );
   }
-  ticks.push(drift(root, rand, 540, 26, 26, 0.46, 0xffdd7a, 0.31, true));
+  ticks.push(drift(root, rand, 740, 50, 80, 0.46, 0xffdd7a, 0.31, true));
   return finish();
 }

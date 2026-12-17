@@ -92,13 +92,12 @@ export async function checkModules(browser, url) {
     await page.evaluate(async () => {
       const { cast, createRoster } = await import("/src/characters/roster.ts");
       const { contents } = await import("/src/items/inventory.ts");
-      const { bridges, regionAt, onLand } = await import(
+      // Import the same registered regions as the bridges, even when Vite
+      // appends a hot-reload timestamp to the instrumented registry URL.
+      const { bridges, regionAt, onLand, regions, home, cape } = await import(
         "/src/world/archipelago/regions.ts"
       );
       const { createWorld } = await import("/src/world/regions/world.ts");
-      const { regions, home, cape } = await import(
-        "/src/world/regions/index.ts"
-      );
       const { GameClock } = await import("/src/environment/clock.ts");
       const { Exploration } = await import("/src/world/exploration.ts");
       const { overview, drawings } = await import(

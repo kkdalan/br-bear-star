@@ -1,4 +1,5 @@
 import * as T from "three";
+import { stone as iceFloe } from "../../journeys/studio";
 import { Bricks, pi, sides } from "../../buildings/kit";
 import {
   studio,
@@ -80,36 +81,7 @@ function turret(b: Bricks, r: number, h: number) {
   b.part(lightGem, 0xfff2a4, 0, h + rise + 1, 0, 0.19, 0.6, 0.19);
   b.post(gold, 0, h + rise + 0.62, 0, 0.075, 0.8);
 }
-function snowPine(b: Bricks, h: number) {
-  b.post(0x533944, 0, h * 0.22, 0, 0.28, h * 0.57);
-  for (let i = 0; i < 4; i++) {
-    const radius = h * (0.25 - i * 0.041),
-      y = h * (0.23 + i * 0.18);
-    b.spire(i % 2 ? 0x27576a : 0x32605b, 0, y + h * 0.125, 0, radius, h * 0.38);
-    b.spire(
-      i % 2 ? 0xdef1ff : 0xf7f9ff,
-      0,
-      y + h * 0.188,
-      0,
-      radius * 0.94,
-      h * 0.35,
-    );
-    for (let j = 0; j < 7; j++) {
-      const branch = b.at(0, y + 0.12, 0, (j * pi * 2) / 7 + i * 0.53);
-      branch.dome(
-        0xf4fbff,
-        0,
-        0,
-        radius * 0.64,
-        radius * 0.35,
-        0.19,
-        radius * 0.41,
-      );
-      if ((j + i) % 3 === 0)
-        branch.stud(0xfffafa, 0, 0.16, radius * 0.73, 0.104, 0.075);
-    }
-  }
-}
+import { growTree } from "../../botany/canopy";
 export function iceCourt(scene: T.Scene, r: Region) {
   const {
     root,
@@ -220,7 +192,7 @@ export function iceCourt(scene: T.Scene, r: Region) {
       z,
       1.4,
       9,
-      (k) => snowPine(k, 4.2 + rand() * 3.7),
+      (_, g) => growTree(g, "snow", 0.67 + rand() * 0.54, rand),
       1.14,
     );
   for (let j = 0; j < 166; j++) {
@@ -231,8 +203,8 @@ export function iceCourt(scene: T.Scene, r: Region) {
     if (Math.abs(x + 0.182 * z) < 4.25 || Math.abs(z + 0.18 * x) < 4.22)
       continue;
     const k = b.at(x, -0.63, z, a);
-    k.box(azure, 0, 0.09, 0, 1.86, 0.74, 1.43);
-    k.box(0xf2faff, 0, 0.53, 0, 1.81, 0.22, 1.52);
+    k.part(iceFloe, azure, 0, 0.09, 0, 1.17, 0.84, 1.04);
+    k.part(iceFloe, 0xf2faff, 0, 0.43, 0, 1.16, 0.53, 0.99);
   }
   ticks.push(drift(root, rand, 1900, 30, 24, 1.28, 0xffffff, 0.41));
   return finish();

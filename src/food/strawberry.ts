@@ -38,46 +38,6 @@ function strawberry(
   return berry;
 }
 
-export function cake(food: T.Group) {
-  // Rounded triangular slice with alternating sponge, cream and berry layers.
-  const slice = new T.Shape();
-  slice.moveTo(-0.322, 0.118);
-  slice.quadraticCurveTo(-0.366, 0.13, -0.328, 0.093);
-  slice.lineTo(0.19, -0.25);
-  slice.bezierCurveTo(0.31, -0.279, 0.352, 0.106, 0.275, 0.196);
-  slice.lineTo(-0.322, 0.118);
-  for (const [bottom, thickness, color] of [
-    [-0.206, 0.086, 0xf5af53],
-    [-0.115, 0.037, 0xfff2da],
-    [-0.073, 0.022, 0xf8546c],
-    [-0.046, 0.034, 0xfff6e8],
-    [-0.007, 0.093, 0xffc56c],
-    [0.091, 0.057, 0xfff7ea],
-  ]) {
-    const geo = new T.ExtrudeGeometry(slice, {
-      depth: thickness,
-      bevelSize: 0.009,
-      bevelThickness: 0.006,
-      bevelSegments: 3,
-    });
-    geo.rotateX(Math.PI / 2);
-    shape(food, geo, color, 0, bottom + thickness, 0);
-  }
-  for (let i = 0; i < 5; i++)
-    ball(
-      food,
-      0xfff8ed,
-      -0.209 + 0.108 * i,
-      0.16,
-      0.07 + i * 0.014,
-      0.062,
-      0.048,
-      0.069,
-    );
-  strawberry(food, 0.061, 0.234, 0.02, 1.05);
-  return { width: 0.294, height: 0.328 };
-}
-
 export function drink(food: T.Group) {
   const cup = shape(
     food,
