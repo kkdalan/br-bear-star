@@ -1,4 +1,6 @@
 const paths = {
+  travel:
+    '<rect x="2" y="7" width="20" height="13" rx="3"/><path d="M9 7V4h6v3M7 7v13m10-13v13M6 20v1m12-1v1"/>',
   characters:
     '<g fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.3" ry="3.1" transform="rotate(-22 4 10)"/><ellipse cx="9" cy="5.8" rx="2.4" ry="3.25"/><ellipse cx="15" cy="5.8" rx="2.4" ry="3.25"/><ellipse cx="20" cy="10" rx="2.3" ry="3.1" transform="rotate(22 20 10)"/><path d="M12 10c-3 0-4 2.7-6.1 5-3 3.3-1 7.2 3.2 6 1.7-.5 4.1-.5 5.8 0 4.2 1.2 6.2-2.7 3.2-6-2.1-2.3-3.1-5-6.1-5"/></g>',
   bag: '<path d="M9 5V4a3 3 0 0 1 6 0v1M4 19v-7a8 7 0 0 1 16 0v7q0 3-3 3H7q-3 0-3-3z"/><rect x="7.5" y="13" width="9" height="6" rx="1.6"/><path d="M10 9h4m1 4v2"/>',

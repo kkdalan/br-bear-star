@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { clickGround } from "./movement.mjs";
+
+// No save injection or position edits. Use the same buttons, collisions,
+// portal radii and clock as the player, including when returning at sunrise.
+export async function checkJourneys(browser, url) {
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 720 },
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const key = (k) => page.keyboard.press(k);
+  const wait = (test, arg) =>
+    page.waitForFunction(test, arg, { timeout: 24000 });
+  const here = () =>
+    page.evaluate(() => game.actors[game.active].pos.toArray());
+  const at = (layer) =>
+    wait(
+      (expected) =>
+        !game.travel.busy && game.actors[game.active].layer === expected,
+      layer,
+    );
+  async function walk(direction, until, run = false) {
+    if (run) await page.keyboard.down("Shift");
+    await page.keyboard.down(direction);
+    try {
+      await wait(until);
+    } finally {
+      await page.keyboard.up(direction);
+      if (run) await page.keyboard.up("Shift");
+    }
+    await wait(() => game.actors[game.active].velocity.length() < 0.05);
+  }
+  async function visit(row) {
+    await key("t");
+    const menu = page.locator('#game-menu[data-page="travel"]');
+    await menu.waitFor({ state: "visible" });
+    assert.equal(await menu.locator(".menu-row").count(), 6);
+    for (let i = 0; i < row; i++) await key("ArrowDown");
+    await menu.locator(".travel-photo img").evaluate((image) => image.decode());
+    await key("Enter");
+    await at("surface");
+  }
+  async function mapPage(title) {
+    await key("Escape");
+    assert.equal(await page.locator("#map-title").textContent(), title);
+    assert.equal(await page.locator("#map-pins [data-pin]").count(), 1);
+    const old = await here();
+    await page
+      .locator("#map-captions [data-place]")
+      .first()
+      .click({ force: true });
+    assert.deepEqual(await here(), old);
+    assert.equal(await page.evaluate(() => game.walk.target), undefined);
+    await key("Escape");
+  }
+  try {
+    await page.goto(url);
+    await page.click("#play:enabled");
+    await wait(() => window.game?.actors[0].model.root.visible);
+    const friends = await page.evaluate(() =>
+      game.actors.slice(1).map((a) => a.pos.toArray()),
+    );
+    await visit(0);
+    assert(await page.locator("#passage").isHidden());
+    await walk("ArrowUp", () => game.actors[0].pos.z < 66.5);
+    assert(await page.evaluate(() => game.actors[0].afloat));
+    await page.locator("#passage").click();
+    await at("underwater");
+    await mapPage("海底皇宮");
+    await key("Space");
+    await wait(() => game.actors[0].swimming.altitude > 1.96);
+    await key("e");
+    await wait(() => game.actors[0].swimming.altitude < 0.97);
+    await key("Space");
+    await wait(() => game.actors[0].swimming.altitude > 2.1);
+    await key("2");
+    assert.deepEqual(await here(), friends[0]);
+    assert(await page.evaluate(() => !game.actors[0].model.root.visible));
+    await key("1");
+    await at("underwater");
+    await page.reload();
+    await page.click("#play:enabled");
+    await at("underwater");
+    assert((await here())[1] > 2);
+    await key("f");
+    await at("surface");
+    assert(await page.evaluate(() => game.actors[0].afloat));
+    await walk("ArrowDown", () => game.actors[0].pos.z > 73);
+    assert(!(await page.evaluate(() => game.actors[0].afloat)));
+    console.log(
+      "PASS: lagoon, swimming, dive, buoyancy, independent layers, save and resurface",
+    );
+    await visit(1);
+    await key("f");
+    await at("sky");
+    await mapPage("天上神殿");
+    await walk("ArrowUp", () => game.actors[0].pos.z < 0.7, true);
+    assert.equal((await here())[1], 8);
+    await walk("ArrowDown", () => game.actors[0].pos.z > 19, true);
+    await key("f");
+    await at("surface");
+    await visit(2);
+    assert.match(await page.locator("#passage").innerText(), /深夜/);
+    await key("f");
+    await wait(() => game.clock.period === "深夜");
+    assert.equal(await page.evaluate(() => game.actors[0].layer), "surface");
+    await walk("ArrowUp", () => game.travel.busy);
+    await wait(() => game.orbit.center.y > 6);
+    await at("stars");
+    await mapPage("星空世界");
+    await clickGround(page, 0, 11);
+    await wait(() => !game.walk.target);
+    assert(Math.abs((await here())[2] - 11) < 0.1);
+    await page.evaluate(() => game.clock.restore(540));
+    await walk("ArrowDown", () => game.actors[0].pos.z > 20, true);
+    await key("f");
+    await at("surface");
+    console.log(
+      "PASS: cloud stairs, starlight ascent, star bridge picking and daytime return",
+    );
+    await visit(3);
+    assert.equal((await here())[0], -133);
+    await visit(4);
+    assert.equal((await here())[0], 78);
+    const pages = await page.evaluate(() =>
+      game.journal.pages.map((p) => p.id),
+    );
+    for (const id of [
+      "glacier",
+      "volcano",
+      "lagoon",
+      "heaven",
+      "stars",
+      "reef",
+    ])
+      assert(pages.includes(id), id);
+    assert.deepEqual(
+      await page.evaluate(() =>
+        game.actors.slice(1).map((a) => a.pos.toArray()),
+      ),
+      friends,
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      "PASS: volcano, snow, all new atlas pages and unselected friends",
+    );
+  } finally {
+    await page.close();
+  }
+}

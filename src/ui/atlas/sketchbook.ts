@@ -146,6 +146,30 @@ export function drawings(page: Page) {
       [918, 332],
       [669, 106],
     ]) {
+      if (page?.platforms) {
+        const tint = color === blue ? gold : color;
+        if (page.layer === "sky") {
+          oval(x, y, 35, 13, tint, "#fffdf6");
+          oval(x - 10, y - 7, 17, 12, tint, "#fffdf6");
+        } else
+          stroke(
+            [
+              [x, y - 12],
+              [x + 3, y - 3],
+              [x + 13, y],
+              [x + 3, y + 3],
+              [x, y + 12],
+              [x - 3, y + 3],
+              [x - 13, y],
+              [x - 3, y - 3],
+              [x, y - 12],
+            ],
+            tint,
+            2,
+            tint,
+          );
+        continue;
+      }
       if (
         lands.some(
           (r) =>
@@ -202,8 +226,47 @@ export function drawings(page: Page) {
         }
     }
   }
+  function platforms(r: Region, draft: boolean) {
+    const plan = r.platforms!;
+    const shadow = draft ? "#cdc7bc" : r.notebook.color;
+    for (const [i, j] of plan.lanes) {
+      const ends = [i, j].map(
+        (id) =>
+          paper(
+            plan.islands[id].x + r.x,
+            plan.islands[id].z + r.z,
+          ).toArray() as Point,
+      );
+      stroke(ends, shadow, plan.halfWidth * scale * 2);
+      stroke(ends, draft ? "#f0ece4" : "#ffdea1", plan.halfWidth * scale * 1.5);
+    }
+    for (const island of plan.islands) {
+      const { x, y } = paper(island.x + r.x, island.z + r.z),
+        size = island.r * scale;
+      oval(
+        x,
+        y,
+        size,
+        size,
+        shadow,
+        draft ? "#efede7" : r.layer === "sky" ? "#fff1cb" : "#dfdaed",
+      );
+      oval(
+        x,
+        y,
+        size * 0.89,
+        size * 0.89,
+        shadow,
+        draft ? "#f3f1ed" : r.layer === "sky" ? "#fffdfa" : "#ede7f9",
+      );
+    }
+  }
   waves("#d4d3cc");
   for (const r of lands) {
+    if (r.platforms) {
+      platforms(r, true);
+      continue;
+    }
     const shore = coast(r);
     stroke(shore, "#e2dfd6", 13);
     stroke(shore, "#b4ad9f", 4, "#f1eee6");
@@ -237,6 +300,10 @@ export function drawings(page: Page) {
   c.fillRect(0, 0, 1536, 1024);
   waves();
   for (const r of lands) {
+    if (r.platforms) {
+      platforms(r, false);
+      continue;
+    }
     const center = paper(r.x, r.z),
       boundary = coast(r),
       rad = r.r * scale;
@@ -261,6 +328,19 @@ export function drawings(page: Page) {
       );
       stroke(line, "#fff2c9", scale * 2.94);
       stroke(line, "#dab16f", scale * 1.42);
+    }
+    if (r.biome === "lagoon") {
+      const p = paper(r.x, r.z - 7);
+      stroke(
+        [
+          [p.x, p.y],
+          [p.x + 10 * scale, p.y - scale],
+          [p.x + 19 * scale, p.y - 4 * scale],
+        ],
+        blue,
+        scale * 4,
+      );
+      oval(p.x, p.y, scale * 8, scale * 7, blue, "#a6cacf");
     }
   }
   routes(false);
@@ -335,7 +415,7 @@ export function drawings(page: Page) {
         const p = paper(t.x, t.z);
         tree(p.x, p.y, r, 1.1 + rand() * 0.7);
       }
-    } else
+    } else if (!r.biome)
       for (const [x, z] of [
         [-11, 6],
         [12, 9],

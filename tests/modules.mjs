@@ -39,9 +39,12 @@ export async function checkModules(browser, url) {
       "src/world/regions/index.ts",
       `
  import {createWorld} from "/src/world/regions/world.ts";
+ import {passages} from "/src/world/regions/passages.ts";
  const extra={...base.cape,id:"extra",name:"測試島",x:214,z:0};
- export const world=createWorld([...base.regions,extra],[...base.surface.connections.map(([a,b])=>[a.id,b.id]),["crown","extra"]]);
+ export const world=createWorld([...base.worldRegions,extra],[...base.surface.connections.map(([a,b])=>[a.id,b.id]),["crown","extra"]],passages);
  export const surface=world.layer("surface");
+ export const realms={...base.realms,surface};
+ export const worldRegions=[...base.worldRegions,extra];
  export const {regions,regionAt}=surface;
  `,
     );
@@ -84,7 +87,7 @@ export async function checkModules(browser, url) {
     assert(await page.evaluate(() => game.actors[3].velocity.length() <= 1.7));
     await key("Escape");
     assert.equal(await page.locator("#map-pins [data-pin]").count(), 4);
-    assert.equal(await page.locator("#map-captions [data-place]").count(), 7);
+    assert.equal(await page.locator("#map-captions [data-place]").count(), 10);
     await key("Escape");
     await page.evaluate(async () => {
       const { cast, createRoster } = await import("/src/characters/roster.ts");
@@ -126,7 +129,7 @@ export async function checkModules(browser, url) {
       );
       const added = regionAt(214, 0);
       check(
-        added?.id === "extra" && bridges.length === 9 && onLand(184, 0),
+        added?.id === "extra" && bridges.length === 15 && onLand(184, 0),
         "new island or bridge",
       );
       check(drawings(added).landmarks.length === 1, "new sketch");

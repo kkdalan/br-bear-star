@@ -1,8 +1,9 @@
+import { activeLayer } from "../world/archipelago/regions";
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view } from "../config/settings";
 import { trees, town, heightAt } from "../world/layout";
-import { regions } from "../world/regions";
+import { regions, realms } from "../world/regions";
 const vistas = regions.filter((r) => r.vista);
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
@@ -14,6 +15,8 @@ export class Orbit {
   groupWidth = 4.8;
   private lift = 0;
   private vista = 0;
+  private openView = 0;
+  private skylineTilt = 0;
   cancelDrag: () => void;
   constructor(el: HTMLElement) {
     const points = new Map<number, [number, number]>();
@@ -56,20 +59,38 @@ export class Orbit {
   scale(f: number) {
     this.zoom = T.MathUtils.clamp(this.zoom * f, view.minZoom, view.maxZoom);
   }
+  // Pan up along the star beam and widen the view as the town falls away.
+  followAscent(focus: T.Vector3, height: number) {
+    const k = T.MathUtils.smootherstep(height, 0, 14);
+    const target = focus.clone().add(new T.Vector3(0, 1.5, 0));
+    const shot = target.clone().add(new T.Vector3(-6 * k, -2.9, 15.7));
+    this.camera.position.lerp(shot, k);
+    const look = this.camera
+      .getWorldDirection(new T.Vector3())
+      .multiplyScalar(this.distance)
+      .add(this.camera.position);
+    target.y += 2.21;
+    this.camera.lookAt(look.lerp(target, k));
+    this.center.lerp(target, k);
+    this.camera.zoom = T.MathUtils.lerp(this.camera.zoom, 0.58, k);
+    this.camera.updateProjectionMatrix();
+  }
   update(target: T.Vector3, dt: number, sitting: boolean, clearance: number) {
     const cam = this.camera;
     // At street level keep the plush centred. Frame the skyline on the wide orbit.
     const wide =
       1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.wideStart);
     const skyline =
-      wide *
-      (1 -
-        T.MathUtils.smoothstep(
-          Math.hypot(target.x - town.x, target.z - town.z),
-          6,
-          12,
-        )) *
-      2.28;
+      activeLayer !== "surface"
+        ? 0
+        : wide *
+          (1 -
+            T.MathUtils.smoothstep(
+              Math.hypot(target.x - town.x, target.z - town.z),
+              6,
+              12,
+            )) *
+          2.28;
     // Leave room for a small hop without bobbing. On a downhill leap, track
     // the plush instead of dropping the camera with the ground underneath it.
     const headroom = 0.55 * (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.6));
@@ -91,22 +112,58 @@ export class Orbit {
       heightAt(this.center.x, this.center.z) + 0.92,
     );
     // Lift the camera over the roofs only beyond the original orbit range.
-    this.lift = T.MathUtils.damp(this.lift, wide * view.wideLift, 9, dt);
+    const biome = realms[activeLayer].regionAt(target.x, target.z)?.biome;
+    this.lift = T.MathUtils.damp(
+      this.lift,
+      wide * view.wideLift * (biome ? 0.34 : 1),
+      9,
+      dt,
+    );
     // Looking away, pitching overhead or zooming close restores free orbit.
     const ramp = T.MathUtils.smoothstep;
     let framing = 0;
-    for (const r of vistas)
-      framing = Math.max(
-        framing,
-        r.vista!(target.x - r.x, target.z - r.z, this.yaw),
-      );
+    if (activeLayer === "surface")
+      for (const r of vistas)
+        framing = Math.max(
+          framing,
+          r.vista!(target.x - r.x, target.z - r.z, this.yaw),
+        );
     const approach =
       framing *
       (1 - ramp(this.zoom, 0.65, 1.26)) *
       (1 - ramp(this.pitch, 0.19, 0.73));
     this.vista = T.MathUtils.damp(this.vista, approach, 5, dt);
     const frame = this.vista < 0.001 ? 0 : this.vista;
-    const lens = 1 / (1 + 0.86 * frame);
+    const focus = biome
+      ? (1 - ramp(this.zoom, 0.59, 1.08)) * (1 - ramp(this.pitch, 0.43, 0.97))
+      : 0;
+    this.openView = T.MathUtils.damp(
+      this.openView,
+      focus *
+        (biome === "snow"
+          ? 0.85
+          : biome === "cloud"
+            ? 0.67
+            : biome === "lava"
+              ? 0.56
+              : 0.42),
+      6,
+      dt,
+    );
+    const tilt =
+      biome === "cloud"
+        ? 0.214
+        : biome === "cosmos"
+          ? 0.099
+          : biome === "lagoon"
+            ? 0.077
+            : biome === "snow"
+              ? 0.23
+              : biome === "ocean"
+                ? 0.16
+                : 0.195;
+    this.skylineTilt = T.MathUtils.damp(this.skylineTilt, tilt * focus, 6, dt);
+    const lens = 1 / (1 + 0.86 * frame + this.openView);
     if (cam.zoom !== lens) {
       cam.zoom = lens;
       cam.updateProjectionMatrix();
@@ -127,13 +184,18 @@ export class Orbit {
       (2 * cam.aspect * Math.tan(T.MathUtils.degToRad(cam.fov / 2)));
     const requested = Math.max(view.distance, fit) / this.zoom;
     let dist = requested;
-    for (const [x, z] of trees) {
-      const rel = new T.Vector3(x, 0, z).sub(this.center);
-      rel.y = 0;
-      const along = rel.dot(offset);
-      if (along > 0 && along < dist + 1 && rel.lengthSq() - along * along < 1.1)
-        dist = Math.min(dist, Math.max(6.6, fit / this.zoom, along - 1));
-    }
+    if (activeLayer === "surface")
+      for (const [x, z] of trees) {
+        const rel = new T.Vector3(x, 0, z).sub(this.center);
+        rel.y = 0;
+        const along = rel.dot(offset);
+        if (
+          along > 0 &&
+          along < dist + 1 &&
+          rel.lengthSq() - along * along < 1.1
+        )
+          dist = Math.min(dist, Math.max(6.6, fit / this.zoom, along - 1));
+      }
     // Distant obstructions are already culled along the line of sight.
     dist = T.MathUtils.lerp(dist, requested, wide);
     dist = T.MathUtils.lerp(
@@ -154,7 +216,7 @@ export class Orbit {
     }
     cam.lookAt(
       this.center.x,
-      this.center.y + this.distance * frame * 0.297,
+      this.center.y + this.distance * (frame * 0.297 + this.skylineTilt),
       this.center.z,
     );
   }

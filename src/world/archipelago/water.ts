@@ -1,5 +1,7 @@
 import * as T from "three";
 import type { SkyUniforms } from "../../environment/lighting";
+import { lagoon } from "../regions";
+import { seaLevel } from "../regions/lagoon/basin";
 import { regions } from "./regions";
 
 // Use world coordinates for the shallows so the tidal band stays fixed to each
@@ -44,6 +46,9 @@ export function sea(scene: T.Scene, skyLight: SkyUniforms) {
      #include <color_fragment>
      float d=500.;
      for(int i=0;i<${regions.length};++i)d=min(d,length(seaPoint-shores[i].xy)-shores[i].z);
+     vec2 basin=seaPoint-vec2(${lagoon.x.toFixed(2)},${lagoon.z.toFixed(2)});
+     float cove=length(vec2(basin.x*.87,basin.y+7.))+.38*sin(basin.x*.76)+.37*sin(basin.y*1.13+basin.x*.41);
+     if(cove<8.) d=max(d,7.18-cove);
      float wave=swell(seaPoint,seaTime*.82);
      float small=swell(seaPoint*2.4,-seaTime*.79);
      float crest=wave+.32*small;
@@ -69,7 +74,7 @@ export function sea(scene: T.Scene, skyLight: SkyUniforms) {
   const mesh = new T.Mesh(new T.PlaneGeometry(900, 900), water);
   mesh.name = "tidal-water";
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = -0.68;
+  mesh.position.y = seaLevel;
   mesh.receiveShadow = true;
   scene.add(mesh);
   return (t: number) => {

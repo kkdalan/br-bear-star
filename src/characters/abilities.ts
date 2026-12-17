@@ -4,6 +4,8 @@ import { jumpSettings } from "../config/settings";
 export const standardAbilities = {
   walk: 3,
   run: 6,
+  swim: 2.55,
+  fastSwim: 4.35,
   takeoff: jumpSettings.takeoffSpeed,
 };
 export type Abilities = typeof standardAbilities;

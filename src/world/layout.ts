@@ -1,6 +1,7 @@
 import { shopWalls } from "./buildings/plan";
 import {
   home,
+  activeLayer,
   landInset,
   bridgeAt,
   deckHeight,
@@ -9,6 +10,7 @@ import {
   pathData,
 } from "./archipelago/regions";
 import { structuresBounds, woodland } from "./archipelago/sites";
+import { realms } from "./regions";
 import { Vector3 } from "three";
 
 // World coordinates in metres. North is -Z on both the chart and the island.
@@ -37,7 +39,22 @@ export const trail =
   "M0 -21 C4 -15 -4 -11 -2 -5 Q-1 -3 0 0 C-2 4 -8 3 -13 8 M0 0 C4 4 -3 8 0 13 L19 13 M-13 8 Q-10 17 0 13 " +
   pathData(home);
 export const street = "M0 13 H19";
+const localBounds = Object.fromEntries(
+  Object.values(realms).map((layer) => [
+    layer.id,
+    layer.regions.flatMap((r) =>
+      (r.blockers ?? []).map((o) => ({ x: r.x + o.x, z: r.z + o.z, r: o.r })),
+    ),
+  ]),
+);
+export function activeObstacles() {
+  return activeLayer === "surface" ? obstacles : localBounds[activeLayer];
+}
 export function heightAt(x: number, z: number) {
+  if (activeLayer !== "surface") {
+    const region = realms[activeLayer].regionAt(x, z);
+    return region ? elevation(region, x - region.x, z - region.z) : 0;
+  }
   if (x * x + z * z >= (radius - 4) ** 2) {
     const bridge = bridgeAt(x, z, 0.22);
     if (bridge) return deckHeight(bridge, x, z);

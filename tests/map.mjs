@@ -74,7 +74,7 @@ export async function checkIslandMap(page) {
   await key("Escape");
   assert(await panel.isVisible());
   await checkShore(page);
-  assert.equal(await panel.locator("[data-place]").count(), 6);
+  assert.equal(await panel.locator("[data-place]").count(), 9);
   assert.equal(await panel.locator("#map-title").textContent(), "蜜灣群島");
   await panel.getByRole("button", { name: "下一張地圖" }).click();
   assert.equal(await panel.locator("#map-title").textContent(), "蜜灣島");

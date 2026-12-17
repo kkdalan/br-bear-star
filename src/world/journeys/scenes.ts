@@ -1,0 +1,97 @@
+import * as T from "three";
+import type { SkyUniforms } from "../../environment/lighting";
+import { setWindowLights } from "../buildings/kit";
+import { island } from "../island";
+import { canopy } from "../regions/reef/canopy";
+import { daylight } from "../archipelago/daylight";
+import { makeLand } from "../archipelago/terrain";
+import { glacier, volcano, lagoon, heaven, stars, reef } from "../regions";
+import type { Layer } from "../regions/types";
+import { iceCourt } from "../regions/glacier/scene";
+import { caldera } from "../regions/volcano/scene";
+import { tideGarden } from "../regions/lagoon/scene";
+import { pearlReef } from "../regions/reef/scene";
+import { nightGarden } from "../regions/stars/scene";
+import { sanctuary } from "../regions/heaven/scene";
+import { portals } from "./portals";
+
+type Stage = {
+  nodes: T.Object3D[];
+  surfaces: T.Mesh[];
+  tick: (t: number, minutes: number) => void;
+};
+// Keep the shared renderer, actors, shadows and clock. Build hidden worlds only
+// on first arrival and detach their meshes, lights and ray targets on departure.
+export function stageManager(scene: T.Scene, light: SkyUniforms) {
+  const layers = new Map<Layer, Stage>();
+  const surfaces: T.Mesh[] = [],
+    scenery: T.Object3D[] = [];
+  function create(layer: Layer): Stage {
+    const set = new T.Scene();
+    const gate = portals(set, layer);
+    const hits: T.Mesh[] = [];
+    let update: (t: number, minutes: number) => void;
+    if (layer === "surface") {
+      const town = island(set, light);
+      hits.push(...town.surfaces);
+      const weather = [
+        caldera(set, volcano),
+        iceCourt(set, glacier),
+        tideGarden(set, lagoon),
+      ];
+      update = (t, m) => {
+        town.animateWorld(t, m);
+        for (const f of weather) f(t);
+      };
+    } else if (layer === "underwater") {
+      hits.push(makeLand(set, reef));
+      const water = canopy(set),
+        swim = pearlReef(set, reef);
+      update = (t) => {
+        water(t);
+        swim(t);
+      };
+    } else if (layer === "sky") {
+      const wind = daylight(set, light),
+        rise = sanctuary(set, heaven, hits);
+      update = (t) => {
+        wind(t);
+        rise(t);
+      };
+    } else update = nightGarden(set, stars, hits);
+    return {
+      nodes: [...set.children],
+      surfaces: hits,
+      tick(t, m) {
+        if (layer !== "surface") setWindowLights(layer === "sky" ? 0.13 : 0.54);
+        update(t, m);
+        gate(t, m);
+      },
+    };
+  }
+  let current: Stage | undefined;
+  function show(layer: Layer) {
+    let next = layers.get(layer);
+    if (!next) {
+      next = create(layer);
+      layers.set(layer, next);
+    }
+    if (current === next) return;
+    if (current) scene.remove(...current.nodes);
+    scene.add(...next.nodes);
+    current = next;
+    surfaces.splice(0, surfaces.length, ...next.surfaces);
+    scenery.splice(
+      0,
+      scenery.length,
+      ...next.nodes.filter((o) => o.userData.occluder),
+    );
+  }
+  show("surface");
+  return {
+    surfaces,
+    scenery,
+    show,
+    animateWorld: (t: number, minutes: number) => current!.tick(t, minutes),
+  };
+}

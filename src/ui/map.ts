@@ -1,10 +1,12 @@
 import type { Vector3 } from "three";
 import { cast } from "../characters/roster";
 import { places } from "../world/layout";
-import type { Exploration } from "../world/exploration";
+import type { Journal } from "../world/journal";
+import type { Actor } from "../characters/controller";
+import { realms } from "../world/regions";
 import { chartArt, colourTrail } from "./chart";
 import { sheet, type Page } from "./atlas/sketchbook";
-import { home, regions, regionAt } from "../world/archipelago/regions";
+import { home, regions } from "../world/archipelago/regions";
 import { faces } from "./atlas/faces";
 import "./map.css";
 
@@ -22,7 +24,11 @@ function label(i: number, name: string) {
   </g>`;
 }
 
-export function islandMap(toggle: () => void, exploration: Exploration) {
+export function islandMap(
+  toggle: () => void,
+  journal: Journal,
+  actors: Actor[],
+) {
   const button = document.querySelector<HTMLButtonElement>("#map-button")!;
   button.innerHTML = mapIcon + "<span>地圖</span><kbd>Esc</kbd>";
   button.onclick = toggle;
@@ -60,20 +66,26 @@ export function islandMap(toggle: () => void, exploration: Exploration) {
     if (e.target === panel) toggle();
   };
   const chart = panel.querySelector<HTMLElement>(".chart")!;
-  const updateTrail = colourTrail(svg, exploration);
+  const updateTrail = colourTrail(svg, journal);
   let size = 1;
   let positions: Vector3[] = [];
   let active = 0,
     index = 0;
-  const pages = (): Page[] => [undefined, ...exploration.pages];
+  const pages = (): Page[] => [undefined, ...journal.pages];
   const names = () => pages().map((p) => p?.name ?? "群島全圖");
   function layout() {
     const page = pages()[index];
+    const layer = page?.layer ?? "surface",
+      exploration = journal.books[layer];
     const projection = sheet(page);
     const dots: number[][] = [],
       indices: number[] = [];
     positions.forEach(({ x, z }, i) => {
-      if (page && regionAt(x, z) !== page) return;
+      if (
+        actors[i].layer !== layer ||
+        (page && realms[layer].regionAt(x, z) !== page)
+      )
+        return;
       dots.push(projection.paper(x, z).toArray());
       indices.push(i);
     });
@@ -87,7 +99,17 @@ export function islandMap(toggle: () => void, exploration: Exploration) {
             known: exploration.ink(p.x, p.z) > 0,
           }))
         : page
-          ? []
+          ? (page.highlights ?? []).map(({ name, at: [dx, dz] }) => {
+              const u = page.x + dx,
+                v = page.z + dz,
+                p = projection.paper(u, v);
+              return {
+                name,
+                x: p.x,
+                y: p.y + 78,
+                known: exploration.ink(u, v) > 0,
+              };
+            })
           : regions.map((r) => {
               const pos = projection.paper(r.x, r.z);
               return {
@@ -175,12 +197,24 @@ export function islandMap(toggle: () => void, exploration: Exploration) {
     positions = points;
     active = selected;
     panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
-    const current = regionAt(points[active].x, points[active].z);
+    const current = realms[actors[active].layer].regionAt(
+      points[active].x,
+      points[active].z,
+    );
     panel.querySelector(".traveller span")!.textContent =
       cast[active].name + " · " + (current?.name ?? "跨海橋");
-    turn(0);
+    turn(initial());
+  }
+  function initial() {
+    return actors[active].layer === "surface"
+      ? 0
+      : Math.max(
+          0,
+          pages().findIndex((p) => p?.layer === actors[active].layer),
+        );
   }
   return {
+    initial,
     names,
     turn,
     get open() {

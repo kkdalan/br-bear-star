@@ -1,3 +1,4 @@
+import type { Layer } from "../world/regions/types";
 import * as T from "three";
 
 // Interpolate colours in linear light. The clock labels change on the hour,
@@ -86,7 +87,7 @@ export function lighting(scene: T.Scene) {
   const up = new T.Vector3(0, 1, 0);
   const nightRim = new T.Color(0x8ab6ff),
     dayRim = new T.Color(0xffebcf);
-  function update(minutes: number, focus: T.Vector3) {
+  function update(minutes: number, focus: T.Vector3, layer: Layer = "surface") {
     const hour = minutes / 60;
     let i = 1;
     while (hour > keys[i].hour) i++;
@@ -117,6 +118,49 @@ export function lighting(scene: T.Scene) {
     axis.lerpVectors(sun, moon, T.MathUtils.smoothstep(night, 0.36, 0.94));
     axis.y = Math.max(0.19, axis.y);
     axis.normalize();
+    fog.density = 0.009;
+    if (layer === "underwater") {
+      fog.color.setHex(0x0e6589);
+      fog.density = 0.015;
+      uniforms.skyColor.value.setHex(0x1289a8);
+      uniforms.topColor.value.setHex(0x8be7ed);
+      uniforms.darkness.value = 0.06;
+      axis.set(0.39, 0.94, 0.87).normalize();
+      sun.copy(axis);
+      keyLight.color.setHex(0xfff7db);
+      keyLight.intensity = 3.68;
+      fill.color.setHex(0xbef6ff);
+      fill.groundColor.setHex(0xe0ccc2);
+      fill.intensity = 1.8;
+      rim.color.setHex(0xa5ffff);
+      rim.intensity = 0.85;
+    } else if (layer === "stars") {
+      fog.color.setHex(0x34305f);
+      fog.density = 0.011;
+      axis.set(-0.51, 1, 0.56).normalize();
+      keyLight.color.setHex(0xffe9ce);
+      keyLight.intensity = 1.95;
+      fill.color.setHex(0xaeb3ff);
+      fill.groundColor.setHex(0xb69ed3);
+      fill.intensity = 1.12;
+      rim.color.setHex(0xffd48a);
+      rim.intensity = 1.3;
+    } else if (layer === "sky") {
+      fog.color.setHex(0xffe9dc);
+      fog.density = 0.012;
+      uniforms.skyColor.value.setHex(0x72baef);
+      uniforms.topColor.value.setHex(0x426dd1);
+      uniforms.darkness.value = 0;
+      axis.set(-0.55, 1, 0.58).normalize();
+      sun.copy(axis);
+      keyLight.color.setHex(0xffe5c2);
+      keyLight.intensity = 2.23;
+      fill.color.setHex(0xcde9ff);
+      fill.groundColor.setHex(0xffdec6);
+      fill.intensity = 1.33;
+      rim.intensity = 0.44;
+      rim.color.setHex(0xffdac2);
+    }
     across.crossVectors(up, axis).normalize();
     vertical.crossVectors(axis, across);
     // Snap the focus to the shadow texel grid as the friends travel.

@@ -41,6 +41,9 @@ function guide() {
     ["吃東西", keyLabel(layout.eat)],
     ["切換角色", "1 – " + Math.min(9, cast.length)],
     ["查看地圖", "Esc"],
+    ["旅行選單", "T"],
+    ["使用入口 / 等到深夜", "F"],
+    ["海底上浮 / 下潛", "Space / E"],
     ["鏡頭回正", "C"],
     ["遊戲選單", "Tab"],
   ];

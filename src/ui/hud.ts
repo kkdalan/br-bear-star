@@ -86,5 +86,37 @@ export function hud(action: (key: string) => void) {
     b.onclick = () => action(key);
     bar.append(b);
   }
-  return select;
+  const controls = Array.from(
+    bar.querySelectorAll<HTMLButtonElement>("button"),
+  );
+  const original = controls.map((button) => ({
+    path: button.querySelector("path")!.getAttribute("d")!,
+    label: button.getAttribute("aria-label")!,
+  }));
+  let last = "land";
+  function water(mode: "surface" | "underwater" | "land") {
+    if (mode === last) return;
+    last = mode;
+    for (const [index, button] of controls.entries()) {
+      const key = button.dataset.action;
+      const vertical = key === "jump" || key === "sit";
+      button.disabled =
+        (vertical && mode === "surface") || (key === "eat" && mode !== "land");
+      if (!vertical) continue;
+      const up = key === "jump";
+      const { path, label } =
+        mode === "underwater"
+          ? {
+              label: up ? "上浮" : "下潛",
+              path: up
+                ? "M12 16V3m-6 6 6-6 6 6M3 20q2-3 5 0t5 0t5 0t4 0"
+                : "M12 8v13m-6-6 6 6 6-6M3 4q2-3 5 0t5 0t5 0t4 0",
+            }
+          : original[index];
+      button.querySelector("path")!.setAttribute("d", path);
+      button.setAttribute("aria-label", label);
+      button.childNodes[1].textContent = label;
+    }
+  }
+  return Object.assign(select, { water });
 }

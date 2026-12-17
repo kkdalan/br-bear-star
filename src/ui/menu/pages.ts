@@ -1,3 +1,4 @@
+import { destinations } from "../../world/journeys/destinations";
 import type { GameClock } from "../../environment/clock";
 import type { BagItem } from "../../items/types";
 import type { CharacterSpec } from "../../characters/friends";
@@ -11,6 +12,7 @@ import { icon } from "./icons";
 export const pages = [
   { id: "characters", label: "角色", title: "選擇夥伴" },
   { id: "bag", label: "背包", title: "我的背包" },
+  { id: "travel", label: "旅行", title: "選擇目的地" },
   { id: "map", label: "地圖", title: "小熊的地圖簿" },
   { id: "settings", label: "系統設定", title: "系統設定" },
 ] as const;
@@ -43,6 +45,12 @@ export function items(
           "snack" in picture && picture.snack === cast[active].snack.favorite
             ? icon("heart")
             : "",
+      }));
+    case "travel":
+      return destinations.map((d) => ({
+        name: d.name,
+        image: icon("pin"),
+        badge: "",
       }));
     case "map":
       return sheets.map((name) => ({

@@ -1,3 +1,4 @@
+import { checkJourneys } from "./journeys.mjs";
 import { checkModules } from "./modules.mjs";
 import { checkClock, checkOfflineWatch } from "./clock.mjs";
 import { checkArchipelago } from "./archipelago.mjs";
@@ -17,6 +18,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const url = process.env.GAME_URL || "http://127.0.0.1:5186/";
   await checkModules(browser, url);
+  await checkJourneys(browser, url);
   const page = await browser.newPage({
     viewport: { width: 1200, height: 760 },
   });
@@ -224,6 +226,18 @@ try {
   await page.click("#play");
   await showButtons(page);
   await checkOfflineWatch(page);
+  await press("t");
+  const postcards = await page.locator("#game-menu .menu-row").count();
+  assert.equal(postcards, 6);
+  for (let i = 0; i < postcards; i++) {
+    const ok = await page.locator(".travel-photo img").evaluate(async (img) => {
+      await img.decode();
+      return img.src.startsWith("data:image/jpeg") && img.naturalWidth > 500;
+    });
+    assert(ok, "offline postcard " + i);
+    await press("ArrowDown");
+  }
+  await press("Escape");
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });

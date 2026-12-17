@@ -8,14 +8,20 @@ import { boot } from "./ui/boot";
 import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
-import { Exploration } from "./world/exploration";
+import { Journal } from "./world/journal";
+import { useLayer } from "./world/archipelago/regions";
+import { realms, type Region, type Point } from "./world/regions";
+import { stageManager } from "./world/journeys/scenes";
+import { travelManager } from "./world/journeys/travel";
+import { padPosition } from "./world/journeys/portals";
+import { findLanding } from "./world/journeys/landing";
 import { heightAt } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
 import { AutoWalk } from "./interaction/walk";
 import { selectionRing } from "./ui/selection";
 import { save, restore } from "./save/state";
 import * as T from "three";
-import { island } from "./world/island";
+
 import { createFriend } from "./characters/friends";
 import { Actor } from "./characters/controller";
 import { updateOcclusion } from "./camera/occlusion";
@@ -36,10 +42,11 @@ const clock = new GameClock();
 const light = lighting(scene);
 light.update(clock.minutes, orbit.center);
 await boot.rendererReady();
-const { animateWorld, surfaces } = island(scene, light.uniforms);
+const stages = stageManager(scene, light.uniforms);
+const { animateWorld, surfaces, scenery } = stages;
 await boot.islandReady();
 const walk = new AutoWalk(scene);
-const scenery = scene.children.filter((o) => o.userData.occluder);
+
 const actors: Actor[] = [];
 for (const spec of cast) {
   actors.push(new Actor(createFriend(scene, spec)));
@@ -49,7 +56,9 @@ let active = 0,
   time = 0,
   last = performance.now();
 function stationary() {
-  return actors.filter((_, i) => i !== active).map((a) => a.pos);
+  return actors
+    .filter((a, i) => i !== active && a.layer === actors[active].layer)
+    .map((a) => a.pos);
 }
 let others = stationary();
 // Frame nearby friends together. Zooming in or walking away isolates the selection.
@@ -74,9 +83,84 @@ function cameraTarget() {
   return center.multiplyScalar(1 / total);
 }
 const highlight = selectionRing(scene);
-const exploration = new Exploration();
+const journal = new Journal();
+function showLayer(resetCamera = false) {
+  const hero = actors[active];
+  useLayer(hero.layer);
+  stages.show(hero.layer);
+  for (const actor of actors)
+    actor.model.root.visible = actor.layer === hero.layer;
+  others = stationary();
+  if (resetCamera) {
+    const region = realms[hero.layer].regionAt(hero.pos.x, hero.pos.z);
+    orbit.yaw = 0;
+    const gate =
+      region?.id === "pines" || (region?.id === "home" && hero.pos.z < 0);
+    orbit.pitch = gate
+      ? 0.26
+      : hero.layer === "stars"
+        ? 0.39
+        : region?.biome === "lagoon"
+          ? 0.28
+          : 0.16;
+    orbit.zoom =
+      hero.layer === "stars"
+        ? 0.44
+        : region?.biome === "snow"
+          ? 0.49
+          : region?.biome
+            ? 0.56
+            : gate
+              ? 0.74
+              : 1;
+    orbit.center.copy(hero.pos);
+    orbit.center.y += 1.49;
+    orbit.distance = 9 / orbit.zoom;
+    orbit.update(
+      hero.pos,
+      1,
+      false,
+      hero.submerged ? hero.swimming.altitude : 0,
+    );
+  }
+}
+function arrive(region: Region, at: Point) {
+  const hero = actors[active];
+  const waiting = actors
+    .filter((a) => a !== hero && a.layer === region.layer)
+    .map((a) => a.pos);
+  useLayer(region.layer);
+  const landing = findLanding(region, at, waiting);
+  if (!landing) {
+    useLayer(hero.layer);
+    return false;
+  }
+  hero.layer = region.layer;
+  hero.ground();
+  const [u, v] = landing;
+  hero.pos.set(
+    u,
+    heightAt(u, v) + (hero.submerged ? hero.swimming.altitude : 0),
+    v,
+  );
+  hero.model.root.rotation.y = Math.PI;
+  journal.books[hero.layer].visit(hero.pos.x, hero.pos.z);
+  showLayer(true);
+  saveTrip();
+  return true;
+}
+const travel = travelManager(
+  () => actors[active],
+  clock,
+  () => {
+    walk.cancel();
+    stopInput();
+  },
+  arrive,
+  (p) => walk.start(actors[active], padPosition(p), others),
+);
 function saveTrip() {
-  if (!title.open) save(actors, active, exploration, clock);
+  if (!title.open) save(actors, active, journal, clock);
 }
 window.addEventListener("pagehide", saveTrip);
 document.addEventListener("visibilitychange", () => {
@@ -92,11 +176,14 @@ function selectActor(index: number) {
     previous.eating.stop();
     previous.pose.stuffing.held = false;
     active = index;
-    others = stationary();
+    showLayer(
+      previous.layer !== actors[active].layer ||
+        previous.pos.distanceTo(actors[active].pos) > 35,
+    );
   }
   select(active);
 }
-const map = islandMap(() => action("Escape"), exploration);
+const map = islandMap(() => action("Escape"), journal, actors);
 function stopInput() {
   cancelPointer();
   orbit.cancelDrag();
@@ -111,6 +198,7 @@ function offerSnack(kind: SnackKind) {
 }
 const snacks = snackTray(renderer, offerSnack);
 function action(k: string) {
+  if (travel.busy) return;
   if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
   if (k === "Escape") {
     if (map.open) map.close();
@@ -125,6 +213,8 @@ function action(k: string) {
     return;
   }
   if (map.open) return;
+  if (k === "KeyF") return travel.interact();
+  if (k === "KeyT") return pauseMenu.show("travel");
   if (k === "Tab") {
     pauseMenu.show();
     return;
@@ -132,6 +222,14 @@ function action(k: string) {
   if (k.startsWith("Digit")) {
     const i = Number(k.slice(5)) - 1;
     if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
+  }
+  const actor = actors[active];
+  if (actor.afloat) {
+    if (k === "sit" || k === "jump") {
+      if (actor.submerged) actor.swimming.fin(k === "jump" ? 1 : -1);
+      return;
+    }
+    if (k === "eat") return;
   }
   if (k === "eat" && !actors[active].airborne) {
     stopInput();
@@ -168,18 +266,22 @@ const pauseMenu = gameMenu({
   offerSnack,
   resize,
   refreshKeys: shortcuts.refresh,
+  travel: travel.go,
   stopInput,
 });
 const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
-  active = restore(actors, exploration, clock);
-  others = stationary();
+  active = restore(actors, journal, clock);
+  const a = actors[active];
+  showLayer(
+    a.layer !== "surface" || !!realms.surface.regionAt(a.pos.x, a.pos.z)?.biome,
+  );
   select(active);
   orbit.center.copy(cameraTarget());
   orbit.center.y = heightAt(orbit.center.x, orbit.center.z) + 1.49;
 });
 const paused = () =>
   title.open || map.open || shortcuts.open || snacks.open || pauseMenu.open;
-const clearInput = setup(action, paused);
+const clearInput = setup(action, () => paused() || travel.busy);
 const cancelPointer = scenePointer(
   canvas,
   orbit.camera,
@@ -224,16 +326,18 @@ function frame(now: number) {
     return;
   }
   time += dt;
-  clock.advance(elapsed);
+  if (!travel.busy) clock.advance(elapsed);
+  const transit = travel.tick(dt);
   updateWatch();
   const hero = actors[active];
-  const dir = input(orbit.yaw, hero.abilities);
+  const dir = travel.busy ? new T.Vector3() : input(orbit.yaw, hero.abilities);
   walk.steer(hero, dir, time, orbit.camera);
   if (dir.lengthSq() > 0.001) {
     hero.sitting = false;
     hero.eating.stop();
   }
   actors.forEach((actor, i) => {
+    if (actor.layer !== hero.layer) return;
     const t = time + i * 0.56;
     if (i === active) actor.tick(t, dt, dir, others);
     else actor.tick(t, dt);
@@ -248,10 +352,27 @@ function frame(now: number) {
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
-  exploration.visit(hero.pos.x, hero.pos.z);
-  highlight(hero.pos.x, hero.pos.z);
-  orbit.update(cameraTarget(), dt, hero.sitting, hero.h);
-  light.update(clock.minutes, hero.pos);
+  select.water(
+    hero.submerged ? "underwater" : hero.afloat ? "surface" : "land",
+  );
+  journal.books[hero.layer].visit(hero.pos.x, hero.pos.z);
+  highlight(
+    hero.pos.x,
+    hero.pos.z,
+    !travel.busy &&
+      (!hero.afloat || others.some((p) => p.distanceToSquared(hero.pos) < 49)),
+  );
+  hero.pos.y += transit;
+  orbit.update(
+    cameraTarget(),
+    dt,
+    hero.sitting,
+    hero.h +
+      (hero.submerged ? hero.swimming.altitude + 0.55 : 0) +
+      Math.max(0, transit),
+  );
+  if (travel.soaring) orbit.followAscent(hero.pos, transit);
+  light.update(clock.minutes, hero.pos, hero.layer);
   animateWorld(time, clock.minutes);
   const cam = orbit.camera.position;
   // The base coat has the same markings as the individual fibres at a distance.
@@ -261,6 +382,7 @@ function frame(now: number) {
   }
   updateOcclusion(scenery, cam, orbit.center, hero.pos);
   renderer.render(scene, orbit.camera);
+  hero.pos.y -= transit;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame((now) => {
@@ -275,6 +397,8 @@ if (import.meta.env.DEV)
       orbit,
       renderer,
       walk,
+      journal,
+      travel,
       get active() {
         return active;
       },

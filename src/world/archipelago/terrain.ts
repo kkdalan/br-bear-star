@@ -26,7 +26,7 @@ function groundTexture(r: Region) {
   wash.addColorStop(0.69, palette[1]);
   wash.addColorStop(0.84, palette[0]);
   wash.addColorStop(0.94, palette[2]);
-  wash.addColorStop(1, "#f3d797");
+  wash.addColorStop(1, r.biome ? palette[2] : "#f3d797");
   c.fillStyle = wash;
   c.fillRect(-r.r, -r.r, 2 * r.r, 2 * r.r);
   for (let i = 0; i < 1700; i++) {
@@ -54,8 +54,8 @@ function groundTexture(r: Region) {
   c.lineJoin = c.lineCap = "round";
   for (const [w, col] of [
     [3.24, "#75623f4a"],
-    [3.05, r.paving ? "#b49881" : "#cca16b"],
-    [2.78, r.paving ? "#cbbda6" : "#ddc296"],
+    [3.05, r.trailColors?.[0] ?? (r.paving ? "#b49881" : "#cca16b")],
+    [2.78, r.trailColors?.[1] ?? (r.paving ? "#cbbda6" : "#ddc296")],
   ] as const) {
     c.lineWidth = w;
     c.strokeStyle = col;
@@ -132,7 +132,12 @@ export function makeLand(scene: T.Scene, r: Region) {
   const land = shape(
     scene,
     geo,
-    terrainMaterial(groundTexture(r)),
+    r.biome
+      ? new T.MeshStandardMaterial({
+          map: groundTexture(r),
+          roughness: r.biome === "snow" ? 0.62 : 0.89,
+        })
+      : terrainMaterial(groundTexture(r)),
     r.x,
     0.002,
     r.z,
@@ -153,6 +158,7 @@ function sign(
 ) {
   const g = group(scene, x, y, z);
   g.rotation.y = yaw;
+  g.userData.occluder = { radius: 1.47, top: 2.58, base: 1.52, trunk: 0.13 };
   const board = new Bricks();
   board.post(walnut, 0, 1.16, 0, 0.095, 2.62);
   board.box(walnut, 0, 2.05, 0, 2.82, 0.87, 0.16);

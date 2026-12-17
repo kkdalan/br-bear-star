@@ -2,7 +2,7 @@ import type { SkyUniforms } from "../environment/lighting";
 import { setWindowLights } from "./buildings/kit";
 import { daylight } from "./archipelago/daylight";
 import { sea } from "./archipelago/water";
-import { bridges, regions, home } from "./archipelago/regions";
+import { bridges, regions, home, regionAt } from "./archipelago/regions";
 import { directions, makeBridge, makeLand } from "./archipelago/terrain";
 import { woods, landmarksBeyond } from "./archipelago/scenery";
 import { plantTurf } from "./botany/turf";
@@ -26,6 +26,7 @@ export function island(scene: T.Scene, light: SkyUniforms) {
     const a = i * 0.87,
       d = 119 + rng() * 53;
     if (Math.sin(a) > 0.52 && Math.abs(Math.cos(a)) < 0.51) continue;
+    if (regionAt(Math.sin(a) * d, Math.cos(a) * d, 14)) continue;
     const islet = ball(
       scene,
       i % 2 ? 0x76baa7 : 0x73adb0,
@@ -60,7 +61,7 @@ export function island(scene: T.Scene, light: SkyUniforms) {
   for (const r of regions)
     if (r !== home) {
       surfaces.push(makeLand(scene, r));
-      woods(scene, r);
+      if (!r.biome) woods(scene, r);
     }
   for (const b of bridges) surfaces.push(makeBridge(scene, b));
   directions(scene);

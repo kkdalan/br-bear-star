@@ -109,6 +109,12 @@ const warm = new T.MeshStandardMaterial({
   emissive: 0xffbd65,
   emissiveIntensity: 0,
 });
+const finishes = new WeakMap<T.BufferGeometry, T.Material>();
+// Special finishes still batch identical pieces into a single draw call.
+export function finishMould(geometry: T.BufferGeometry, material: T.Material) {
+  finishes.set(geometry, material);
+  return geometry;
+}
 const litMoulds = new WeakSet<T.BufferGeometry>();
 export function litMould(geometry: T.BufferGeometry) {
   const copy = geometry.clone();
@@ -261,7 +267,8 @@ export class Bricks {
     for (const [geo, items] of this.batches) {
       const mesh = new T.InstancedMesh(
         geo,
-        geo === pane ? glass : litMoulds.has(geo) ? warm : plastic,
+        finishes.get(geo) ??
+          (geo === pane ? glass : litMoulds.has(geo) ? warm : plastic),
         items.length,
       );
       mesh.name =

@@ -13,7 +13,13 @@ import { categories, menuSettings } from "./settings";
 import { displayRig, showcase } from "./showcase";
 import "./menu.css";
 
+import { destinations } from "../../world/journeys/destinations";
+const photos = import.meta.glob<string>("./postcards/*.jpg", {
+  eager: true,
+  import: "default",
+});
 interface GameActions {
+  travel: (index: number) => void;
   clock: GameClock;
   actors: Actor[];
   renderer: WebGLRenderer;
@@ -56,6 +62,7 @@ export function gameMenu(game: GameActions) {
         <canvas aria-label="3D 展示，拖曳旋轉、滾輪縮放"></canvas>
         <button class="pose-reset" aria-label="展示回正" title="展示回正 (C)">${icon("rotate")}</button>
       </div>
+      <div class="travel-photo"><img alt=""/></div>
       <div class="profile paper">
         <div class="profile-text"></div>
         <button class="menu-cta"></button>
@@ -115,12 +122,31 @@ export function gameMenu(game: GameActions) {
     }
     if (page === "map" || primary.disabled) return;
     close();
-    if (page === "bag") useItem?.();
+    if (page === "travel") game.travel(cursor);
+    else if (page === "bag") useItem?.();
     else if (cursor !== game.active()) game.selectActor(cursor);
   }
   function preview() {
     const active = game.active(),
       spec = cast[active];
+    if (page === "travel") {
+      const d = destinations[cursor];
+      const post = find<HTMLImageElement>(".travel-photo img");
+      const url = photos["./postcards/" + d.id + ".jpg"];
+      if (url) post.src = url;
+      post.alt = d.name;
+      text.innerHTML =
+        '<div class="profile-name"><small>' +
+        d.subtitle +
+        "</small><h2>" +
+        d.name +
+        "</h2></div><p>" +
+        d.note +
+        "</p>";
+      primary.disabled = false;
+      primary.innerHTML = "出發" + icon("arrow");
+      return;
+    }
     viewer ??= showcase(find<HTMLCanvasElement>(".showcase canvas"));
     primary.disabled = false;
     let action;
@@ -137,7 +163,7 @@ export function gameMenu(game: GameActions) {
       const command = item.action({
         owner: spec,
         clock: game.clock,
-        airborne: game.actors[active].airborne,
+        airborne: game.actors[active].airborne || game.actors[active].afloat,
         offerSnack: game.offerSnack,
       });
       useItem = command.use;
@@ -159,20 +185,23 @@ export function gameMenu(game: GameActions) {
     const count = (n: number) => String(n).padStart(2, "0");
     find(".side-heading span").textContent =
       count(cursor + 1) + " / " + count(rows.length);
-    if (page === "characters" || page === "bag") preview();
+    if (page === "characters" || page === "bag" || page === "travel") preview();
     if (page === "settings") settings.render(settingsHost, cursor);
     if (page === "map") game.map.turn(cursor);
     const tips =
-      page === "map"
-        ? icon("pin") + "第一次踏上新島，小熊就會添一頁地圖"
-        : page === "settings"
-          ? categories[cursor][2] !== "guide"
-            ? hints([["← →", "調整設定"]])
-            : icon("keys") + "目前的操作方式"
-          : icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
+      page === "travel"
+        ? icon("pin") + "只有目前操控的夥伴會出發"
+        : page === "map"
+          ? icon("pin") + "第一次到訪新地區，小熊就會添一頁地圖"
+          : page === "settings"
+            ? categories[cursor][2] !== "guide"
+              ? hints([["← →", "調整設定"]])
+              : icon("keys") + "目前的操作方式"
+            : icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
     find(".menu-hints > div").innerHTML = tips;
     const keys = [["↑ ↓", "選擇"]];
-    if (page === "characters" || page === "bag") keys.push(["Enter", "確認"]);
+    if (page === "characters" || page === "bag" || page === "travel")
+      keys.push(["Enter", "確認"]);
     keys.push(["Esc", "返回"], ["Tab", "關閉"]);
     find(".menu-hints > div:last-child").innerHTML = hints(keys);
   }
@@ -208,7 +237,8 @@ export function gameMenu(game: GameActions) {
     rows.forEach((btn, i) => {
       btn.onclick = () => {
         if (i !== cursor) focus(i);
-        else if (page === "characters" || page === "bag") confirm();
+        else if (page === "characters" || page === "bag" || page === "travel")
+          confirm();
       };
       const item = bag[i];
       if (page === "bag" && "snack" in item.icon)
@@ -220,20 +250,20 @@ export function gameMenu(game: GameActions) {
         game.actors.map((a) => a.pos),
         game.active(),
       );
-    let initial = 0;
+    let initial = page === "map" ? game.map.initial() : 0;
     if (page === "characters") initial = game.active();
     if (page === "bag") initial = initialItem(cast[game.active()], bag);
     focus(initial);
   }
-  function show() {
+  function show(first: Page = "characters") {
     if (dialog.open) return;
     game.stopInput();
     document.body.classList.add("in-menu");
     dialog.showModal();
     window.addEventListener("keydown", navigate, true);
-    changeTab(0);
+    changeTab(pages.findIndex((p) => p.id === first));
   }
-  trigger.onclick = show;
+  trigger.onclick = () => show();
   tabs.forEach((btn, i) => (btn.onclick = () => changeTab(i)));
   primary.onclick = confirm;
   find(".pose-reset").onclick = () => viewer?.reset();

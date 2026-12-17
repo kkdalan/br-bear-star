@@ -50,7 +50,10 @@ export function scenePointer(
       ),
       camera,
     );
-    const hit = ray.intersectObjects(targets.flat(), false)[0];
+    const hit = ray.intersectObjects(
+      targets.filter((_, i) => actors[i].model.root.visible).flat(),
+      false,
+    )[0];
     const meadow = ray.intersectObjects(surfaces, false)[0];
     if (!hit && !meadow) return;
     const object = ray.intersectObjects(

@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { constrain, onLand } from "../world/archipelago/regions";
-import { obstacles } from "../world/layout";
+import { activeObstacles } from "../world/layout";
 
 export const bodyRadius = 0.46;
 export const plushSpacing = 1.73;
@@ -8,7 +8,7 @@ export const plushSpacing = 1.73;
 export function free(x: number, z: number, others: readonly Vector3[]) {
   return (
     onLand(x, z) &&
-    obstacles.every(
+    activeObstacles().every(
       (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,
     ) &&
     others.every((o) => Math.hypot(x - o.x, z - o.z) >= plushSpacing - 1e-7)
@@ -36,7 +36,7 @@ export function move(
     p.x = x + (d ? dx / d : 1) * r;
     p.z = z + (d ? dz / d : 0) * r;
   }
-  for (const o of obstacles) push(o.x, o.z, o.r + bodyRadius);
+  for (const o of activeObstacles()) push(o.x, o.z, o.r + bodyRadius);
   for (const o of others) push(o.x, o.z, plushSpacing);
   if (free(p.x, p.z, others)) return;
 

@@ -1,0 +1,92 @@
+#passage,
+#arrival {
+  font:
+    700 clamp(14px, 1.1vw, 19px) / 1.6 "PingFang TC",
+    "Noto Sans TC",
+    sans-serif;
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+#passage {
+  color: #533322;
+  background: #fffaebf5;
+  border: 2px solid #fffaf1;
+  border-radius: 32px;
+  box-shadow:
+    0 4px 0 #87553469,
+    0 8px 29px #27344535;
+  padding: 0.45em 1.2em 0.45em 0.55em;
+  bottom: max(7dvh, env(safe-area-inset-bottom));
+  cursor: pointer;
+}
+#passage kbd {
+  display: inline-block;
+  font: bold 1em/2em system-ui;
+  background: #ffc954;
+  border-radius: 50%;
+  width: 2em;
+  text-align: center;
+  margin-right: 0.75em;
+  color: #693a21;
+}
+#passage:hover {
+  background: #fff0cc;
+}
+#arrival {
+  color: white;
+  top: 9dvh;
+  font-size: clamp(21px, 2.3vw, 38px);
+  text-align: center;
+  text-shadow:
+    0 1px 6px #1e2637,
+    0 1px 19px #272a39;
+  letter-spacing: 0.16em;
+  opacity: 0;
+  transition:
+    opacity 0.45s,
+    transform 0.45s;
+  pointer-events: none;
+  transform: translateY(-8px);
+}
+#arrival.visible {
+  opacity: 1;
+  transform: none;
+}
+#arrival small {
+  display: block;
+  font-size: clamp(12px, 1vw, 17px);
+  letter-spacing: 0.08em;
+}
+#passage-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  opacity: 0;
+}
+body:has(dialog[open]) :is(#passage, #arrival) {
+  visibility: hidden;
+}
+#passage[hidden] {
+  display: none;
+}
+
+#actions button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  body[data-hud="shown"] #passage,
+  body[data-hud="auto"] #passage {
+    bottom: max(18dvh, 120px);
+  }
+}
+@media (max-height: 480px) {
+  #passage {
+    bottom: 4dvh;
+    font-size: 12px;
+  }
+}

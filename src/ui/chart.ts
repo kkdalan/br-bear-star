@@ -2,7 +2,7 @@ import { drawings, sheet, type Page } from "./atlas/sketchbook";
 import { home } from "../world/archipelago/regions";
 import sketch from "./atlas/honey-bay.webp";
 import { shadeIsland } from "./atlas/projection";
-import type { Exploration } from "../world/exploration";
+import type { Journal } from "../world/journal";
 
 // Keep the paper grain and luminance of the original drawing underneath the
 // coloured layer. A single small alpha mask records how far the friends walked.
@@ -51,7 +51,7 @@ function samples(width: number, height: number, scale: number) {
   return { xs, zs };
 }
 
-export function colourTrail(svg: SVGSVGElement, exploration: Exploration) {
+export function colourTrail(svg: SVGSVGElement, journal: Journal) {
   const mask = svg.querySelector("#visited-shape")!;
   const scale = 4;
   const canvas = document.createElement("canvas");
@@ -64,6 +64,7 @@ export function colourTrail(svg: SVGSVGElement, exploration: Exploration) {
   let revision = -1;
   let last: Page;
   return (page: Page) => {
+    const exploration = journal.books[page?.layer ?? "surface"];
     if (last === page && revision === exploration.revision) return;
     last = page;
     const local = page === home;

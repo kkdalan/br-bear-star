@@ -1,3 +1,5 @@
+import { Swimming } from "../animation/swimming";
+import { seaLevel } from "../world/regions/lagoon/basin";
 import { standardAbilities, type Abilities } from "./abilities";
 import * as T from "three";
 import { groundNormal, heightAt } from "../world/layout";
@@ -8,6 +10,27 @@ import { JumpMotion } from "../physics/jump";
 import { move } from "../physics/move";
 import type { Friend } from "./friends";
 export class Actor {
+  layer: import("../world/regions/types").Layer = "surface";
+  swimming: Swimming;
+  get submerged() {
+    return this.layer === "underwater";
+  }
+  get afloat() {
+    return (
+      this.submerged ||
+      (this.layer === "surface" &&
+        !this.airborne &&
+        heightAt(this.pos.x, this.pos.z) < seaLevel - 0.4)
+    );
+  }
+  ground() {
+    this.swimming.reset();
+    this.flight = new JumpMotion();
+    this.velocity.setScalar(0);
+    this.sitting = false;
+    this.wave = 0;
+    this.eating.stop();
+  }
   readonly abilities: Abilities;
   pose = new Pose();
   eating: Eating;
@@ -20,6 +43,7 @@ export class Actor {
   constructor(public model: Friend) {
     this.abilities = { ...standardAbilities, ...model.spec.abilities };
     this.eating = new Eating(model);
+    this.swimming = new Swimming(model);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
     const c = canvas.getContext("2d")!,
@@ -69,6 +93,13 @@ export class Actor {
   }
   tick(t: number, dt: number, dir?: T.Vector3, others?: readonly T.Vector3[]) {
     if (dir) {
+      if (this.afloat)
+        dir.clampLength(
+          0,
+          dir.length() > this.abilities.walk + 0.01
+            ? this.abilities.fastSwim
+            : this.abilities.swim,
+        );
       const response = !this.flight.airborne
         ? 11
         : dir.lengthSq() > 0
@@ -87,7 +118,14 @@ export class Actor {
     if (dir) move(this.pos, this.velocity.clone().multiplyScalar(dt), others);
     const floor = heightAt(this.pos.x, this.pos.z);
     const impact = this.flight.step(dt, previousY, floor);
-    this.pos.y = floor + this.h;
+    const water = this.afloat;
+    if (water) {
+      this.sitting = false;
+      if (this.eating.kind) this.eating.stop();
+    }
+    this.pos.y =
+      floor + this.h + (this.submerged ? this.swimming.float(dt) : 0);
+    this.shadow.visible = !water;
     if (impact > 0) this.pose.stuffing.land(impact);
     const normal = groundNormal(this.pos.x, this.pos.z).applyAxisAngle(
       new T.Vector3(0, 1, 0),
@@ -109,9 +147,11 @@ export class Actor {
       this.up,
     );
     this.eating.update(dt);
+    this.swimming.pose(t, dt, speed, water, this.submerged, this.wave > 0);
     this.model.body.updateMatrix();
     this.model.legs.forEach((leg, i) => {
       const contact = this.contacts[i];
+      contact.visible = !water;
       leg.updateMatrix();
       contact.position
         .set(0, -0.216, 0.027)

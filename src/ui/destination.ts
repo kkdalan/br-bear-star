@@ -1,3 +1,4 @@
+import { seaLevel } from "../world/regions/lagoon/basin";
 import { heightAt, groundNormal } from "../world/layout";
 import * as T from "three";
 
@@ -53,7 +54,8 @@ export function destination(scene: T.Scene) {
   marker.add(pin);
   return {
     show(point: T.Vector3) {
-      marker.position.set(point.x, heightAt(point.x, point.z), point.z);
+      const y = heightAt(point.x, point.z);
+      marker.position.set(point.x, Math.max(y, seaLevel), point.z);
       ring.quaternion.setFromUnitVectors(
         new T.Vector3(0, 0, 1),
         groundNormal(point.x, point.z),

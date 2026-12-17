@@ -1,10 +1,11 @@
 import { readStored, writeStored } from "./storage";
 import type { GameClock } from "../environment/clock";
 import { Vector3 } from "three";
-import { onLand } from "../world/archipelago/regions";
+import { onLand, useLayer } from "../world/archipelago/regions";
 import { heightAt } from "../world/layout";
 import { free, move } from "../physics/move";
-import type { Exploration } from "../world/exploration";
+import { savedLayer, type Journal, type OtherPages } from "../world/journal";
+import type { Layer } from "../world/regions/types";
 import type { Actor } from "../characters/controller";
 
 type Position = [number, number, number];
@@ -15,13 +16,16 @@ type Save = {
   gridRadius?: number;
   minutes?: number;
   watchPinned?: boolean;
+  layers?: Record<string, Layer>;
+  swimHeight?: Record<string, number>;
+  otherPages?: OtherPages;
 };
-function valid(p: unknown): p is Position {
+function valid(p: unknown, layer: Layer): p is Position {
   return (
     Array.isArray(p) &&
     p.length === 3 &&
     p.every(Number.isFinite) &&
-    onLand(p[0], p[1], 0.01)
+    onLand(p[0], p[1], 0.01, layer)
   );
 }
 function read(): Save | undefined {
@@ -46,25 +50,39 @@ function read(): Save | undefined {
 }
 export function hasSave(actors: Actor[]) {
   const data = read();
-  return actors.some(({ model }) => valid(data?.points[model.spec.id]));
+  return actors.some(({ model }) =>
+    valid(
+      data?.points[model.spec.id],
+      savedLayer(data?.layers?.[model.spec.id]),
+    ),
+  );
 }
 export function save(
   actors: Actor[],
   active: number,
-  exploration: Exploration,
+  journal: Journal,
   clock: GameClock,
 ) {
   try {
-    const points = { ...read()?.points };
-    for (const { pos, model } of actors)
+    const prior = read(),
+      points = { ...prior?.points },
+      layers = { ...prior?.layers };
+    const swimHeight = { ...prior?.swimHeight };
+    for (const { pos, model, layer, swimming } of actors) {
+      swimHeight[model.spec.id] = swimming.altitude;
+      layers[model.spec.id] = layer;
       points[model.spec.id] = [pos.x, pos.z, model.root.rotation.y];
+    }
     writeStored(
       "island.v2",
       JSON.stringify({
         active: actors[active].model.spec.id,
         points,
-        explored: exploration.progress,
-        gridRadius: exploration.gridRadius,
+        layers,
+        swimHeight,
+        otherPages: journal.otherPages,
+        explored: journal.books.surface.progress,
+        gridRadius: journal.books.surface.gridRadius,
         minutes: clock.minutes,
         watchPinned: clock.pinned,
       }),
@@ -73,21 +91,27 @@ export function save(
     /* The game remains playable without storage. */
   }
 }
-export function restore(
-  actors: Actor[],
-  exploration: Exploration,
-  clock: GameClock,
-) {
+export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
   const data = read();
   clock.restore(data?.minutes, data?.watchPinned);
-  exploration.restore(data?.explored, data?.gridRadius);
-  const placed: Vector3[] = [];
+  journal.restore(data?.explored, data?.gridRadius, data?.otherPages);
+  const groups: Record<Layer, Vector3[]> = {
+    surface: [],
+    underwater: [],
+    sky: [],
+    stars: [],
+  };
   // Saved actors take precedence over newly added characters, in any roster order.
   for (const saved of [true, false])
-    for (const { model, pos } of actors) {
+    for (const actor of actors) {
+      const { model, pos } = actor;
       const point = data?.points[model.spec.id];
-      if (valid(point) !== saved) continue;
-      if (valid(point)) {
+      const layer = savedLayer(data?.layers?.[model.spec.id]);
+      if (valid(point, layer) !== saved) continue;
+      actor.layer = saved ? layer : "surface";
+      const placed = groups[actor.layer];
+      useLayer(actor.layer);
+      if (valid(point, layer)) {
         pos.set(point[0], 0, point[1]);
         model.root.rotation.y = point[2];
       }
@@ -120,11 +144,17 @@ export function restore(
         }
       }
       pos.y = heightAt(pos.x, pos.z);
+      if (actor.submerged) {
+        actor.swimming.reset(data?.swimHeight?.[model.spec.id]);
+        pos.y += actor.swimming.altitude;
+      }
       placed.push(pos);
-      exploration.visit(pos.x, pos.z);
+      journal.books[actor.layer].visit(pos.x, pos.z);
     }
-  return Math.max(
+  const selected = Math.max(
     0,
     actors.findIndex((a) => a.model.spec.id === data?.active),
   );
+  useLayer(actors[selected].layer);
+  return selected;
 }

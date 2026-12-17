@@ -12,7 +12,7 @@ export async function checkArchipelago(page) {
     const { Exploration } = await import("/src/world/exploration.ts");
     const p = (x, z) => game.actors[0].pos.clone().set(x, 0, z);
     const issues = [];
-    if (bridges.length !== 8 || regions.length !== 6)
+    if (bridges.length !== 14 || regions.length !== 9)
       issues.push("world topology");
     for (const b of bridges) {
       const line = (t) => p(b.x + b.u * t, b.z + b.v * t);
@@ -79,7 +79,7 @@ export async function checkArchipelago(page) {
     const copy = new Exploration();
     copy.restore(book.progress, book.gridRadius);
     if (
-      copy.pages.size !== 6 ||
+      copy.pages.size !== 9 ||
       copy.ink(135, 0) !== 255 ||
       copy.ink(-4, -21) !== 255
     )
@@ -88,7 +88,7 @@ export async function checkArchipelago(page) {
   });
   assert.deepEqual(failures, []);
   console.log(
-    "PASS: eight bridge decks and rails, long paths, legacy exploration and all six pages",
+    "PASS: fourteen bridge decks and rails, long paths, legacy exploration and all nine surface pages",
   );
   const key = (k) => page.keyboard.press(k);
   await key("1");

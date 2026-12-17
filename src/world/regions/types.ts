@@ -40,6 +40,16 @@ export interface Region extends Footprint {
   name: string;
   layer: Layer;
   tracks: Point[][];
+  // Some worlds are made of actual platforms with gaps, not a whole shore.
+  platforms?: {
+    islands: Footprint[];
+    lanes: [a: number, b: number][];
+    halfWidth: number;
+  };
+  trailColors?: [edge: string, inside: string];
+  biome?: "lava" | "snow" | "lagoon" | "ocean" | "cloud" | "cosmos";
+  highlights?: { name: string; at: Point }[];
+
   autoJoin?: boolean;
   mounds?: [x: number, z: number, height: number, top: number, base: number][];
   elevation?: (x: number, z: number) => number;

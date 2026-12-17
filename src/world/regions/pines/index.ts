@@ -17,7 +17,13 @@ export const pines: Region = {
     { x: -5, z: -5, r: 2.8, kind: "chalet", build: (b) => lodge(b, false) },
   ],
   palette: ["#94b873", "#628c62", "#d4c69d"],
-  forest: { trees: "fir", count: 44, seed: 2833 },
+  forest: {
+    trees: "fir",
+    count: 44,
+    seed: 2833,
+    exclude: (x, z) => Math.hypot(x - 4, z - 8) < 4.2,
+  },
+  highlights: [{ name: "雲梯", at: [4, 8] }],
   notebook: { draw, color: "#a3b982", anchor: [-5, -5] },
   tracks: [
     [

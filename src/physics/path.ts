@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from "three";
-import { obstacles } from "../world/layout";
+import { activeObstacles } from "../world/layout";
 import { onLand, continuousGround } from "../world/archipelago/regions";
 import { bodyRadius, move, plushSpacing } from "./move";
 
@@ -21,7 +21,7 @@ export function pathTo(
   const start = walkable(from, others),
     goal = walkable(to, others);
   const circles = [
-    ...obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r + bodyRadius })),
+    ...activeObstacles().map((o) => ({ x: o.x, z: o.z, r: o.r + bodyRadius })),
     ...others.map(({ x, z }) => ({ x, z, r: plushSpacing })),
   ];
   function clear(a: Vector3, b: Vector3, pad = 0) {

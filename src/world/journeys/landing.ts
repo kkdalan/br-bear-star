@@ -1,0 +1,35 @@
+import type { Vector3 } from "three";
+import type { Point, Region } from "../regions/types";
+import { passages } from "../regions/passages";
+import { free, plushSpacing } from "../../physics/move";
+
+// Reserve a row across the trail before looking further afield. Friends arriving
+// one at a time can all see the destination without spawning on a departure pad.
+export const landingSpacing = plushSpacing + 0.36;
+export function findLanding(
+  r: Region,
+  at: Point,
+  others: readonly Vector3[],
+): Point | undefined {
+  const x = r.x + at[0],
+    z = r.z + at[1];
+  const gates = passages.filter((p) => p.from === r.id);
+  function open(u: number, v: number) {
+    return (
+      free(u, v, others) &&
+      gates.every(
+        ({ entrance: e }) =>
+          Math.hypot(u - r.x - e.x, v - r.z - e.z) > e.r + 0.15,
+      )
+    );
+  }
+  for (const dx of [0, landingSpacing, -landingSpacing])
+    if (open(x + dx, z)) return [x + dx, z];
+  for (let i = 1; i < 1500; i++) {
+    const a = i * 2.4,
+      d = Math.sqrt(i) * 0.32;
+    const u = x + Math.cos(a) * d,
+      v = z + Math.sin(a) * d;
+    if (open(u, v)) return [u, v];
+  }
+}

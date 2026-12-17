@@ -37,7 +37,7 @@ export async function checkMenu(page) {
   await key("1");
   await key("Tab");
   await pageIs("characters");
-  assert.equal(await menu.getByRole("tab").count(), 4);
+  assert.equal(await menu.getByRole("tab").count(), 5);
   const before = await frozen();
   await key("ArrowDown");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "小貓");
