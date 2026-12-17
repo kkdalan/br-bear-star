@@ -33,7 +33,7 @@ export const places = [
 
 export const trees = [
   [6, -7],
-  [-7, -4],
+  [-5.45, -4.85],
   [11, 3],
   [-8, 13],
   [-16, -10],

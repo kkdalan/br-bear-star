@@ -18,7 +18,7 @@ export function createGround(scene: T.Scene) {
   c.strokeStyle = "#edc989";
   c.lineWidth = 0.36;
   c.stroke(lawn);
-  c.fillStyle = "#afd96a";
+  c.fillStyle = "#94cc71";
   c.fill(lawn);
   c.lineJoin = c.lineCap = "round";
   const path = new Path2D(trail);
@@ -39,8 +39,8 @@ export function createGround(scene: T.Scene) {
   c.fillRect(-2, -23, 7, 5.5);
   // Blend the footpath into the meadow at the starting clearing.
   const fade = c.createRadialGradient(0, 0, 2.8, 0, 0, 5.3);
-  fade.addColorStop(0, "#afd96a");
-  fade.addColorStop(1, "#afd96a00");
+  fade.addColorStop(0, "#94cc71");
+  fade.addColorStop(1, "#94cc7100");
   c.fillStyle = fade;
   c.fillRect(-6, -6, 12, 12);
   c.lineWidth = 5.7;
@@ -112,5 +112,17 @@ export function createGround(scene: T.Scene) {
     c.lineWidth = 5.95;
     return !c.isPointInStroke(road, x, z);
   }
-  return { grass, isMeadow };
+  // Bake contact shadows into the turf once before the first texture upload.
+  function shade(x: number, z: number, size: number) {
+    const u = (x + radius) * scale,
+      v = (z + radius) * scale,
+      r = size * scale;
+    const shadow = c.createRadialGradient(u, v, 0, u, v, r);
+    shadow.addColorStop(0, "#25482169");
+    shadow.addColorStop(0.49, "#34592832");
+    shadow.addColorStop(1, "#43602c00");
+    c.fillStyle = shadow;
+    c.fillRect(u - r, v - r, 2 * r, 2 * r);
+  }
+  return { grass, isMeadow, shade };
 }

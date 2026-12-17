@@ -1,3 +1,4 @@
+import { windowGarden } from "./botany/garden";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -142,24 +143,8 @@ function storefront(scene: T.Scene, shop: (typeof shops)[number]) {
     3.1,
     1.99,
   );
-  for (const i of [-1, 0, 1]) {
-    const x = i * 0.67 - 0.77;
-    post(g, 0xca7956, x, 0.33, 2.22, 0.27, 0.18, 0.57);
-    post(g, 0x6da853, x, 0.67, 2.22, 0.27, 0.19, 0.25);
-    for (let j = -1; j <= 1; j++)
-      trim(
-        g,
-        [0xffadc0, 0xffc13e, 0xfff2c7][i + 1],
-        x + j * 0.15,
-        0.84 - 0.088 * Math.abs(j),
-        2.26,
-        0.2,
-        0.22,
-        0.22,
-        0.095,
-      );
-  }
   batch(g);
+  windowGarden(g, shops.indexOf(shop));
 }
 function mill(scene: T.Scene) {
   const { x, z } = windmill;

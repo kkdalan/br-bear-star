@@ -1,4 +1,5 @@
-import { cherry, heightAt, trees } from "./layout";
+import { plantTrees } from "./botany/trees";
+import { plantMeadow } from "./botany/garden";
 import { createGround } from "./ground";
 import { landmarks } from "./landmarks";
 import * as T from "three";
@@ -23,7 +24,7 @@ export function island(scene: T.Scene) {
   rng(18);
   const water = cylinder(scene, 0x5bcad3, 0, -1.08, 0, 165, 165, 0.8);
   water.receiveShadow = false;
-  const { grass, isMeadow } = createGround(scene);
+  const { grass, isMeadow, shade } = createGround(scene);
   rng(18);
   const sky = shape(
     scene,
@@ -113,114 +114,9 @@ export function island(scene: T.Scene) {
         0.06,
       );
   }
-  for (const [x, z] of trees) {
-    const g = group(scene, x, heightAt(x, z), z);
-    g.name = "tree";
-    g.userData.occluder = { radius: 2.85, base: 2.03, trunk: 0.81, top: 6.35 };
-    cylinder(g, 0x956041, 0, 1.7, 0, 0.25, 0.46, 3.4);
-    for (let i = -1; i <= 1; i += 2)
-      cylinder(g, 0x956041, i * 0.55, 2.32, 0, 0.135, 0.21, 1.9).rotation.z =
-        -i * 0.76;
-    const pink = cherry(x, z);
-    for (let i = 0; i < 14; i++) {
-      const a = i * 2.4,
-        r = i < 10 ? 1.54 : 0.74;
-      ball(
-        g,
-        pink
-          ? [0xffa2b4, 0xffbfd0, 0xffccd2][i % 3]
-          : [0x7bc454, 0x9ed654, 0x64b75e][i % 3],
-        Math.sin(a) * r,
-        3.58 + rng() * 0.8 + (i >= 10 ? 1 : 0),
-        Math.cos(a) * r,
-        1.48,
-        1.36,
-        1.54,
-      );
-    }
-  }
-  for (let i = 0; i < 65; i++) {
-    const a = rng() * 6.28,
-      r = 15 + rng() * 10,
-      x = Math.sin(a) * r,
-      z = Math.cos(a) * r;
-    if (!isMeadow(x, z) || (z > 6 && x > 0 && z < 20)) continue;
-    ball(
-      scene,
-      i % 2 ? 0x75bd61 : 0x92d14d,
-      x,
-      heightAt(x, z),
-      z,
-      0.5 + rng(),
-      rng() * 0.83 + 0.26,
-      0.88,
-    );
-  }
-  // Batch the meadow into a single draw call.
-  const blades = new T.InstancedMesh(
-    new T.SphereGeometry(1, 5, 3),
-    new T.MeshLambertMaterial(),
-    35000,
-  );
+  plantTrees(scene);
+  plantMeadow(scene, isMeadow, shade);
   const obj = new T.Object3D();
-  let n = 0;
-  function dot(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    a: number,
-    col: number,
-  ) {
-    obj.position.set(x, y + heightAt(x, z), z);
-    obj.scale.set(w, h, d);
-    obj.rotation.z = a;
-    obj.updateMatrix();
-    blades.setMatrixAt(n, obj.matrix);
-    blades.setColorAt(n++, new T.Color(col));
-  }
-  for (let i = 0; i < 5300; i++) {
-    const a = rng() * 6.28,
-      r = Math.sqrt(rng()) * 27,
-      x = r * Math.sin(a),
-      z = r * Math.cos(a);
-    if (!isMeadow(x, z) || (Math.abs(x) < 2 && Math.abs(z) < 1.2)) continue;
-    for (let j = -1; j <= 1; j++)
-      dot(
-        x + j * 0.052,
-        0.045,
-        z,
-        0.024,
-        0.06 + rng() * 0.088,
-        0.021,
-        -j * 0.58,
-        i % 2 ? 0x83bc43 : 0xc2e666,
-      );
-    if (i % 5 === 0) {
-      const y = 0.19 + rng() * 0.18;
-      dot(x, y / 2, z, 0.016, y / 2, 0.016, 0, 0x66aa3d);
-      const color = [0xfffdf2, 0xffbc25, 0xff8c98, 0xfffdf2][i % 4];
-      for (let j = 0; j < 5; j++) {
-        const b = j * 1.257;
-        dot(
-          x + 0.064 * Math.sin(b),
-          y + 0.064 * Math.cos(b),
-          z,
-          0.048,
-          0.061,
-          0.041,
-          -b,
-          color,
-        );
-      }
-      dot(x, y, z, 0.051, 0.05, 0.052, 0, 0xffa821);
-    }
-  }
-  blades.count = n;
-  blades.receiveShadow = true;
-  scene.add(blades);
   scene.traverse((m) => {
     if (
       m instanceof T.Mesh &&

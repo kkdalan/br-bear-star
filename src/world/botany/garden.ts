@@ -1,0 +1,307 @@
+import { bonsai } from "./trees";
+import * as T from "three";
+import { heightAt, shops, trees } from "../layout";
+import { Kit, offset, pos } from "./pieces";
+
+const tau = 2 * Math.PI;
+const leaves = [0x258055, 0x4c9a49, 0x57b444, 0x7abb40, 0x419653];
+const meadowColors = [
+  0xfff8de, 0xfffaf0, 0xffb32c, 0xff9197, 0xff855d, 0xffc2ca, 0xffdf56,
+];
+const sprig = 0x3e9345;
+
+function rosette(
+  kit: Kit,
+  hub: T.Vector3,
+  size: number,
+  phase: number,
+  mint: boolean,
+) {
+  const shades = mint
+    ? [0x318571, 0x56b998, 0x8cd5ac]
+    : [0x298354, 0x49a04c, 0x80c449];
+  for (let layer = 0; layer < 3; layer++) {
+    const count = 8 - 2 * layer;
+    for (let j = 0; j < count; j++) {
+      const a = phase + layer * 1.13 + (tau * j) / count;
+      kit.leaf(
+        hub,
+        a,
+        0.22 + layer * 0.49,
+        size * (1 - layer * 0.148),
+        size * 0.45,
+        shades[layer],
+        0.035,
+        true,
+      );
+    }
+  }
+  kit.add(
+    "stud",
+    shades[2],
+    offset(hub, 0, 0, size * 0.62),
+    size * 0.116,
+    size * 0.109,
+    size * 0.116,
+  );
+}
+function daisy(
+  kit: Kit,
+  base: T.Vector3,
+  height: number,
+  col: number,
+  yaw: number,
+  tilt: number,
+  r: number,
+) {
+  const blossom = offset(base, yaw, height * 0.22, height);
+  kit.rod(base, blossom, 0.019 * height + 0.011, sprig);
+  for (let j = 0; j < 2; j++) {
+    const a = yaw + (j === 1 ? 1.33 : -1.33);
+    const node = base.clone().lerp(blossom, 0.28 + j * 0.19);
+    kit.leaf(node, a, 0.56, 0.69 * height, r * 0.74, leaves[j + 1]);
+  }
+  kit.flower(
+    blossom,
+    r,
+    col,
+    yaw,
+    tilt,
+    col === 0xffb32c ? 0xca5626 : 0xffae1d,
+  );
+}
+// Two whorls of individually cupped petals, like the curved parts of a toy chrysanthemum.
+function chrysanthemum(
+  kit: Kit,
+  base: T.Vector3,
+  h: number,
+  a: number,
+  r: number,
+  col: number,
+  inner: number,
+) {
+  const tip = offset(base, a, 0.1 * h, h);
+  const elbow = offset(base, a + 0.97, h * 0.094, h * 0.46);
+  kit.rod(base, elbow, h * 0.047, 0x277346);
+  kit.rod(elbow, tip, h * 0.035, 0x247343);
+  for (let j = 0; j < 3; j++) {
+    const at = base.clone().lerp(tip, 0.24 + 0.18 * j);
+    const angle = a + 2.38 * j;
+    kit.leaf(
+      at,
+      angle,
+      0.36,
+      r * 1.46,
+      r * 0.53,
+      leaves[(j + 2) % leaves.length],
+    );
+    kit.add("joint", 0x48843e, at, r * 0.16, h * 0.09, r * 0.16);
+  }
+  for (let tier = 0; tier < 2; tier++) {
+    const count = tier ? 8 : 12;
+    for (let i = 0; i < count; i++) {
+      const angle = (tau * i) / count + tier * 0.29 + a;
+      kit.leaf(
+        tip,
+        angle,
+        0.125 + tier * 0.59,
+        r * (1.09 - 0.24 * tier),
+        r * (tier ? 0.343 : 0.4),
+        tier ? inner : col,
+        0.06,
+        true,
+      );
+    }
+  }
+  kit.add(
+    "stud",
+    0xffb525,
+    offset(tip, 0, 0, r * 0.26),
+    r * 0.28,
+    r * 0.372,
+    r * 0.28,
+  );
+}
+
+export function windowGarden(shop: T.Group, variant: number) {
+  if (variant === 0 || variant === 5) return bonsai(shop, variant === 0);
+  const kit = new Kit();
+  for (let index = 0; index < 3; index++) {
+    const n = (index + variant) % 3;
+    const base = pos(-1.44 + 0.67 * index, 0.023, 2.247);
+    const clay = [0xb9663e, 0xcc7040, 0x458e85][n],
+      h = [0.475, 0.539, 0.439][n];
+    const top = base.clone().add(pos(0, h, 0));
+    kit.add("vessel", clay, base, 0.281, h, 0.281);
+    kit.add("joint", 0x783e2a, offset(base, 0, 0, 0.008), 0.202, 0.058, 0.202);
+    kit.add(
+      "joint",
+      n === 2 ? 0xffc75f : 0xe89359,
+      offset(base, 0, 0, h * 0.75),
+      0.266,
+      0.045,
+      0.266,
+    );
+    kit.add("stem", 0x5d3829, offset(top, 0, 0, -0.03), 0.229, 0.034, 0.229);
+    for (let j = 0; j < 7; j++) {
+      kit.add(
+        "stud",
+        0x75402d,
+        offset(top, (j * tau) / 7, 0.16, -0.023),
+        0.042,
+        0.047,
+        0.042,
+      );
+    }
+    if (n === 0) {
+      rosette(kit, top, 0.342, variant * 0.4, true);
+    } else if (n === 1) {
+      chrysanthemum(kit, top, 0.63, variant, 0.281, 0xff7c2c, 0xffbd20);
+      daisy(kit, offset(top, 0.58, 0.13, 0), 0.32, 0xff8647, 0.15, 0.85, 0.121);
+    } else {
+      for (let j = 0; j < 5; j++) {
+        const a = j * 2.4;
+        daisy(
+          kit,
+          offset(top, a, 0.102, 0),
+          0.48 - j * 0.036,
+          [0xff91a5, 0xfff2cd, 0xff638a][j % 3],
+          a,
+          0.9,
+          0.142,
+        );
+      }
+    }
+  }
+  kit.finish(shop);
+}
+
+export function plantMeadow(
+  scene: T.Scene,
+  isMeadow: (x: number, z: number) => boolean,
+  shade: (x: number, z: number, size: number) => void,
+) {
+  const rand = T.MathUtils.seededRandom;
+  rand(90);
+  const beds = new Map<number, Kit>();
+  function bed(x: number, z: number) {
+    const n = Math.floor(x / 12) * 8 + Math.floor(z / 12);
+    let b = beds.get(n);
+    if (!b) {
+      b = new Kit();
+      beds.set(n, b);
+    }
+    return b;
+  }
+  function ground(x: number, z: number) {
+    return pos(x, heightAt(x, z), z);
+  }
+  function clear(x: number, z: number) {
+    return (
+      isMeadow(x, z) &&
+      !(Math.abs(x) < 3.3 && Math.abs(z) < 1.32) &&
+      !shops.some((s) => Math.abs(x - s.x) < 2.41 && Math.abs(z - s.z) < 2.13)
+    );
+  }
+  // Low, curved three-leaf sprigs leave room for the taller flower clusters.
+  for (let i = 0; i < 4800; i++) {
+    const a = rand() * tau,
+      r = Math.sqrt(rand()) * 26.5,
+      x = r * Math.sin(a),
+      z = r * Math.cos(a);
+    if (!clear(x, z)) continue;
+    const kit = bed(x, z),
+      hub = ground(x, z);
+    const len = 0.127 + rand() * 0.172;
+    shade(x, z, len * 1.11);
+    for (let j = 0; j < 3; j++) {
+      kit.leaf(
+        hub,
+        a + j * 2.21,
+        0.41 + 0.78 * rand(),
+        len * (0.7 + rand() * 0.43),
+        len * 0.38,
+        leaves[Math.floor(rand() * leaves.length)],
+      );
+    }
+    if (i % 4 === 0) kit.add("stud", 0x669e33, hub, 0.062, 0.062, 0.062);
+  }
+  for (let i = 0; i < 430; i++) {
+    const a = rand() * tau,
+      r = Math.sqrt(rand()) * 25.5,
+      x = r * Math.sin(a),
+      z = r * Math.cos(a);
+    if (!clear(x, z)) continue;
+    const color = meadowColors[Math.floor(rand() * meadowColors.length)];
+    const size = 0.27 + rand() * 0.2;
+    for (let j = 0; j < 3 + rand() * 3; j++) {
+      const angle = a + j * 2.39996;
+      const u = x + Math.sin(angle) * 0.37 * Math.sqrt(j),
+        v = z + Math.cos(angle) * 0.37 * Math.sqrt(j);
+      if (!clear(u, v) || (Math.abs(u) < 3.2 && Math.abs(v) < 1.82)) continue;
+      shade(u, v, 0.23);
+      daisy(
+        bed(u, v),
+        ground(u, v),
+        size * (0.68 + rand() * 0.47),
+        j === 2 ? 0xfffaf1 : color,
+        angle,
+        0.3 + rand() * 1.04,
+        0.098 + rand() * 0.087,
+      );
+    }
+  }
+  // Sculptural borders at the roots and beside the central clearing.
+  const borders = [
+    ...trees,
+    [-3.88, 0.12],
+    [3.91, 0.45],
+    [-3.49, -1.94],
+    [3.38, -2.25],
+    [-2.55, -3.8],
+    [2.94, -4.83],
+  ];
+  for (const [i, [x, z]] of borders.entries()) {
+    const kit = bed(x, z);
+    const glade = i >= trees.length;
+    shade(x, z, glade ? 0.74 : 1.89);
+    for (let j = 0; j < (glade ? 5 : 10); j++) {
+      const a = 2.4 * j + i,
+        r = glade ? 0.38 : 0.89 + rand() * 0.46;
+      const u = x + Math.sin(a) * r,
+        v = z + Math.cos(a) * r;
+      if (!clear(u, v)) continue;
+      const base = ground(u, v);
+      shade(u, v, 0.47);
+      rosette(
+        kit,
+        base,
+        (0.29 + rand() * 0.31) * (glade ? 0.8 : 1),
+        a,
+        j % 4 === 0,
+      );
+      if (j % 3 === 0) {
+        const coral = (i + j) % 2 === 0;
+        chrysanthemum(
+          kit,
+          base,
+          0.49 + rand() * 0.24,
+          a,
+          glade ? 0.201 : 0.247,
+          coral ? 0xff7045 : 0xff88ac,
+          coral ? 0xffb329 : 0xffbfd4,
+        );
+      } else
+        daisy(
+          kit,
+          base,
+          0.45 + rand() * 0.19,
+          meadowColors[(j + i) % 7],
+          a,
+          0.6,
+          0.158,
+        );
+    }
+  }
+  for (const kit of beds.values()) kit.finish(scene, false);
+}
