@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+
+export async function checkMovement(page) {
+  const wait = (fn) => page.waitForFunction(fn, null, { timeout: 6000 });
+  const idle = () =>
+    wait(() => game.actors[game.active].velocity.length() < 0.04);
+  const target = () => page.evaluate(() => game.walk.target?.toArray());
+  const position = () =>
+    page.evaluate(() => game.actors[game.active].pos.toArray());
+  const clickAt = async (x, z) => {
+    const [u, v] = await page.evaluate(
+      ([x, z]) => {
+        const q = game.orbit.center
+          .clone()
+          .set(x, 0.002, z)
+          .project(game.orbit.camera);
+        return [((1 + q.x) * innerWidth) / 2, ((1 - q.y) * innerHeight) / 2];
+      },
+      [x, z],
+    );
+    assert(u > 0 && u < 1200 && v > 0 && v < 760, "point outside the viewport");
+    await page.mouse.click(u, v);
+    const point = await target();
+    assert(
+      point && Math.hypot(point[0] - x, point[2] - z) < 0.06,
+      "wrong target " + JSON.stringify({ x, z, u, v, point }),
+    );
+  };
+  // Keep the controller and pointer events live, moving only the initial fixture.
+  const place = async (x, z, pitch = 0.131, zoom = 1) => {
+    await page.evaluate(
+      ([x, z, pitch, zoom]) => {
+        game.actors.forEach((a, i) => {
+          a.velocity.setScalar(0);
+          a.pos.set(x + i * 2, 0, z);
+          a.model.root.rotation.y = 0;
+        });
+        Object.assign(game.orbit, { yaw: 0, pitch, zoom, distance: 9 / zoom });
+        game.orbit.center.set(x + 1, 1.49, z);
+      },
+      [x, z, pitch, zoom],
+    );
+    await page.waitForTimeout(180);
+  };
+  await page.keyboard.press("1");
+  await place(-1, 0);
+  for (const [key, axis, sign] of [
+    ["ArrowUp", 2, -1],
+    ["ArrowRight", 0, 1],
+    ["ArrowDown", 2, 1],
+    ["ArrowLeft", 0, -1],
+  ]) {
+    const before = await position();
+    await page.keyboard.down(key);
+    await page.waitForSelector("#" + key + ".down");
+    await page.waitForTimeout(130);
+    await page.keyboard.up(key);
+    await idle();
+    assert(((await position())[axis] - before[axis]) * sign > 0.24, key);
+  }
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("ArrowUp");
+  await page.keyboard.down("ArrowLeft");
+  await wait(
+    () => game.actors[0].velocity.x < -3.8 && game.actors[0].velocity.z < -3.8,
+  );
+  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 6.001));
+  await page.keyboard.up("Shift");
+  await page.keyboard.up("ArrowUp");
+  await page.keyboard.up("ArrowLeft");
+  await idle();
+  const before = await position();
+  await page.click("#ArrowRight");
+  await page.waitForTimeout(170);
+  await idle();
+  assert((await position())[0] > before[0] + 0.17);
+  await page.hover("#ArrowDown");
+  await page.mouse.down();
+  await wait(() => game.actors[0].velocity.z > 2.8);
+  await page.mouse.move(400, 500);
+  await page.mouse.up();
+  await idle();
+  console.log("PASS: arrow keys, diagonal running, on-screen tap and hold");
+
+  await place(-1, 0);
+  await page.mouse.click(650, 95);
+  assert.equal(await target(), undefined);
+  await page.mouse.move(960, 540);
+  await page.mouse.down();
+  await page.mouse.move(720, 470, { steps: 10 });
+  await page.mouse.up();
+  assert.equal(await target(), undefined);
+  assert(await page.evaluate(() => game.orbit.yaw > 1.3));
+  await page.keyboard.down("ArrowUp");
+  await wait(() => game.actors[0].velocity.x < -2.5);
+  await page.keyboard.up("ArrowUp");
+  await idle();
+  await place(-1, 0);
+  await clickAt(3.3, -3);
+  await page.waitForTimeout(170);
+  await page.screenshot({ path: "/tmp/bear-destination.png" });
+  await page.mouse.click(185, 555);
+  assert((await target())[0] < 0);
+  await page.keyboard.down("ArrowRight");
+  await wait(() => !game.walk.target && game.actors[0].velocity.x > 1);
+  await page.keyboard.up("ArrowRight");
+  await idle();
+  await place(-1, 0);
+  await clickAt(3.3, -3);
+  await page.keyboard.press("Escape");
+  assert.equal(await target(), undefined);
+  assert(await page.locator("#island-map").isVisible());
+  await page.keyboard.press("Escape");
+  assert(await page.locator("#island-map").isHidden());
+  await idle();
+  await place(-1, 0);
+  await clickAt(3.3, -3);
+  await page.keyboard.press("ArrowLeft");
+  await wait(() => !game.walk.target);
+  await idle();
+  await place(-1, 0);
+  await clickAt(3.3, -3);
+  await page.keyboard.press("Tab");
+  assert.equal(await target(), undefined);
+  await page.keyboard.press("e");
+  await wait(() => game.sitting && game.actors[1].pose.sit > 0.92);
+  await page.mouse.click(996, 510);
+  const destination = await target();
+  assert(destination);
+  await wait(() => !game.walk.target && !game.sitting);
+  const end = await position();
+  assert(Math.hypot(end[0] - destination[0], end[2] - destination[2]) < 0.04);
+  console.log(
+    "PASS: sky, drag, camera-relative arrows, redirect, override, Escape, quick tap, switch, seated cat walks to target",
+  );
+  await page.keyboard.press("1");
+  await place(-1, 0, 0.59, 0.8);
+  await clickAt(3.5, 0);
+  await wait(() => !game.walk.target);
+  assert.deepEqual(
+    await page.evaluate(() => game.actors[1].pos.toArray()),
+    [1, 0, 0],
+  );
+  assert(Math.abs((await position())[0] - 3.5) < 0.06);
+  console.log("PASS: walked around stationary kitten");
+  await place(3, -7, 0.49, 0.72);
+  await page.evaluate(() => {
+    game.actors[1].pos.set(3, 0, -5);
+    game.orbit.center.set(3, 1.49, -6);
+  });
+  await page.waitForTimeout(150);
+  await clickAt(8, -7);
+  const clearance = await page.evaluate(async () => {
+    let nearest = Infinity;
+    const deadline = performance.now() + 5500;
+    while (game.walk.target && performance.now() < deadline) {
+      const hero = game.actors[0].pos;
+      nearest = Math.min(nearest, Math.hypot(hero.x - 6, hero.z + 7));
+      await new Promise(requestAnimationFrame);
+    }
+    return nearest;
+  });
+  assert(clearance >= 0.929 && clearance < 1.5, "tree clearance " + clearance);
+  const final = await position();
+  assert.equal(await target(), undefined);
+  assert(Math.hypot(final[0] - 8, final[2] + 7) < 0.06);
+  await page.waitForTimeout(350);
+  assert.deepEqual(await position(), final);
+  console.log("PASS: clicked across tree, detoured and stopped", {
+    clearance,
+    final,
+  });
+}

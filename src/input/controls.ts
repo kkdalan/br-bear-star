@@ -1,0 +1,128 @@
+import { Vector3 } from "three";
+
+const keys = new Set<string>();
+const axis = new Vector3();
+const up = new Vector3(0, 1, 0);
+const directions = [
+  ["ArrowUp", "KeyW", "前進"],
+  ["ArrowLeft", "KeyA", "向左"],
+  ["ArrowDown", "KeyS", "後退"],
+  ["ArrowRight", "KeyD", "向右"],
+] as const;
+const buttons = new Map<string, HTMLButtonElement>();
+const pointers = new Map<number, string>();
+const taps = new Map<string, number>();
+
+function pressed(code: string, now: number) {
+  return (
+    keys.has(code) ||
+    (taps.get(code) ?? 0) > now ||
+    (pointers.size > 0 && Array.from(pointers.values()).includes(code))
+  );
+}
+
+export function setup(action: (key: string) => void, paused: () => boolean) {
+  window.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (!e.repeat) action("Escape");
+      return;
+    }
+    if (paused()) return;
+    if (e.code === "Space" || e.code === "Tab" || buttons.has(e.code))
+      e.preventDefault();
+    keys.add(e.code);
+    if (e.repeat) return;
+    // A short keystroke can start and end between two animation frames.
+    const key = directions.find(
+      ([arrow, letter]) => e.code === arrow || e.code === letter,
+    );
+    if (key) taps.set(key[0], performance.now() + 60);
+    action(e.code);
+  };
+  window.onkeyup = (e) => keys.delete(e.code);
+  const clearInput = () => {
+    keys.clear();
+    taps.clear();
+    releaseStick();
+    buttons.forEach((b) => b.classList.remove("down"));
+    document.querySelectorAll("button, #pad").forEach((el) => {
+      for (const id of pointers.keys())
+        if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+    });
+    pointers.clear();
+  };
+  window.onblur = clearInput;
+
+  const arrows = document.querySelector("#arrows")!;
+  for (const [code, , label] of directions) {
+    const button = document.createElement("button");
+    button.id = code;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+    button.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      button.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, code);
+      // Even a click shorter than a frame takes a small step.
+      taps.set(code, performance.now() + 110);
+    };
+    button.onlostpointercapture = (e) => pointers.delete(e.pointerId);
+    button.onclick = (e) => {
+      if (e.detail === 0) taps.set(code, performance.now() + 110);
+    };
+    arrows.append(button);
+    buttons.set(code, button);
+  }
+
+  const pad = document.querySelector<HTMLElement>("#pad")!;
+  const stick = pad.firstElementChild as HTMLElement;
+  pad.onpointerdown = (e) => {
+    pointers.set(e.pointerId, "pad");
+    pad.setPointerCapture(e.pointerId);
+    drag(e);
+  };
+  function drag(e: PointerEvent) {
+    if (!pad.hasPointerCapture(e.pointerId)) return;
+    const rect = pad.getBoundingClientRect();
+    axis
+      .set(
+        e.clientX - rect.x - rect.width / 2,
+        0,
+        e.clientY - rect.y - rect.height / 2,
+      )
+      .multiplyScalar(1 / 36)
+      .clampLength(0, 1);
+    stick.style.transform =
+      "translate(" + axis.x * 31 + "px," + axis.z * 31 + "px)";
+  }
+  function releaseStick() {
+    axis.setScalar(0);
+    stick.style.transform = "";
+  }
+  pad.onpointermove = drag;
+  pad.onlostpointercapture = (e) => {
+    pointers.delete(e.pointerId);
+    releaseStick();
+  };
+  return clearInput;
+}
+
+export function input(yaw: number) {
+  const now = performance.now();
+  const [forward, left, backward, right] = directions.map(([arrow, letter]) => {
+    const down = pressed(arrow, now) || keys.has(letter);
+    const button = buttons.get(arrow)!;
+    if (button.classList.contains("down") !== down)
+      button.classList.toggle("down", down);
+    return Number(down);
+  });
+  const dir = new Vector3(right - left, 0, backward - forward)
+    .add(axis)
+    .clampLength(0, 1);
+  const running =
+    keys.has("ShiftLeft") || keys.has("ShiftRight") || axis.length() > 0.9;
+  return dir.applyAxisAngle(up, yaw).multiplyScalar(running ? 6 : 3);
+}

@@ -1,0 +1,52 @@
+import { Camera, Scene, Vector3 } from "three";
+import type { Actor } from "../characters/controller";
+import { pathTo } from "../physics/path";
+import { destination } from "../ui/destination";
+
+export class AutoWalk {
+  private route: Vector3[] = [];
+  private marker: ReturnType<typeof destination>;
+  constructor(scene: Scene) {
+    this.marker = destination(scene);
+  }
+  get target() {
+    return this.route.at(-1);
+  }
+  start(actor: Actor, point: Vector3, other: Vector3) {
+    this.route = pathTo(actor.pos, point, other);
+    if (this.target) this.marker.show(this.target);
+    else this.cancel();
+  }
+  cancel() {
+    this.route.length = 0;
+    this.marker.hide();
+  }
+  steer(actor: Actor, dir: Vector3, time: number, camera: Camera) {
+    if (!this.target) return;
+    if (dir.lengthSq() > 0.001) {
+      this.cancel();
+      return;
+    }
+    this.marker.update(time, camera);
+    while (this.route.length) {
+      const next = this.route[0];
+      dir.set(next.x - actor.pos.x, 0, next.z - actor.pos.z);
+      const distance = dir.length();
+      const last = this.route.length === 1;
+      if (distance > (last ? 0.035 : 0.16)) {
+        // Ease out against the movement controller's existing inertia.
+        dir.setLength(Math.min(3, distance * (last ? 4 : 8)));
+        return;
+      }
+      if (last) {
+        actor.pos.x = next.x;
+        actor.pos.z = next.z;
+        actor.velocity.setScalar(0);
+        dir.setScalar(0);
+        this.cancel();
+        return;
+      }
+      this.route.shift();
+    }
+  }
+}

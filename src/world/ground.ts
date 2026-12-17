@@ -1,0 +1,116 @@
+import * as T from "three";
+import { shape } from "../core/shapes";
+import { grassEdge, heightAt, radius, street, trail } from "./layout";
+
+export function createGround(scene: T.Scene) {
+  const rng = T.MathUtils.seededRandom;
+  const turf = document.createElement("canvas");
+  turf.width = turf.height = 2048;
+  const c = turf.getContext("2d")!;
+  const scale = turf.width / (2 * radius);
+  c.scale(scale, scale);
+  c.translate(radius, radius);
+  c.fillStyle = "#ffe2a5";
+  c.fillRect(-radius, -radius, radius * 2, radius * 2);
+  const lawn = new Path2D();
+  for (const [x, z] of grassEdge) lawn.lineTo(x, z);
+  lawn.closePath();
+  c.strokeStyle = "#edc989";
+  c.lineWidth = 0.36;
+  c.stroke(lawn);
+  c.fillStyle = "#afd96a";
+  c.fill(lawn);
+  c.lineJoin = c.lineCap = "round";
+  const path = new Path2D(trail);
+  const road = new Path2D(street);
+  for (const [width, color] of [
+    [1.85, "#bfc968"],
+    [1.61, "#f3d69a"],
+  ] as const) {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke(path);
+  }
+  // Fade the trail where it meets the sandy shore.
+  const shore = c.createLinearGradient(0, -21, 0, -17.5);
+  shore.addColorStop(0, "#ffe2a5");
+  shore.addColorStop(1, "#ffe2a500");
+  c.fillStyle = shore;
+  c.fillRect(-2, -23, 7, 5.5);
+  // Blend the footpath into the meadow at the starting clearing.
+  const fade = c.createRadialGradient(0, 0, 2.8, 0, 0, 5.3);
+  fade.addColorStop(0, "#afd96a");
+  fade.addColorStop(1, "#afd96a00");
+  c.fillStyle = fade;
+  c.fillRect(-6, -6, 12, 12);
+  c.lineWidth = 5.7;
+  c.strokeStyle = "#efcd9b";
+  c.stroke(road);
+  c.save();
+  const pavers = new Path2D();
+  pavers.roundRect(-2.78, 10.22, 24.56, 5.56, 2.78);
+  c.clip(pavers);
+  for (let row = 0; row < 14; row++) {
+    for (let col = -5; col < 30; col++) {
+      c.fillStyle = ["#ffe5bb", "#f9dcb1", "#ffe3b6", "#f6d7a8"][
+        Math.floor(rng() * 4)
+      ];
+      c.beginPath();
+      c.roundRect(
+        col * 0.8 + 0.4 * (row % 2),
+        10.2 + row * 0.4,
+        0.77,
+        0.37,
+        0.05,
+      );
+      c.fill();
+    }
+  }
+  c.restore();
+  c.beginPath();
+  c.arc(0, 0, 27.5, 0, Math.PI * 2);
+  c.strokeStyle = "#f4cd93";
+  c.lineWidth = 0.77;
+  c.stroke();
+  // Fine flecks in the sand and soft patches of light across the lawn.
+  for (let i = 0; i < 82000; i++) {
+    c.fillStyle = i < 3000 ? "#5283310b" : i % 2 ? "#7364261d" : "#fffdd04a";
+    c.beginPath();
+    c.ellipse(
+      (rng() - 0.5) * radius * 2,
+      (rng() - 0.5) * radius * 2,
+      i < 3000 ? 0.62 : 0.04,
+      i < 3000 ? 0.4 : 0.022,
+      rng() * 3,
+      0,
+      7,
+    );
+    c.fill();
+  }
+  const tex = new T.CanvasTexture(turf);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const geometry = new T.RingGeometry(0, radius, 224, 112);
+  const p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, heightAt(p.getX(i), -p.getY(i)));
+  geometry.computeVertexNormals();
+  const grass = shape(
+    scene,
+    geometry,
+    new T.MeshStandardMaterial({ map: tex }),
+    0,
+    0.002,
+    0,
+  );
+  grass.rotation.x = -Math.PI / 2;
+  c.resetTransform();
+  function isMeadow(x: number, z: number) {
+    if (!c.isPointInPath(lawn, x, z)) return false;
+    if (Math.hypot(x, z) < 3.8) return true;
+    c.lineWidth = 1.88;
+    if (c.isPointInStroke(path, x, z)) return false;
+    c.lineWidth = 5.95;
+    return !c.isPointInStroke(road, x, z);
+  }
+  return { grass, isMeadow };
+}

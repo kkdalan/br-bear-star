@@ -1,0 +1,108 @@
+import * as T from "three";
+import { view } from "../config/settings";
+import { trees, heightAt, type Vista } from "../world/layout";
+export class Orbit {
+  camera = new T.PerspectiveCamera(31, 1, 0.05, 210);
+  center = new T.Vector3(0, 1.47, 0);
+  yaw = 0;
+  pitch = 0.131;
+  zoom = 1;
+  distance = 9;
+  // Only a named map destination suggests a view. A drag or scroll always wins.
+  private vista?: Vista;
+  framePlace(view?: Vista) {
+    this.vista = view;
+  }
+  approach(distance: number, dt: number) {
+    if (!this.vista || distance > 7) return;
+    const { yaw, pitch, zoom } = this.vista;
+    const turn = yaw - this.yaw;
+    this.yaw +=
+      Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 2.15));
+    this.pitch = T.MathUtils.damp(this.pitch, pitch, 2.3, dt);
+    this.zoom = T.MathUtils.damp(this.zoom, zoom, 2.3, dt);
+    if (distance === 0) this.vista = undefined;
+  }
+  cancelDrag: () => void;
+  constructor(el: HTMLElement) {
+    const points = new Map<number, [number, number]>();
+    this.cancelDrag = () => {
+      for (const id of points.keys())
+        if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+      points.clear();
+    };
+    el.onpointerdown = (e) => {
+      el.setPointerCapture(e.pointerId);
+      points.set(e.pointerId, [e.clientX, e.clientY]);
+    };
+    el.onlostpointercapture = (e) => points.delete(e.pointerId);
+    el.onpointermove = (e) => {
+      const p = points.get(e.pointerId);
+      if (!p) return;
+      this.vista = undefined;
+      if (points.size === 1) {
+        this.yaw -= (e.clientX - p[0]) * 0.006;
+        this.pitch = T.MathUtils.clamp(
+          this.pitch + (e.clientY - p[1]) * 0.004,
+          -0.035,
+          1.14,
+        );
+      } else {
+        const q = [...points.values()].find((v) => v !== p)!;
+        this.scale(
+          Math.hypot(e.clientX - q[0], e.clientY - q[1]) /
+            Math.max(1, Math.hypot(p[0] - q[0], p[1] - q[1])),
+        );
+      }
+      points.set(e.pointerId, [e.clientX, e.clientY]);
+    };
+    el.onwheel = (e) => {
+      e.preventDefault();
+      this.scale(Math.exp(-e.deltaY * 0.001));
+    };
+  }
+  scale(f: number) {
+    this.vista = undefined;
+    this.zoom = T.MathUtils.clamp(this.zoom * f, view.minZoom, view.maxZoom);
+  }
+  update(target: T.Vector3, dt: number, sitting: boolean) {
+    const cam = this.camera;
+    this.center.lerp(
+      new T.Vector3(
+        target.x,
+        heightAt(target.x, target.z) + (sitting ? 1.17 : 1.49),
+        target.z,
+      ),
+      1 - Math.exp(-dt * 6),
+    );
+    this.center.y = Math.max(
+      this.center.y,
+      heightAt(this.center.x, this.center.z) + 0.92,
+    );
+    const offset = new T.Vector3().setFromSphericalCoords(
+      1,
+      Math.PI / 2 - this.pitch,
+      this.yaw,
+    );
+    let dist = (view.distance / this.zoom) * Math.max(1, 0.95 / cam.aspect);
+    for (const [x, z] of trees) {
+      const rel = new T.Vector3(x, 0, z).sub(this.center);
+      rel.y = 0;
+      const along = rel.dot(offset);
+      if (along > 0 && along < dist + 1 && rel.lengthSq() - along * along < 1.1)
+        dist = Math.min(dist, Math.max(6.6, along - 1));
+    }
+    this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
+    cam.position.copy(this.center).addScaledVector(offset, this.distance);
+    // Keep the line of sight clear when looking uphill from the foot of the slope.
+    const p = cam.position;
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16;
+      const x = T.MathUtils.lerp(this.center.x, p.x, t),
+        z = T.MathUtils.lerp(this.center.z, p.z, t);
+      const floor = heightAt(x, z) + 0.45;
+      p.y = Math.max(p.y, this.center.y + (floor - this.center.y) / t);
+    }
+    cam.lookAt(this.center);
+  }
+}

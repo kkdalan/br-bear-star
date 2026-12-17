@@ -1,0 +1,145 @@
+import * as T from "three";
+
+// Sample the deformed mesh by triangle area so the pile stays even at UV poles.
+// Each tuft is a tapered, curved strip. The same material as the skin carries
+// the tabby markings through to the tips, including across the UV seam.
+export function groom(
+  mesh: T.Mesh,
+  count: number,
+  length: number,
+  curly: boolean,
+  face = false,
+) {
+  const geo = mesh.geometry,
+    index = geo.index!;
+  const { position, normal, uv } = geo.attributes;
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3();
+  const areas = new Float32Array(index.count / 3);
+  let area = 0,
+    seed = 781;
+  function random() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
+  for (let i = 0; i < areas.length; i++) {
+    a.fromBufferAttribute(position, index.getX(3 * i));
+    b.fromBufferAttribute(position, index.getX(3 * i + 1));
+    c.fromBufferAttribute(position, index.getX(3 * i + 2));
+    area += b.sub(a).cross(c.sub(a)).length();
+    areas[i] = area;
+  }
+  const steps = curly ? 3 : 2,
+    size = steps * 2 + 1;
+  const pos = new Float32Array(count * size * 3),
+    normals = new Float32Array(pos.length),
+    uvs = new Float32Array(count * size * 2);
+  const triangles = new Uint32Array(count * (size - 2) * 3);
+  const root = new T.Vector3(),
+    n = new T.Vector3(),
+    t = new T.Vector3(),
+    up = new T.Vector3(),
+    dir = new T.Vector3(),
+    across = new T.Vector3();
+  const current = new T.Vector3(),
+    lighting = new T.Vector3();
+  let j = 0,
+    ix = 0;
+  for (let k = 0; k < count; k++) {
+    const target = random() * area;
+    let lo = 0,
+      hi = areas.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (areas[mid] < target) lo = mid + 1;
+      else hi = mid;
+    }
+    const u = Math.sqrt(random()),
+      v = random(),
+      weights = [1 - u, u * (1 - v), u * v];
+    root.setScalar(0);
+    n.setScalar(0);
+    let texX = 0,
+      texY = 0;
+    for (let m = 0; m < 3; m++) {
+      const idx = index.getX(lo * 3 + m),
+        w = weights[m];
+      root.addScaledVector(a.fromBufferAttribute(position, idx), w);
+      n.addScaledVector(a.fromBufferAttribute(normal, idx), w);
+      texX += uv.getX(idx) * w;
+      texY += uv.getY(idx) * w;
+    }
+    n.normalize();
+    const { x, y, z } = root;
+    t.set(n.z, 0, -n.x).normalize();
+    up.crossVectors(n, t);
+    // Brush the kitten's fur out from the nose. Adjacent teddy fibers curl together.
+    const whirl =
+      Math.sin(24 * x + 7 * Math.sin(9 * y)) + Math.cos(21 * z + 15 * y);
+    const direction = curly
+      ? whirl * 2.7 + random() * 0.82
+      : Math.atan2(x * 1.8, -0.9 - y) + 0.16 * whirl + 0.32 * (random() - 0.5);
+    dir
+      .copy(t)
+      .multiplyScalar(Math.sin(direction))
+      .addScaledVector(up, Math.cos(direction));
+    across.crossVectors(dir, n);
+    const clear =
+      face &&
+      z > 0.55 &&
+      (Math.hypot(Math.abs(x) - 0.38, y - (curly ? 0.1 : -0.14)) <
+        (curly ? 0.144 : 0.31) ||
+        (curly
+          ? Math.hypot(x * 1.69, (y + 0.3) * 2.16) < 1.02
+          : Math.abs(x) < 0.27 && y < -0.1));
+    const len = length * (0.61 + 0.68 * random()) * (clear ? 0.23 : 1);
+    const width = length * (curly ? 0.15 : 0.086) * (0.65 + 0.62 * random());
+    const tilt = (random() - 0.5) * 0.6;
+    const first = j;
+    for (let h = 0; h <= steps; h++) {
+      const f = h / steps,
+        sweep = curly ? Math.sin(f * 2.33) : f;
+      current
+        .copy(root)
+        .addScaledVector(
+          n,
+          len * ((curly ? 0.65 : 0.45) * Math.sin(f * 1.9) - 0.1),
+        )
+        .addScaledVector(dir, len * sweep)
+        .addScaledVector(
+          across,
+          len * (tilt * f * f + (curly ? 0.49 * f * f : 0)),
+        );
+      lighting
+        .copy(n)
+        .addScaledVector(dir, curly ? 0.32 * (f - 0.36) : 0.07)
+        .addScaledVector(across, tilt * 0.41)
+        .normalize();
+      for (let side = -1; side <= 1; side += 2) {
+        a.copy(current)
+          .addScaledVector(across, side * width * (1 - f))
+          .toArray(pos, j * 3);
+        lighting.toArray(normals, j * 3);
+        uvs[j * 2] = texX;
+        uvs[j * 2 + 1] = texY;
+        j++;
+        if (h === steps) break;
+      }
+    }
+    for (let m = first; m < j - 2; m++) {
+      const odd = (m - first) % 2;
+      triangles[ix++] = m + odd;
+      triangles[ix++] = m + 1 - odd;
+      triangles[ix++] = m + 2;
+    }
+  }
+  const strands = new T.BufferGeometry();
+  strands.setAttribute("position", new T.BufferAttribute(pos, 3));
+  strands.setAttribute("normal", new T.BufferAttribute(normals, 3));
+  strands.setAttribute("uv", new T.BufferAttribute(uvs, 2));
+  strands.setIndex(new T.BufferAttribute(triangles, 1));
+  const fibers = new T.Mesh(strands, mesh.material);
+  fibers.receiveShadow = true;
+  mesh.add(fibers);
+}

@@ -1,0 +1,22 @@
+{
+  "name": "br-bear-city",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./ && node offline.mjs",
+    "preview": "vite preview",
+    "test": "node tests/play.mjs"
+  },
+  "dependencies": {
+    "three": "0.181.2"
+  },
+  "devDependencies": {
+    "@types/three": "0.181.0",
+    "playwright": "1.54.0",
+    "prettier": "^3.3.3",
+    "typescript": "5.9.3",
+    "vite": "5.4.15"
+  }
+}

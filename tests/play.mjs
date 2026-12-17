@@ -1,0 +1,174 @@
+import { checkIslandMap } from "./map.mjs";
+import { checkMovement } from "./movement.mjs";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 760 },
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error") {
+      errors.push(e.text());
+      console.log(e.text());
+    }
+  });
+  await page.goto("http://127.0.0.1:5186/");
+  await page.waitForFunction(
+    () => window.game?.renderer.info.render.calls > 0,
+    null,
+    { timeout: 10000 },
+  );
+  await page.waitForTimeout(850);
+  assert.equal(await page.getByRole("button", { name: "操控小貓" }).count(), 1);
+  assert.equal(await page.getByRole("button", { name: "操控小熊" }).count(), 1);
+  await page.screenshot({ path: "/tmp/bear.png" });
+  console.log(await page.evaluate(() => game.renderer.info.render));
+  const press = (k) => page.keyboard.press(k);
+  const wait = (fn) => page.waitForFunction(fn, null, { timeout: 6000 });
+  const positions = () =>
+    page.evaluate(() => game.actors.map((a) => a.pos.toArray()));
+  const start = await positions();
+  await page.mouse.click(750, 305);
+  await wait(() => game.active === 1);
+  assert.equal(
+    await page.getAttribute("#views button:last-child", "aria-pressed"),
+    "true",
+  );
+  assert(
+    await page.evaluate(
+      () =>
+        game.actors.every((a) => a.pose.stuffing.affection === 0) &&
+        !game.walk.target,
+    ),
+  );
+  await page.screenshot({ path: "/tmp/selected-cat.png" });
+  await page.mouse.click(992, 512);
+  await wait(() => game.walk.target && game.actors[1].pos.x > 1.25);
+  assert.deepEqual((await positions())[0], start[0]);
+  await page.mouse.click(445, 300);
+  await wait(() => game.active === 0 && !game.walk.target);
+  const stopped = await positions();
+  await page.waitForTimeout(280);
+  assert.deepEqual(await positions(), stopped);
+  await press("e");
+  await press("q");
+  await wait(
+    () => game.actors[0].pose.sit > 0.94 && game.actors[0].pose.wave > 0.8,
+  );
+  assert(
+    await page.evaluate(
+      () => game.actors[1].pose.sit === 0 && game.actors[1].pose.wave === 0,
+    ),
+  );
+  await press("Tab");
+  assert(
+    await page.evaluate(
+      () => game.actors[0].sitting && !game.actors[1].sitting,
+    ),
+  );
+  await press("Tab");
+  await press("e");
+  await wait(() => game.actors[0].pose.sit < 0.01);
+  console.log(
+    "PASS: direct clicks select one, interrupt movement, retain independent poses",
+  );
+  await page.mouse.move(405, 300);
+  await page.mouse.down();
+  await wait(() => game.actors[0].model.body.scale.y < 0.9);
+  await page.mouse.up();
+  await wait(() => game.actors[0].model.body.scale.y > 0.99);
+  await page.mouse.wheel(0, -320);
+  await page.waitForTimeout(640);
+  await wait(() => game.actors.every((a) => a.model.eyes[0].scale.y > 0.95));
+  await page.screenshot({ path: "/tmp/plush.png" });
+  const fps = await page.evaluate(async () => {
+    const start = performance.now();
+    for (let i = 0; i < 60; i++) await new Promise(requestAnimationFrame);
+    return Math.round(60000 / (performance.now() - start));
+  });
+  console.log("1200x760 headless Chrome close-up FPS (60 frames):", fps);
+  await page.screenshot({ path: "/tmp/toys.png" });
+  await press("c");
+  await page.keyboard.down("w");
+  await wait(() => game.actors[0].pos.z < -4);
+  assert.deepEqual((await positions())[1], stopped[1]);
+  await page.screenshot({ path: "/tmp/rear.png" });
+  await page.keyboard.down("Shift");
+  await wait(() => game.actors[0].velocity.length() > 5);
+  await page.keyboard.up("w");
+  await page.keyboard.up("Shift");
+  await press("Tab");
+  const bear = (await positions())[0];
+  await press("Space");
+  await wait(() => game.active === 1 && game.actors[1].h > 0.45);
+  await wait(
+    () => game.actors[1].h === 0 && game.actors[1].model.body.scale.y < 0.95,
+  );
+  await wait(() => game.actors[1].model.body.scale.y > 0.99);
+  assert.deepEqual((await positions())[0], bear);
+  await page.mouse.move(500, 350);
+  await page.mouse.down();
+  await page.mouse.move(750, 360, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.wheel(0, -90);
+  await wait(() => game.orbit.yaw < -1 && game.orbit.zoom > 1);
+  await press("c");
+  await press("e");
+  await press("q");
+  await wait(
+    () => game.actors[1].pose.sit > 0.96 && game.actors[1].pose.wave > 0.8,
+  );
+  assert(
+    await page.evaluate(
+      () => game.actors[0].pose.sit < 0.01 && game.actors[0].pose.wave < 0.01,
+    ),
+  );
+  await page.waitForTimeout(420);
+  await page.screenshot({ path: "/tmp/seated.png" });
+  await page.evaluate(() => {
+    game.actors[1].pos.set(6, 0, -5);
+    game.actors[0].pos.set(4, 0, -5);
+  });
+  await page.keyboard.down("w");
+  await wait(() => game.actors[1].pos.z < -6);
+  await page.waitForTimeout(490);
+  assert(
+    await page.evaluate(() => game.actors[1].pos.z >= -6.08 && !game.sitting),
+  );
+  await page.keyboard.up("w");
+  await page.reload();
+  await wait(() => window.game?.active === 1 && game.actors[1].pos.z < -6);
+  await checkMovement(page);
+  await checkIslandMap(page);
+  await page.goto(pathToFileURL("BrBearCity.html").href);
+  await page.waitForSelector("#actions button", { timeout: 6000 });
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "/tmp/offline.png" });
+  await press("Escape");
+  await page.waitForSelector("#island-map[open]", { timeout: 3000 });
+  await page.screenshot({ path: "/tmp/offline-map.png" });
+  await press("Escape");
+  assert(await page.locator("#island-map").isHidden());
+  await page.mouse.click(750, 305);
+  assert.equal(
+    await page.getAttribute("#views button:last-child", "aria-pressed"),
+    "true",
+  );
+  await page.mouse.click(947, 520);
+  await page.waitForTimeout(180);
+  await page.screenshot({ path: "/tmp/offline-walk.png" });
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(500);
+  await page.keyboard.up("ArrowRight");
+  await page.screenshot({ path: "/tmp/running.png" });
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS: load, press and release, landing rebound, solo walk, run, switch, jump, rotate, zoom, sit, wave, collision, offline, console",
+  );
+} finally {
+  await browser.close();
+}
