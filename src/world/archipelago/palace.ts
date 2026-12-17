@@ -1,6 +1,14 @@
 import * as T from "three";
 import { group } from "../../core/shapes";
-import { Bricks, brass, milk, pi, sides, walnut } from "../buildings/kit";
+import {
+  Bricks,
+  litMould,
+  brass,
+  milk,
+  pi,
+  sides,
+  walnut,
+} from "../buildings/kit";
 import { crown } from "./regions";
 
 const limestone = 0xdfd3ba,
@@ -23,6 +31,7 @@ const gothic = new T.ExtrudeGeometry(arch, {
   bevelEnabled: false,
   curveSegments: 9,
 });
+const stainedGlass = litMould(gothic);
 const needle = new T.ConeGeometry(1, 1, 10);
 const octagon = new T.CylinderGeometry(1, 1, 1, 12, 1, false, pi / 12);
 const flagShape = new T.Shape();
@@ -40,7 +49,7 @@ const banner = new T.ExtrudeGeometry(flagShape, {
 function lancet(b: Bricks, w: number, h: number) {
   b.part(gothic, cap, 0, -0.12, 0, w + 0.31, h + 0.29, 0.115);
   b.part(gothic, dark, 0, 0, 0.12, w, h, 0.042);
-  b.part(gothic, blue, 0, 0.09, 0.17, w * 0.79, h * 0.87, 0.025);
+  b.part(stainedGlass, blue, 0, 0.09, 0.17, w * 0.79, h * 0.87, 0.025);
   b.box(milk, 0, h * 0.38, 0.21, 0.058, h * 0.76, 0.06);
   b.box(milk, 0, h * 0.52, 0.21, w * 0.92, 0.064, 0.064);
   b.disc(brass, 0, h * 0.73, 0.22, 0.11, 0.04);

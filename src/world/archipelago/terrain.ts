@@ -1,6 +1,6 @@
 import { terrainMaterial } from "../botany/turf";
 import * as T from "three";
-import { Bricks, brass, iron, milk, walnut } from "../buildings/kit";
+import { Bricks, lantern, brass, iron, milk, walnut } from "../buildings/kit";
 import { group, shape } from "../../core/shapes";
 import {
   type Region,
@@ -256,7 +256,7 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
       t.dome(brass, x, h(d) + 1.39, d, 0.135);
       if (i % 3 === 0) {
         t.post(iron, x, h(d) + 1.58, d, 0.098, 0.52);
-        t.post(0xffdb8a, x, h(d) + 1.98, d, 0.2, 0.45);
+        t.part(lantern, 0xffdb8a, x, h(d) + 1.98, d, 0.2, 0.45, 0.2);
         t.spire(iron, x, h(d) + 2.31, d, 0.31, 0.26);
         t.dome(brass, x, h(d) + 2.47, d, 0.066);
       }

@@ -3,6 +3,7 @@ import * as T from "three";
 import { shape } from "../../core/shapes";
 import {
   Bricks,
+  lantern,
   brass,
   iron,
   milk,
@@ -59,7 +60,7 @@ function wallLamp(b: Bricks) {
   b.box(iron, 0, 0, 0.177, 0.054, 0.059, 0.389);
   b.post(iron, 0, -0.033, 0.368, 0.073, 0.184);
   b.spire(iron, 0, -0.147, 0.368, 0.182, 0.14);
-  b.post(0xffd273, 0, -0.342, 0.368, 0.123, 0.271);
+  b.part(lantern, 0xffd273, 0, -0.342, 0.368, 0.123, 0.271, 0.123);
   b.post(brass, 0, -0.469, 0.368, 0.153, 0.052);
   b.dome(iron, 0, -0.518, 0.368, 0.061);
   for (const x of sides)

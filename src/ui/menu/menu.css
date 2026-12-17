@@ -1059,3 +1059,86 @@ body[data-hud="shown"] #menu-button {
     padding: 0.35em 0;
   }
 }
+
+/* The backpack watch can be pinned beside the menu without showing control hints. */
+#watch-time:not([hidden]),
+.watch-face {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#watch-time {
+  pointer-events: none;
+  position: fixed;
+  right: calc(3% + 54px);
+  top: 4%;
+  padding: 0 16px 0 12px;
+  height: 44px;
+  border-radius: 24px;
+  border: 2px solid #fffdf1;
+  background: #fff9e5ed;
+  color: #603e29;
+  font-size: 14px;
+  box-shadow:
+    0 4px 0 #62432623,
+    0 5px 16px #51371c18;
+}
+body[data-hud="shown"] #watch-time {
+  position: static;
+  order: 4;
+}
+#watch-time svg,
+.watch-face svg {
+  width: 1.55em;
+  height: 1.55em;
+  flex-shrink: 0;
+}
+#watch-time b,
+.watch-face b {
+  font:
+    900 1.35em ui-rounded,
+    "Arial Rounded MT Bold",
+    system-ui;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.028em;
+  padding-left: 0.45em;
+  margin-left: 0.18em;
+  border-left: 1px solid #b8865066;
+  line-height: 1.1;
+}
+.watch-face {
+  font-weight: 800;
+  justify-content: center;
+  padding: 0.53em 0;
+  color: #734422;
+}
+.watch-face b {
+  font-size: 1.84em;
+  padding-left: 0.32em;
+  margin-left: 0.1em;
+}
+@media (max-width: 760px) {
+  body[data-hud="shown"] #watch-time {
+    position: fixed;
+    top: calc(4% + 58px);
+    right: 3%;
+  }
+  .watch-face {
+    justify-content: flex-start;
+    font-size: 12px;
+    padding: 0.35em 0 0;
+  }
+  .watch-face b {
+    font-size: 1.36em;
+  }
+}
+@media (min-width: 761px) {
+  #game-menu[data-page="bag"] .menu-list:has(:nth-child(7)) {
+    gap: clamp(8px, 1.3dvh, 16px);
+  }
+  #game-menu[data-page="bag"] .menu-list:has(:nth-child(7)) .menu-row {
+    --size: clamp(40px, min(5.2vw, 7.6dvh), 78px);
+  }
+}

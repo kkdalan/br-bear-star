@@ -1,3 +1,5 @@
+import type { GameClock } from "../../environment/clock";
+import { timeMarkup } from "../watchDisplay";
 import type { CharacterSpec } from "../../characters/friends";
 import { cast } from "../../characters/roster";
 import { choices, menu, type SnackKind } from "../../food/menu";
@@ -8,7 +10,7 @@ import { icon } from "./icons";
 // Hidden future pages don't occupy a tab or a shortcut.
 export const pages = [
   { id: "characters", label: "角色", title: "選擇夥伴" },
-  { id: "bag", label: "背包", title: "我的點心" },
+  { id: "bag", label: "背包", title: "我的背包" },
   { id: "map", label: "地圖", title: "小熊的地圖簿" },
   { id: "settings", label: "系統設定", title: "系統設定" },
 ] as const;
@@ -23,7 +25,31 @@ const treats: Record<SnackKind, [string, string]> = {
   biscuit: ["Paw Cookie", "烤得金黃的小掌印，帶著淡淡的奶油香。"],
 };
 
-export function items(page: Page, active: number, sheets: string[]) {
+export type BagItem = SnackKind | "watch";
+export function contents(owner: CharacterSpec): BagItem[] {
+  return owner.id === "bear" ? ["watch", ...choices] : choices;
+}
+
+const watchIcon = `<svg viewBox="0 0 40 40" aria-hidden="true">
+  <g transform="rotate(12 20 20)">
+    <rect x="13" y=".6" width="14" height="38.8" rx="4" fill="#337e76"/>
+    <path d="M15 2v36m10 0V2" stroke="#ffdfaa" stroke-dasharray="1.8 1.2" fill="none"/>
+    <g fill="#edb04c" stroke="#ae662c" stroke-width="1.1">
+      <circle cx="10" cy="10" r="3.5"/><circle cx="30" cy="10" r="3.5"/>
+      <circle cx="20" cy="20" r="13.5"/>
+    </g>
+    <circle cx="20" cy="20" r="11" fill="#fff8dd"/>
+    <path d="M20 20l-5-3m5 3 5-6" fill="none" stroke="#553223" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="20" cy="20" r="1.7" fill="#e47444"/>
+  </g>
+</svg>`;
+
+export function items(
+  page: Page,
+  active: number,
+  sheets: string[],
+  bag: BagItem[],
+) {
   switch (page) {
     case "characters":
       return cast.map((spec, i) => ({
@@ -35,11 +61,19 @@ export function items(page: Page, active: number, sheets: string[]) {
         badge: i === active ? '<small class="playing-mark">操控中</small>' : "",
       }));
     case "bag":
-      return choices.map((kind) => ({
-        name: menu[kind].name,
-        image: '<canvas aria-hidden="true"></canvas>',
-        badge: kind === cast[active].snack.favorite ? icon("heart") : "",
-      }));
+      return bag.map((kind) =>
+        kind === "watch"
+          ? {
+              name: "小熊的手錶",
+              image: watchIcon,
+              badge: "",
+            }
+          : {
+              name: menu[kind].name,
+              image: '<canvas aria-hidden="true"></canvas>',
+              badge: kind === cast[active].snack.favorite ? icon("heart") : "",
+            },
+      );
     case "map":
       return sheets.map((name) => ({
         name,
@@ -61,6 +95,17 @@ function caption(title: string, sub: string) {
     "</small><h2>" +
     title +
     "</h2></div>"
+  );
+}
+
+export function watchInfo(clock: GameClock) {
+  return (
+    caption("小熊的手錶", "Bear’s Watch") +
+    '<time class="watch-face" datetime="' +
+    clock.display +
+    '">' +
+    timeMarkup(clock) +
+    "</time>"
   );
 }
 

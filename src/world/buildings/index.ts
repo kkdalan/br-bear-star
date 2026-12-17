@@ -188,7 +188,7 @@ export function storefront(scene: Scene, shop: House) {
     cornice(b, s, 5.881);
   }
   const roofBase = double ? 6.092 : 3.739;
-  roof(b.at(0, roofBase, 0), s);
+  const updateTime = roof(b.at(0, roofBase, 0), s, g);
   b.finish(g);
   windowGarden(g, shops.indexOf(shop));
   // A narrow clock tower should not obscure the entire view across the street.
@@ -239,4 +239,5 @@ export function storefront(scene: Scene, shop: House) {
       return room.visible;
     },
   };
+  return updateTime;
 }

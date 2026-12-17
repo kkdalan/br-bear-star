@@ -13,6 +13,11 @@ page.on("console", (e) => {
 try {
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play");
+  if (process.env.GAME_MINUTES !== undefined) {
+    const minutes = Number(process.env.GAME_MINUTES);
+    assert(minutes >= 0 && minutes < 1440, "GAME_MINUTES must be in [0, 1440)");
+    await page.evaluate((m) => game.clock.restore(m, true), minutes);
+  }
   console.log(
     "GPU",
     await page.evaluate(() => {

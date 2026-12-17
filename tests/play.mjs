@@ -1,3 +1,4 @@
+import { checkClock, checkOfflineWatch } from "./clock.mjs";
 import { checkArchipelago } from "./archipelago.mjs";
 import { checkMenu, showButtons } from "./menu.mjs";
 import { checkBoot } from "./boot.mjs";
@@ -214,9 +215,11 @@ try {
   await checkEating(page);
   await checkMenu(page);
   await checkArchipelago(page);
+  await checkClock(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.click("#play");
   await showButtons(page);
+  await checkOfflineWatch(page);
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });

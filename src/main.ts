@@ -1,4 +1,6 @@
-import { sunlight } from "./world/archipelago/daylight";
+import { GameClock } from "./environment/clock";
+import { lighting } from "./environment/lighting";
+import { watchDisplay } from "./ui/watchDisplay";
 import { renderScale } from "./config/preferences";
 import { gameMenu } from "./ui/menu/gameMenu";
 import type { SnackKind } from "./food/menu";
@@ -30,45 +32,11 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
   orbit = new Orbit(canvas);
-scene.fog = new T.FogExp2(0xe4e6df, 0.009);
-const sun = new T.DirectionalLight(0xffe9cf, 2.88);
-sun.position.copy(sunlight);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, {
-  left: -28,
-  right: 28,
-  top: 28,
-  bottom: -28,
-  far: 112,
-});
-sun.shadow.normalBias = 0.012;
-sun.shadow.bias = -0.00012;
-const sunOffset = sun.position.clone().multiplyScalar(2.55);
-sun.position.copy(sunOffset);
-scene.add(sun.target);
-
-const lightAxis = sunlight.clone().normalize();
-const across = new T.Vector3(0, 1, 0).cross(lightAxis).normalize();
-const vertical = lightAxis.clone().cross(across);
-const texel =
-  (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.width;
-function followSun(p: T.Vector3) {
-  // Keep shadow texels stable while the friends cross the sea.
-  sun.target.position.copy(lightAxis).multiplyScalar(lightAxis.dot(p));
-  for (const axis of [across, vertical])
-    sun.target.position.addScaledVector(
-      axis,
-      Math.round(axis.dot(p) / texel) * texel,
-    );
-  sun.position.copy(sun.target.position).add(sunOffset);
-}
-scene.add(sun, new T.HemisphereLight(0xc5e1fe, 0xe2c6a6, 1.53));
-const rim = new T.DirectionalLight(0xffebcf, 0.57);
-rim.position.set(2, 3, -5);
-scene.add(rim);
+const clock = new GameClock();
+const light = lighting(scene);
+light.update(clock.minutes, orbit.center);
 await boot.rendererReady();
-const { animateWorld, surfaces } = island(scene);
+const { animateWorld, surfaces } = island(scene, light.uniforms);
 await boot.islandReady();
 const walk = new AutoWalk(scene);
 const scenery = scene.children.filter((o) => o.userData.occluder);
@@ -108,10 +76,11 @@ function cameraTarget() {
 const highlight = selectionRing(scene);
 const exploration = new Exploration();
 function saveTrip() {
-  if (!title.open) save(actors, active, exploration);
+  if (!title.open) save(actors, active, exploration, clock);
 }
 window.addEventListener("pagehide", saveTrip);
 document.addEventListener("visibilitychange", () => {
+  last = performance.now();
   if (document.hidden) saveTrip();
 });
 function selectActor(index: number) {
@@ -188,7 +157,9 @@ function action(k: string) {
 }
 const select = hud(action);
 const shortcuts = shortcutPanel(stopInput, resize);
+const updateWatch = watchDisplay(clock);
 const pauseMenu = gameMenu({
+  clock,
   actors,
   renderer,
   map,
@@ -200,7 +171,7 @@ const pauseMenu = gameMenu({
   stopInput,
 });
 const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
-  active = restore(actors, exploration);
+  active = restore(actors, exploration, clock);
   others = stationary();
   select(active);
   orbit.center.copy(cameraTarget());
@@ -235,22 +206,26 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 function frame(now: number) {
-  const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.05);
+  // Physics limits long frames. The watch tracks elapsed play time even at low FPS.
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(elapsed, 0.05);
   last = now;
   if (title.open) {
     time += dt;
     title.animate(time, dt);
-    animateWorld(time);
+    animateWorld(time, clock.minutes);
     renderer.render(scene, title.camera);
     requestAnimationFrame(frame);
     return;
   }
-  if (paused()) {
+  if (paused() || document.hidden) {
     if (pauseMenu.open) pauseMenu.tick(dt);
     requestAnimationFrame(frame);
     return;
   }
   time += dt;
+  clock.advance(elapsed);
+  updateWatch();
   const hero = actors[active];
   const dir = input(orbit.yaw);
   walk.steer(hero, dir, time, orbit.camera);
@@ -276,14 +251,14 @@ function frame(now: number) {
   exploration.visit(hero.pos.x, hero.pos.z);
   highlight(hero.pos.x, hero.pos.z);
   orbit.update(cameraTarget(), dt, hero.sitting, hero.h);
-  animateWorld(time);
+  light.update(clock.minutes, hero.pos);
+  animateWorld(time, clock.minutes);
   const cam = orbit.camera.position;
   // The base coat has the same markings as the individual fibres at a distance.
   for (const actor of actors) {
     const detailed = cam.distanceToSquared(actor.pos) < 19 * 19;
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
-  followSun(hero.pos);
   updateOcclusion(scenery, cam, orbit.center, hero.pos);
   renderer.render(scene, orbit.camera);
   requestAnimationFrame(frame);
@@ -295,6 +270,7 @@ requestAnimationFrame((now) => {
 if (import.meta.env.DEV)
   Object.assign(window, {
     game: {
+      clock,
       actors,
       orbit,
       renderer,

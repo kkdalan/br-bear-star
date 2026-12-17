@@ -24,3 +24,8 @@ export const jumpSettings = {
   airSteering: 3.5,
   airDrag: 0.45,
 };
+
+export const timeSettings = {
+  startMinutes: 16 * 60 + 30,
+  minutesPerSecond: 1,
+};

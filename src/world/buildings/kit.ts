@@ -61,6 +61,8 @@ plastic.onBeforeCompile = (shader) => {
     );
 };
 const glass = new T.MeshStandardMaterial({
+  emissive: 0xffa54b,
+  emissiveIntensity: 0,
   roughness: 0.17,
   metalness: 0.12,
   vertexColors: true,
@@ -101,6 +103,56 @@ for (let i = 0; i < pane.attributes.position.count; i++) {
 }
 pane.setAttribute("color", new T.Float32BufferAttribute(light, 3));
 
+// A separate mould keeps a whole set of lamps or stained-glass windows
+// in one draw call, without a point light per window.
+const warm = new T.MeshStandardMaterial({
+  emissive: 0xffbd65,
+  emissiveIntensity: 0,
+});
+const litMoulds = new WeakSet<T.BufferGeometry>();
+export function litMould(geometry: T.BufferGeometry) {
+  const copy = geometry.clone();
+  litMoulds.add(copy);
+  return copy;
+}
+export const lantern = litMould(peg);
+// Reuse each lamp batch's transforms to draw small, depth-tested halos.
+// Fade distant lamps into the fog and skip the glow pass entirely by day.
+const haloPlane = new T.PlaneGeometry(1, 1);
+const halo = new T.ShaderMaterial({
+  uniforms: { strength: { value: 0 } },
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+  vertexShader: `
+    varying vec2 offset;
+    varying float fade;
+    void main() {
+      mat4 lamp = modelViewMatrix*instanceMatrix;
+      vec4 centre=lamp[3];
+      float radius=length(lamp[0].xyz);
+      fade=1.-smoothstep(40.,138.,-centre.z);
+      centre.xy+=position.xy*radius*10.;
+      centre.z+=radius*1.12;
+      gl_Position=projectionMatrix*centre;
+      offset=position.xy*2.;
+    }`,
+  fragmentShader: `
+    varying vec2 offset;
+    varying float fade;
+    uniform float strength;
+    void main(){
+      float d=max(0.,1.-length(offset));
+      gl_FragColor=vec4(1.,.59,.17,d*d*d*fade*strength);
+    }`,
+});
+export function setWindowLights(night: number) {
+  glass.emissiveIntensity = T.MathUtils.smoothstep(night, 0.09, 0.81) * 0.7;
+  warm.emissiveIntensity = T.MathUtils.smoothstep(night, 0.04, 0.62) * 1.18;
+  halo.uniforms.strength.value = warm.emissiveIntensity * 0.71;
+  halo.visible = night > 0.04;
+}
+
 type RecordPart = { matrix: T.Matrix4; color: number };
 type Batches = Map<T.BufferGeometry, RecordPart[]>;
 export const sides = [-1, 1];
@@ -122,6 +174,13 @@ export class Bricks {
       .makeRotationFromEuler(new T.Euler(pitch, yaw, roll, "YXZ"))
       .setPosition(x, y, z);
     return new Bricks(this.batches, frame.premultiply(this.base));
+  }
+  // Place moving pieces in the exact local frame of the surrounding bricks.
+  mount(parent: T.Group) {
+    const root = new T.Group();
+    root.applyMatrix4(this.base);
+    parent.add(root);
+    return root;
   }
   stretch(x: number, y: number, z: number) {
     return new Bricks(
@@ -202,7 +261,7 @@ export class Bricks {
     for (const [geo, items] of this.batches) {
       const mesh = new T.InstancedMesh(
         geo,
-        geo === pane ? glass : plastic,
+        geo === pane ? glass : litMoulds.has(geo) ? warm : plastic,
         items.length,
       );
       mesh.name =
@@ -220,6 +279,12 @@ export class Bricks {
       mesh.castShadow = geo !== pane;
       mesh.receiveShadow = true;
       parent.add(mesh);
+      if (geo === lantern) {
+        const glow = new T.InstancedMesh(haloPlane, halo, items.length);
+        glow.instanceMatrix = mesh.instanceMatrix;
+        glow.raycast = () => {};
+        parent.add(glow);
+      }
     }
     this.batches.clear();
   }

@@ -1,9 +1,10 @@
 import * as T from "three";
+import type { SkyUniforms } from "../../environment/lighting";
 import { regions } from "./regions";
 
 // Use world coordinates for the shallows so the tidal band stays fixed to each
 // beach. Two crossing swells break the sky reflection into patches of light.
-export function sea(scene: T.Scene) {
+export function sea(scene: T.Scene, skyLight: SkyUniforms) {
   const time = { value: 0 };
   const shores = { value: regions.map((r) => new T.Vector3(r.x, r.z, r.r)) };
   const water = new T.MeshStandardMaterial({
@@ -12,6 +13,8 @@ export function sea(scene: T.Scene) {
   });
   water.onBeforeCompile = (s) => {
     s.uniforms.seaTime = time;
+    s.uniforms.horizonColor = skyLight.horizonColor;
+    s.uniforms.darkness = skyLight.darkness;
     s.uniforms.shores = shores;
     const varying = "varying vec2 seaPoint;\n";
     s.vertexShader =
@@ -25,7 +28,8 @@ export function sea(scene: T.Scene) {
       );
     s.fragmentShader =
       varying +
-      `uniform float seaTime;
+      `uniform float seaTime, darkness;
+   uniform vec3 horizonColor;
    uniform vec3 shores[${regions.length}];
    float swell(vec2 p,float t){
      return sin(1.19*p.x+.44*p.y+t+sin(p.y*.71-t*.3))*.47
@@ -47,10 +51,11 @@ export function sea(scene: T.Scene) {
      float sky=pow(1.-max(0.,normalize(cameraPosition-vec3(seaPoint.x,-.68,seaPoint.y)).y),3.);
      vec3 sea=mix(vec3(.106,.54,.48),vec3(.022,.201,.293),channel);
      sea+=vec3(.018,.035,.047)*crest;
-     sea=mix(sea,vec3(.61,.773,.835),sky*(.7+.13*wave));
+     sea=mix(sea,vec3(.51,.71,.87),sky*(.64+.13*wave));
      float surf=1.-smoothstep(.08,.43,abs(d-.55-.32*wave-.21*sin(seaTime*1.5)));
      sea+=vec3(.43,.49,.47)*(surf*.65+smoothstep(.85,1.19,crest)*.58);
      diffuseColor.rgb=sea;
+     totalEmissiveRadiance+=horizonColor*sky*(.28+.42*darkness+.08*wave);
    `,
         )
         .replace(

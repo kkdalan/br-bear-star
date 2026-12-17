@@ -1,7 +1,9 @@
 import * as T from "three";
 import type { Friend } from "../../characters/friends";
 import { Pose } from "../../animation/pose";
-import { makeFood, releaseFood, type SnackKind } from "../../food/menu";
+import { makeFood, releaseFood } from "../../food/menu";
+import { bearWatch } from "./watch";
+import type { BagItem } from "./pages";
 import { wheelSpeed } from "../../config/preferences";
 
 // Copy only the rig, before the first meal or pose. Geometry, fabric and fur
@@ -131,6 +133,7 @@ export function showcase(canvas: HTMLCanvasElement) {
     feet.add(contact);
   }
   const pose = new Pose();
+  let watch: ReturnType<typeof bearWatch> | undefined;
   let rig: Friend | undefined, food: T.Group | undefined;
   let time = 0,
     yaw = 0,
@@ -181,7 +184,7 @@ export function showcase(canvas: HTMLCanvasElement) {
     angle = 0;
     scale = 1;
   }
-  function preview(item: Friend | SnackKind) {
+  function preview(item: Friend | BagItem, minutes = 0) {
     clear();
     if (!reduced.matches) {
       canvas.getAnimations().forEach((a) => a.cancel());
@@ -193,7 +196,12 @@ export function showcase(canvas: HTMLCanvasElement) {
         { duration: 170, easing: "ease-out" },
       );
     }
-    if (typeof item === "string") {
+    if (item === "watch") {
+      watch ??= bearWatch();
+      watch.setTime(minutes);
+      pivot.add(watch.root);
+      shadow.material.opacity = 0.66;
+    } else if (typeof item === "string") {
       food = makeFood(item).food;
       const box = new T.Box3().setFromObject(food),
         size = box.getSize(new T.Vector3());
@@ -213,7 +221,7 @@ export function showcase(canvas: HTMLCanvasElement) {
     }
   }
   function tick(dt: number) {
-    if (!food && !rig) return;
+    if (!pivot.children.length) return;
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;

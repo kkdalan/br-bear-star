@@ -1,3 +1,4 @@
+import type { GameClock } from "../environment/clock";
 import { Vector3 } from "three";
 import { onLand } from "../world/archipelago/regions";
 import { heightAt } from "../world/layout";
@@ -13,6 +14,8 @@ type Save = {
   points: Record<string, Position>;
   explored?: number[];
   gridRadius?: number;
+  minutes?: number;
+  watchPinned?: boolean;
 };
 function valid(p: unknown): p is Position {
   return (
@@ -50,6 +53,7 @@ export function save(
   actors: Actor[],
   active: number,
   exploration: Exploration,
+  clock: GameClock,
 ) {
   try {
     const points = { ...read()?.points };
@@ -62,14 +66,21 @@ export function save(
         points,
         explored: exploration.progress,
         gridRadius: exploration.gridRadius,
+        minutes: clock.minutes,
+        watchPinned: clock.pinned,
       }),
     );
   } catch {
     /* The game remains playable without storage. */
   }
 }
-export function restore(actors: Actor[], exploration: Exploration) {
+export function restore(
+  actors: Actor[],
+  exploration: Exploration,
+  clock: GameClock,
+) {
   const data = read();
+  clock.restore(data?.minutes, data?.watchPinned);
   exploration.restore(data?.explored, data?.gridRadius);
   const placed: Vector3[] = [];
   // Saved actors take precedence over newly added characters, in any roster order.

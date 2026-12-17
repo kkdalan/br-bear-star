@@ -176,10 +176,11 @@ function coast(scene: T.Scene) {
   return surf;
 }
 export function landmarks(scene: T.Scene) {
-  shops.forEach((shop) => storefront(scene, shop));
+  const towers = shops.map((shop) => storefront(scene, shop));
   const rotor = mill(scene),
     surf = coast(scene);
-  return (t: number) => {
+  return (t: number, minutes: number) => {
+    for (const update of towers) update?.(minutes);
     rotor.rotation.z = -t * 0.46;
     surf.scale.setScalar(1 + 0.009 * Math.sin(t * 1.4));
     surf.rotation.y = Math.sin(t * 0.21) * 0.03;

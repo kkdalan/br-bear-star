@@ -1,3 +1,5 @@
+import type { SkyUniforms } from "../environment/lighting";
+import { setWindowLights } from "./buildings/kit";
 import { daylight } from "./archipelago/daylight";
 import { sea } from "./archipelago/water";
 import { bridges, regions, home } from "./archipelago/regions";
@@ -15,12 +17,12 @@ const lowSphere = new T.SphereGeometry(1, 20, 14);
 
 const rng = T.MathUtils.seededRandom;
 
-export function island(scene: T.Scene) {
+export function island(scene: T.Scene, light: SkyUniforms) {
   rng(18);
-  const updateSea = sea(scene);
+  const updateSea = sea(scene, light);
   const { grass, isMeadow, shade } = createGround(scene);
   rng(18);
-  const updateSky = daylight(scene);
+  const updateSky = daylight(scene, light);
   for (let i = 0; i < 22; i++) {
     const a = i * 0.87,
       d = 119 + rng() * 53;
@@ -65,8 +67,9 @@ export function island(scene: T.Scene) {
   directions(scene);
   landmarksBeyond(scene);
   palace(scene);
-  const animateWorld = (t: number) => {
-    updateLandmarks(t);
+  const animateWorld = (t: number, minutes: number) => {
+    setWindowLights(light.darkness.value);
+    updateLandmarks(t, minutes);
     updateSky(t);
     updateSea(t);
     starts.forEach(([x, y, z], i) => {

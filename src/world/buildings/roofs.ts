@@ -1,3 +1,6 @@
+import type { Group } from "three";
+import { box, group } from "../../core/shapes";
+import { setHands } from "../../environment/clock";
 import { Bricks, brass, iron, milk, pi, porcelain, sides, sill } from "./kit";
 import { badge } from "./goods";
 import type { Style } from "./styles";
@@ -18,7 +21,7 @@ function chimney(b: Bricks) {
   }
 }
 
-function clock(b: Bricks, s: Style) {
+function clock(b: Bricks, s: Style, parent: Group) {
   b.disc(s.ridge, 0, 0, 0, 0.439, 0.232);
   b.disc(brass, 0, 0, 0.133, 0.389, 0.096);
   b.disc(milk, 0, 0, 0.201, 0.342, 0.059);
@@ -32,12 +35,17 @@ function clock(b: Bricks, s: Style) {
       0.058,
       0.026,
     );
-  b.at(0, 0, 0, 0, -0.86).box(iron, 0, 0.118, 0.262, 0.033, 0.249, 0.048);
-  b.at(0, 0, 0, 0, 1.24).box(iron, 0, 0.075, 0.263, 0.046, 0.167, 0.048);
   b.disc(0xb7452e, 0, 0, 0.302, 0.049, 0.06);
+  const face = b.mount(parent);
+  face.name = "tower-dial";
+  const hour = group(face),
+    minute = group(face);
+  box(hour, iron, 0, 0.075, 0.25, 0.046, 0.167, 0.022, 0.01);
+  box(minute, iron, 0, 0.118, 0.275, 0.033, 0.249, 0.022, 0.01);
+  return (minutes: number) => setHands(hour, minute, minutes);
 }
 
-function tower(b: Bricks, s: Style) {
+function tower(b: Bricks, s: Style, parent: Group) {
   b.post(milk, 0, 0.085, 0, 0.948, 0.187);
   b.post(s.wall, 0, 0.718, 0, 0.858, 1.234);
   for (let i = 0; i < 8; i++) {
@@ -48,8 +56,8 @@ function tower(b: Bricks, s: Style) {
     p.box(milk, 0, 0.704, 0.949, 0.039, 0.813, 0.046);
     p.box(milk, 0, 0.815, 0.95, 0.4, 0.049, 0.056);
   }
-  clock(b.at(0, 0.729, 1.012), s);
-  clock(b.at(-1.012, 0.729, 0, -pi / 2), s);
+  const front = clock(b.at(0, 0.729, 1.012), s, parent);
+  const side = clock(b.at(-1.012, 0.729, 0, -pi / 2), s, parent);
   b.post(sill, 0, 1.319, 0, 0.941, 0.125);
   b.post(milk, 0, 1.411, 0, 1.01, 0.12);
   b.post(s.ridge, 0, 1.507, 0, 1.034, 0.133);
@@ -63,6 +71,10 @@ function tower(b: Bricks, s: Style) {
   b.post(iron, 0, 3.671, 0, 0.044, 0.391);
   b.dome(brass, 0, 3.877, 0, 0.104);
   b.box(0xcb4c38, 0.212, 3.709, 0, 0.38, 0.172, 0.06);
+  return (minutes: number) => {
+    front(minutes);
+    side(minutes);
+  };
 }
 
 function balustrade(b: Bricks, width: number) {
@@ -196,7 +208,7 @@ function dormer(b: Bricks, s: Style) {
     );
 }
 
-export function roof(b: Bricks, s: Style) {
+export function roof(b: Bricks, s: Style, parent: Group) {
   b.box(s.ridge, 0, 0.03, 0, 4.51, 0.147, 3.592);
   if (s.roofline === "gable" || s.roofline === "mansard") {
     pitched(b, s, s.roofline === "gable");
@@ -226,10 +238,10 @@ export function roof(b: Bricks, s: Style) {
       end.fan(s.ridge, 0, 0, 0.098, 0.243, 0.061);
     }
   } else if (s.roofline === "tower") {
-    tower(b.at(-1.227, 0, 0.898), s);
     balustrade(b.at(1.007, 0.189, 1.574), 2.24);
     chimney(b.at(1.359, 0.181, -0.79));
     balustrade(b.at(0, 0.203, -1.482), 4.017);
+    return tower(b.at(-1.227, 0, 0.898), s, parent);
   } else {
     balustrade(b.at(0, 0.17, -1.529), 4.134);
     for (const side of sides)

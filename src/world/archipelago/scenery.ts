@@ -3,6 +3,7 @@ import * as T from "three";
 import { group } from "../../core/shapes";
 import {
   Bricks,
+  lantern,
   brass,
   iron,
   milk,
@@ -30,7 +31,7 @@ function tower(t: Bricks) {
     t.disc(0xffdb89, 0, y + 0.77, 1.91 - j * 0.117, 0.23, 0.1);
   }
   t.post(iron, 0, 9.48, 0, 1.96, 0.38);
-  t.post(0xffe696, 0, 10.66, 0, 1.08, 2.07);
+  t.part(lantern, 0xffe696, 0, 10.66, 0, 1.08, 2.07, 1.08);
   t.spire(0xce483a, 0, 12.21, 0, 1.78, 1.2);
   t.dome(brass, 0, 12.93, 0, 0.22);
   for (let i = 0; i < 12; i++) {
