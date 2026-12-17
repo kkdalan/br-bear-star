@@ -12,8 +12,8 @@ export class AutoWalk {
   get target() {
     return this.route.at(-1);
   }
-  start(actor: Actor, point: Vector3, other: Vector3) {
-    this.route = pathTo(actor.pos, point, other);
+  start(actor: Actor, point: Vector3, others: readonly Vector3[]) {
+    this.route = pathTo(actor.pos, point, others);
     if (this.target) this.marker.show(this.target);
     else this.cancel();
   }

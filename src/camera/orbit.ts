@@ -8,6 +8,7 @@ export class Orbit {
   pitch = 0.131;
   zoom = 1;
   distance = 9;
+  groupWidth = 4.8;
   // Only a named map destination suggests a view. A drag or scroll always wins.
   private vista?: Vista;
   framePlace(view?: Vista) {
@@ -84,13 +85,16 @@ export class Orbit {
       Math.PI / 2 - this.pitch,
       this.yaw,
     );
-    let dist = (view.distance / this.zoom) * Math.max(1, 0.95 / cam.aspect);
+    const fit =
+      this.groupWidth /
+      (2 * cam.aspect * Math.tan(T.MathUtils.degToRad(cam.fov / 2)));
+    let dist = Math.max(view.distance, fit) / this.zoom;
     for (const [x, z] of trees) {
       const rel = new T.Vector3(x, 0, z).sub(this.center);
       rel.y = 0;
       const along = rel.dot(offset);
       if (along > 0 && along < dist + 1 && rel.lengthSq() - along * along < 1.1)
-        dist = Math.min(dist, Math.max(6.6, along - 1));
+        dist = Math.min(dist, Math.max(6.6, fit / this.zoom, along - 1));
     }
     this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
     cam.position.copy(this.center).addScaledVector(offset, this.distance);

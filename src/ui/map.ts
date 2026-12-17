@@ -1,8 +1,7 @@
 import { Vector3 } from "three";
-import { cast } from "../config/settings";
+import { cast } from "../characters/roster";
 import { places, radius, type Vista } from "../world/layout";
 import { chartArt, units } from "./chart";
-import { portraits } from "./hud";
 import "./map.css";
 
 const anchors = [
@@ -73,7 +72,7 @@ function pins(dots: number[][], labels: number[][], active: number) {
         <circle cy="3" r="23.5" fill="#6442214d"/>
         <circle r="22" fill="${color}" stroke="#fffdf0" stroke-width="3"/>
         <circle r="18.5" fill="${selected ? "#ffe3a2" : "#fff8ec"}"/>
-        <g transform="translate(-17 -17) scale(.85)">${portraits[i]}</g>
+        <g transform="translate(-17 -17) scale(.85)">${cast[i].portrait}</g>
       </g></g>`;
     })
     .join("");
@@ -165,7 +164,7 @@ export function islandMap(
         return [x, cy];
       });
       panel.querySelector("#map-pins")!.innerHTML = pins(dots, labels, active);
-      panel.querySelector(".map-hint svg")!.innerHTML = portraits[active];
+      panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
       panel.querySelector(".map-hint span")!.textContent =
         "點選地名或島上位置，讓" + cast[active].name + "走過去";
       panel.showModal();

@@ -47,7 +47,7 @@ export async function checkIslandMap(page) {
     );
   }
   await page.setViewportSize(viewport);
-  assert.equal(await panel.locator("[data-pin]").count(), 2);
+  assert.equal(await panel.locator("[data-pin]").count(), 3);
   assert.equal(await panel.locator("[data-place]").count(), 4);
   await key("2");
   await key("ArrowLeft");

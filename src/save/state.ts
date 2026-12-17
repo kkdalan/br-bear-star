@@ -1,43 +1,98 @@
 import { Vector3 } from "three";
 import { heightAt, walkRadius } from "../world/layout";
-import { move } from "../physics/move";
+import { free, move } from "../physics/move";
 import type { Actor } from "../characters/controller";
-const key = "BrBearCity.island.v1";
-export function save(actors: Actor[], active: number) {
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        active,
-        points: actors.map((a) => [a.pos.x, a.pos.z, a.model.root.rotation.y]),
-      }),
-    );
-  } catch {
-    /* Storage may be disabled in private windows. */
-  }
+
+const key = "BrBearCity.island.v2";
+const oldKey = "BrBearCity.island.v1";
+type Position = [number, number, number];
+type Save = { active: string; points: Record<string, Position> };
+function valid(p: unknown): p is Position {
+  return (
+    Array.isArray(p) &&
+    p.length === 3 &&
+    p.every(Number.isFinite) &&
+    Math.hypot(p[0], p[1]) <= walkRadius + 0.01
+  );
 }
-export function restore(actors: Actor[]) {
+function read(): Save | undefined {
   try {
     const data = JSON.parse(localStorage.getItem(key) || "null");
     if (
-      data?.points?.length === 2 &&
-      data.points.every(
-        (p: number[]) =>
-          p.length === 3 &&
-          p.every(Number.isFinite) &&
-          Math.hypot(p[0], p[1]) <= walkRadius + 0.01,
-      )
-    ) {
-      actors.forEach((a, i) => {
-        const [x, z, yaw] = data.points[i];
-        a.pos.set(x, 0, z);
-        // A previous save may predate the town or windmill.
-        move(a.pos, new Vector3(), i === 1 ? actors[0].pos : undefined);
-        a.pos.y = heightAt(a.pos.x, a.pos.z);
-        a.model.root.rotation.y = yaw;
-      });
-      return data.active === 1 ? 1 : 0;
+      data?.points &&
+      typeof data.points === "object" &&
+      !Array.isArray(data.points)
+    )
+      return data;
+    const old = JSON.parse(localStorage.getItem(oldKey) || "null");
+    if (Array.isArray(old?.points)) {
+      return {
+        active: old.active === 1 ? "cat" : "bear",
+        points: { bear: old.points[0], cat: old.points[1] },
+      };
     }
-  } catch {}
-  return 0;
+  } catch {
+    /* Local storage may be disabled. */
+  }
+}
+export function save(actors: Actor[], active: number) {
+  try {
+    const points = { ...read()?.points };
+    for (const { pos, model } of actors)
+      points[model.spec.id] = [pos.x, pos.z, model.root.rotation.y];
+    localStorage.setItem(
+      key,
+      JSON.stringify({ active: actors[active].model.spec.id, points }),
+    );
+  } catch {
+    /* The game remains playable without storage. */
+  }
+}
+export function restore(actors: Actor[]) {
+  const data = read();
+  const placed: Vector3[] = [];
+  // Saved actors take precedence over newly added characters, in any roster order.
+  for (const saved of [true, false])
+    for (const { model, pos } of actors) {
+      const point = data?.points[model.spec.id];
+      if (valid(point) !== saved) continue;
+      if (valid(point)) {
+        pos.set(point[0], 0, point[1]);
+        model.root.rotation.y = point[2];
+      }
+      if (!saved) {
+        // Keep a little breathing room for long ears when joining an old save.
+        for (const friend of placed) {
+          const dx = pos.x - friend.x,
+            dz = pos.z - friend.z,
+            d = Math.hypot(dx, dz);
+          if (d < 2.04)
+            pos.set(
+              friend.x + (d ? dx / d : 1) * 2.08,
+              0,
+              friend.z + (d ? dz / d : 0) * 2.08,
+            );
+        }
+      }
+      move(pos, new Vector3(), placed);
+      if (!free(pos.x, pos.z, placed)) {
+        // Multiple plushes or scenery may surround a requested spawn point.
+        for (let i = 1; i < 24000; i++) {
+          const r = 0.36 * Math.sqrt(i),
+            a = i * 2.39996;
+          const x = pos.x + r * Math.cos(a),
+            z = pos.z + r * Math.sin(a);
+          if (free(x, z, placed)) {
+            pos.set(x, 0, z);
+            break;
+          }
+        }
+      }
+      pos.y = heightAt(pos.x, pos.z);
+      placed.push(pos);
+    }
+  return Math.max(
+    0,
+    actors.findIndex((a) => a.model.spec.id === data?.active),
+  );
 }

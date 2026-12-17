@@ -1,4 +1,4 @@
-import { cast } from "../config/settings";
+import { cast } from "../characters/roster";
 import "./style.css";
 function icon(path: string) {
   return (
@@ -7,35 +7,40 @@ function icon(path: string) {
     "</svg>"
   );
 }
-export const portraits = [
-  `<g fill="#bd7d43"><circle cx="7.8" cy="10" r="6.6"/><circle cx="32.2" cy="10" r="6.6"/></g>
-  <g fill="#854727"><circle cx="8" cy="10" r="4"/><circle cx="32" cy="10" r="4"/></g>
-  <ellipse cx="20" cy="21" rx="17.6" ry="15.7" fill="#c98a51"/>
-  <ellipse cx="20" cy="26" rx="9.6" ry="6.5" fill="#fff5ee"/>
-  <g fill="#311e1b"><circle cx="13" cy="20" r="1.8"/><circle cx="27" cy="20" r="1.8"/><ellipse cx="20" cy="23.5" rx="2.7" ry="1.9"/></g>
-  <path stroke="#42251f" stroke-width=".9" d="M20 24v5"/>`,
-  `<path fill="#afa0ab" d="M3 20Q-1 -4 13 10Q20 8 27 10Q41 -4 37 20Q41 37 20 37Q-1 37 3 20"/>
-  <path fill="#fc9ba8" d="M5 16L4 8L11 12ZM35 16L36 8L29 12Z"/>
-  <path fill="#fff8ef" d="M4 28Q15 25 20 14Q25 25 36 28Q33 36 20 36Q7 36 4 28"/>
-  <path stroke="#877783" stroke-width="2" d="M15 10l1 5m4-6v3m5-2-1 5"/>
-  <g fill="#2d2025"><circle cx="12.5" cy="22" r="3.5"/><circle cx="27.5" cy="22" r="3.5"/></g>
-  <g fill="white"><circle cx="11.5" cy="21" r="1"/><circle cx="26.5" cy="21" r="1"/></g>
-  <path stroke="#923844" fill="none" d="M17 28q1 1 3-1q2 2 3 1"/>
-  <path fill="#fa738b" d="M18 25Q20 23 22 25L20 27Z M29 10Q19 0 21 11Q21 14 29 10Q36 19 36 10Q36 7 29 10"/>
-  <circle cx="29" cy="10" r="2" fill="#ffa5b4"/>`,
-];
 export function hud(action: (key: string) => void) {
-  const views = document.querySelector("#views")!;
-  views.innerHTML = portraits
+  const views = document.querySelector<HTMLElement>("#views")!;
+  views.innerHTML = cast
     .map(
-      (p, i) =>
-        `<button aria-label="操控${cast[i].name}" title="操控${cast[i].name} (Tab)"><svg viewBox="0 0 40 40">${p}</svg></button>`,
+      ({ name, portrait }, i) =>
+        `<button aria-label="操控${name}" title="操控${name} (${i < 9 ? i + 1 : "Tab"})"><svg viewBox="0 0 40 40">${portrait}</svg></button>`,
     )
     .join("");
-  const select = (i: number) =>
+  views.addEventListener(
+    "wheel",
+    (event) => {
+      if (
+        views.scrollWidth <= views.clientWidth ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      )
+        return;
+      event.preventDefault();
+      views.scrollLeft += event.deltaY;
+    },
+    { passive: false },
+  );
+  const select = (i: number) => {
     [...views.children].forEach((el, j) =>
       el.setAttribute("aria-pressed", String(i === j)),
     );
+    const selected = views.children[i] as HTMLElement;
+    if (
+      selected.offsetLeft < views.scrollLeft ||
+      selected.offsetLeft + selected.offsetWidth >
+        views.clientWidth + views.scrollLeft
+    )
+      views.scrollLeft =
+        selected.offsetLeft - (views.clientWidth - selected.offsetWidth) / 2;
+  };
   select(0);
   [...views.children].forEach((b, i) =>
     b.addEventListener("click", () => action("Digit" + (i + 1))),

@@ -1,5 +1,7 @@
 import * as T from "three";
 
+export const muzzleCream = 0xfff7f1;
+
 // Object-space noise keeps the nap attached to each moving piece of plush.
 const noise = `
 float hashFur(vec3 p) {
@@ -19,6 +21,13 @@ float nap(vec3 p) {
 `;
 
 const patterns = {
+  puppy: `
+    float socket=length(vec2(abs(p.x)-.41,p.y-.04));
+    float muzzle=length((p.xy-vec2(0.,-.33))*vec2(1.96,2.24));
+    float seam=1.-smoothstep(.001,.024,abs(p.x));
+    float shade=.48*(1.-smoothstep(.03,.2,socket))+.27*(1.-smoothstep(.83,1.18,muzzle));
+    diffuseColor.rgb*=1.-shade*smoothstep(.38,.72,p.z)-.11*seam;
+  `,
   bearFace: `
     float d=distance(vec2(abs(p.x),p.y),vec2(.388,.10));
     float muzzle=length((p.xy-vec2(0.,-.32))*vec2(1.86,2.54));
@@ -77,7 +86,7 @@ export function coat(color: number, pattern: keyof typeof patterns = "cream") {
           `
  #include <color_fragment>
  vec3 p=vCoat;
- ${pattern === "bearFace" ? patterns.teddy : ""}
+ ${pattern === "bearFace" || pattern === "puppy" ? patterns.teddy : ""}
  ${patterns[pattern]}
  float fluff=nap(p*vec3(240.,141.,180.));
  diffuseColor.rgb*=.89+.22*fluff;

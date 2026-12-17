@@ -96,6 +96,11 @@ aside button {
   position: fixed;
   left: 3%;
   bottom: 5%;
+  max-width: min(188px, 94vw);
+  scroll-snap-type: x proximity;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
   padding: 6px;
   gap: 4px;
   background: #fffbebed;
@@ -105,6 +110,8 @@ aside button {
     0 5px 16px #51371c18;
 }
 #views button {
+  flex-shrink: 0;
+  scroll-snap-align: center;
   width: 56px;
   height: 56px;
   background: transparent;
@@ -122,7 +129,7 @@ aside button {
   display: grid;
   grid-template-columns: repeat(3, 39px);
   gap: 6px;
-  margin-left: 150px;
+  margin-left: 208px;
   touch-action: none;
 }
 #arrows button {
@@ -180,7 +187,7 @@ kbd {
 .clean strong {
   visibility: hidden;
 }
-@media (max-width: 800px), (pointer: coarse) {
+@media (max-width: 890px), (pointer: coarse) {
   kbd {
     display: none;
   }

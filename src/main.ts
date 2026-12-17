@@ -1,3 +1,4 @@
+import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
 import { heightAt, type Vista } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
@@ -39,18 +40,30 @@ scene.add(rim);
 const { animateWorld, grass } = island(scene);
 const walk = new AutoWalk(scene);
 const scenery = scene.children.filter((o) => o.userData.occluder);
-const actors = [0, 1].map((i) => new Actor(createFriend(scene, i)));
+const actors = cast.map((spec) => new Actor(createFriend(scene, spec)));
 let active: number = restore(actors),
   time = 0,
   last = performance.now();
-// Keep the pair framed while nearby, then track the selected plush alone.
+function stationary() {
+  return actors.filter((_, i) => i !== active).map((a) => a.pos);
+}
+let others = stationary();
+// Frame nearby friends together. Zooming in or walking away isolates the selection.
 function cameraTarget() {
-  const a = actors[active].pos,
-    b = actors[1 - active].pos;
-  const spacing = Math.hypot(a.x - b.x, a.z - b.z);
-  return a
-    .clone()
-    .lerp(b, 0.5 * (1 - T.MathUtils.smoothstep(spacing, 2.1, 4.6)));
+  const focus = actors[active].pos,
+    center = focus.clone();
+  let total = 1,
+    neighbours = 0;
+  const groupWeight = 1 - T.MathUtils.smoothstep(orbit.zoom, 1, 1.62);
+  for (const p of others) {
+    const d = Math.hypot(p.x - focus.x, p.z - focus.z);
+    const weight = groupWeight * (1 - T.MathUtils.smoothstep(d, 4.25, 6.25));
+    center.addScaledVector(p, weight);
+    total += weight;
+    neighbours += weight;
+  }
+  orbit.groupWidth = 4.8 + 2.28 * T.MathUtils.smoothstep(neighbours, 1, 2);
+  return center.multiplyScalar(1 / total);
 }
 const highlight = selectionRing(scene);
 orbit.center.copy(cameraTarget());
@@ -64,12 +77,13 @@ function selectActor(index: number) {
     previous.wave = 0;
     previous.pose.stuffing.held = false;
     active = index;
+    others = stationary();
   }
   select(active);
 }
 function goTo(point: T.Vector3, view?: Vista) {
   orbit.framePlace(view);
-  walk.start(actors[active], point, actors[1 - active].pos);
+  walk.start(actors[active], point, others);
 }
 const map = islandMap(() => action("Escape"), goTo);
 function action(k: string) {
@@ -89,8 +103,10 @@ function action(k: string) {
     return;
   }
   if (map.open) return;
-  if (["Tab", "Digit1", "Digit2"].includes(k)) {
-    selectActor(k === "Tab" ? 1 - active : Number(k.slice(-1)) - 1);
+  if (k === "Tab") selectActor((active + 1) % actors.length);
+  if (k.startsWith("Digit")) {
+    const i = Number(k.slice(5)) - 1;
+    if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
   }
   if (k === "KeyE") {
     walk.cancel();
@@ -124,6 +140,12 @@ window.onresize = () => {
   renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   orbit.camera.aspect = innerWidth / innerHeight;
+  // Widen the vertical field in portrait mode, keeping the camera in front of the shops.
+  orbit.camera.fov = T.MathUtils.clamp(
+    T.MathUtils.radToDeg(2 * Math.atan(0.367 / orbit.camera.aspect)),
+    31,
+    81,
+  );
   orbit.camera.updateProjectionMatrix();
   if (map.open) renderer.render(scene, orbit.camera);
 };
@@ -136,8 +158,7 @@ function frame(now: number) {
     return;
   }
   time += dt;
-  const hero = actors[active],
-    pal = actors[1 - active];
+  const hero = actors[active];
   const dir = input(orbit.yaw);
   walk.steer(hero, dir, time, orbit.camera);
   const goal = walk.target;
@@ -145,8 +166,11 @@ function frame(now: number) {
     orbit.approach(Math.hypot(hero.pos.x - goal.x, hero.pos.z - goal.z), dt);
   else orbit.framePlace();
   if (dir.lengthSq() > 0.001) hero.sitting = false;
-  hero.tick(time + active * 0.56, dt, dir, pal.pos);
-  pal.tick(time + (1 - active) * 0.56, dt);
+  actors.forEach((actor, i) => {
+    const t = time + i * 0.56;
+    if (i === active) actor.tick(t, dt, dir, others);
+    else actor.tick(t, dt);
+  });
   if ((hero.sitting || hero.wave > 0) && dir.lengthSq() === 0) {
     const root = hero.model.root;
     const d = orbit.yaw - root.rotation.y;
@@ -157,6 +181,11 @@ function frame(now: number) {
   orbit.update(cameraTarget(), dt, hero.sitting);
   animateWorld(time);
   const cam = orbit.camera.position;
+  // The base coat has the same markings as the individual fibres at a distance.
+  for (const actor of actors) {
+    const detailed = cam.distanceToSquared(actor.pos) < 19 * 19;
+    for (const tuft of actor.model.pile) tuft.visible = detailed;
+  }
   const ray = orbit.center.clone().sub(cam);
   ray.y = 0;
   for (const object of scenery) {

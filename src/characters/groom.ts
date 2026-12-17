@@ -140,6 +140,7 @@ export function groom(
   strands.setAttribute("uv", new T.BufferAttribute(uvs, 2));
   strands.setIndex(new T.BufferAttribute(triangles, 1));
   const fibers = new T.Mesh(strands, mesh.material);
+  fibers.name = "plush-pile";
   fibers.receiveShadow = true;
   mesh.add(fibers);
 }

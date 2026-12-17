@@ -46,7 +46,7 @@ export class Actor {
   jump() {
     if (this.h === 0) this.up = 5.4;
   }
-  tick(t: number, dt: number, dir?: T.Vector3, other?: T.Vector3) {
+  tick(t: number, dt: number, dir?: T.Vector3, others?: readonly T.Vector3[]) {
     if (dir) this.velocity.lerp(dir, 1 - Math.exp(-dt * 11));
     const speed = this.velocity.length();
     const root = this.model.root;
@@ -55,7 +55,7 @@ export class Actor {
       root.rotation.y +=
         Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 14));
     }
-    if (dir) move(this.pos, this.velocity.clone().multiplyScalar(dt), other);
+    if (dir) move(this.pos, this.velocity.clone().multiplyScalar(dt), others);
     this.up -= dt * 14;
     this.h = Math.max(0, this.h + this.up * dt);
     if (!this.h) this.up = 0;

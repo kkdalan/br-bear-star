@@ -20,21 +20,25 @@ function clear(a: Vector3, b: Vector3, blockers: typeof obstacles) {
   });
 }
 
-function walkable(point: Vector3, other: Vector3) {
+function walkable(point: Vector3, others: readonly Vector3[]) {
   const p = point.clone();
-  move(p, new Vector3(), other);
+  move(p, new Vector3(), others);
   return p;
 }
 
 // A straight line is usually enough. For blocked clicks, A* searches a small
-// visibility graph around the buildings, trunks and the stationary plush. Extra clearance lets the actor turn.
-export function pathTo(from: Vector3, to: Vector3, other: Vector3): Vector3[] {
+// visibility graph around the buildings, trunks and stationary plushes. Extra clearance lets the actor turn.
+export function pathTo(
+  from: Vector3,
+  to: Vector3,
+  others: readonly Vector3[],
+): Vector3[] {
   const blockers = [
     ...obstacles,
-    { x: other.x, z: other.z, r: plushSpacing - bodyRadius },
+    ...others.map(({ x, z }) => ({ x, z, r: plushSpacing - bodyRadius })),
   ];
-  const start = walkable(from, other),
-    goal = walkable(to, other);
+  const start = walkable(from, others),
+    goal = walkable(to, others);
   if (clear(start, goal, blockers)) return [goal];
   const nodes = [start, goal];
   for (const { x, z, r } of blockers) {

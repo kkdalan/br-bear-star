@@ -1,0 +1,78 @@
+import { ball, group, line } from "../core/shapes";
+import { coat, muzzleCream } from "./coat";
+import { groom } from "./groom";
+import { hoodie, sleeve } from "./outfits";
+import { polish } from "./textiles";
+import { beadEye, roundedHead, type CharacterSpec } from "./friends";
+const caramel = 0xc48650;
+
+export const bear: CharacterSpec = {
+  id: "bear",
+  name: "小熊",
+  portrait: `<g fill="#bd7d43"><circle cx="7.8" cy="10" r="6.6"/><circle cx="32.2" cy="10" r="6.6"/></g>
+  <g fill="#854727"><circle cx="8" cy="10" r="4"/><circle cx="32" cy="10" r="4"/></g>
+  <ellipse cx="20" cy="21" rx="17.6" ry="15.7" fill="#c98a51"/>
+  <ellipse cx="20" cy="26" rx="9.6" ry="6.5" fill="#fff5ee"/>
+  <g fill="#311e1b"><circle cx="13" cy="20" r="1.8"/><circle cx="27" cy="20" r="1.8"/><ellipse cx="20" cy="23.5" rx="2.7" ry="1.9"/></g>
+  <path stroke="#42251f" stroke-width=".9" d="M20 24v5"/>`,
+  spawn: [-2.06, 0],
+  scale: 1,
+  headHeight: 1.856,
+  look: 0.072,
+  earAngle: 0.05,
+  curly: true,
+  fur: () => coat(caramel, "teddy"),
+  face(head) {
+    groom(
+      roundedHead(
+        head,
+        coat(caramel, "bearFace"),
+        0.927,
+        0.79,
+        0.77,
+        0.071,
+        0.158,
+      ),
+      42500,
+      0.071,
+      true,
+      true,
+    );
+    groom(
+      ball(head, coat(muzzleCream), 0, -0.235, 0.7, 0.518, 0.34, 0.198),
+      5600,
+      0.034,
+      false,
+    );
+    ball(head, polish(0x462421), 0, -0.069, 0.875, 0.127, 0.078, 0.061);
+    line(
+      head,
+      0x513129,
+      0.006,
+      [0, -0.114, 0.887],
+      [0, -0.195, 0.898],
+      [0, -0.26, 0.898],
+      [0, -0.318, 0.894],
+    );
+  },
+  eye: (head, s) => beadEye(head, s, 0.359, 0.078, 0.708),
+  ear(head, s, fur) {
+    const ear = group(head, s * 0.746, 0.405, -0.042);
+    groom(ball(ear, fur, 0, 0.062, 0, 0.293, 0.282, 0.16), 4100, 0.116, true);
+    ball(ear, coat(0x8e542e, "teddy"), 0, 0.069, 0.067, 0.195, 0.19, 0.108);
+
+    return ear;
+  },
+  tail(body, fur) {
+    const tail = group(body, 0, 0.552, -0.404);
+    ball(tail, fur, 0, 0, -0.092, 0.159);
+    return tail;
+  },
+  dress(body, fur) {
+    const { cloth, trim } = hoodie(body, false);
+    return (arm) => sleeve(arm, cloth, trim, fur, false);
+  },
+  foot(leg) {
+    ball(leg, 0x93592f, 0, -0.46, 0.027, 0.125, 0.038, 0.134);
+  },
+};

@@ -1,3 +1,4 @@
+import { checkPuppy } from "./puppy.mjs";
 import { checkIslandMap } from "./map.mjs";
 import { checkMovement } from "./movement.mjs";
 import { chromium } from "playwright";
@@ -16,7 +17,7 @@ try {
       console.log(e.text());
     }
   });
-  await page.goto("http://127.0.0.1:5186/");
+  await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.waitForFunction(
     () => window.game?.renderer.info.render.calls > 0,
     null,
@@ -32,10 +33,10 @@ try {
   const positions = () =>
     page.evaluate(() => game.actors.map((a) => a.pos.toArray()));
   const start = await positions();
-  await page.mouse.click(750, 305);
+  await page.mouse.click(600, 305);
   await wait(() => game.active === 1);
   assert.equal(
-    await page.getAttribute("#views button:last-child", "aria-pressed"),
+    await page.getAttribute("#views button:nth-child(2)", "aria-pressed"),
     "true",
   );
   assert(
@@ -46,10 +47,10 @@ try {
     ),
   );
   await page.screenshot({ path: "/tmp/selected-cat.png" });
-  await page.mouse.click(992, 512);
-  await wait(() => game.walk.target && game.actors[1].pos.x > 1.25);
+  await page.mouse.click(745, 623);
+  await wait(() => game.walk.target && game.actors[1].pos.z > 0.14);
   assert.deepEqual((await positions())[0], start[0]);
-  await page.mouse.click(445, 300);
+  await page.mouse.click(278, 300);
   await wait(() => game.active === 0 && !game.walk.target);
   const stopped = await positions();
   await page.waitForTimeout(280);
@@ -71,12 +72,15 @@ try {
     ),
   );
   await press("Tab");
+  assert.equal(await page.evaluate(() => game.active), 2);
+  await press("Tab");
+  assert.equal(await page.evaluate(() => game.active), 0);
   await press("e");
   await wait(() => game.actors[0].pose.sit < 0.01);
   console.log(
     "PASS: direct clicks select one, interrupt movement, retain independent poses",
   );
-  await page.mouse.move(405, 300);
+  await page.mouse.move(278, 300);
   await page.mouse.down();
   await wait(() => game.actors[0].model.body.scale.y < 0.9);
   await page.mouse.up();
@@ -144,6 +148,7 @@ try {
   await wait(() => window.game?.active === 1 && game.actors[1].pos.z < -6);
   await checkMovement(page);
   await checkIslandMap(page);
+  await checkPuppy(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
@@ -153,12 +158,17 @@ try {
   await page.screenshot({ path: "/tmp/offline-map.png" });
   await press("Escape");
   assert(await page.locator("#island-map").isHidden());
-  await page.mouse.click(750, 305);
+  await page.mouse.click(600, 305);
+  assert.equal(
+    await page.getAttribute("#views button:nth-child(2)", "aria-pressed"),
+    "true",
+  );
+  await page.mouse.click(910, 310);
   assert.equal(
     await page.getAttribute("#views button:last-child", "aria-pressed"),
     "true",
   );
-  await page.mouse.click(947, 520);
+  await page.mouse.click(1025, 612);
   await page.waitForTimeout(180);
   await page.screenshot({ path: "/tmp/offline-walk.png" });
   await page.keyboard.down("ArrowRight");

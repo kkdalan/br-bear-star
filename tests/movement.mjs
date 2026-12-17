@@ -32,7 +32,8 @@ export async function checkMovement(page) {
       ([x, z, pitch, zoom]) => {
         game.actors.forEach((a, i) => {
           a.velocity.setScalar(0);
-          a.pos.set(x + i * 2, 0, z);
+          if (i === 2) a.pos.set(15, 0, -4);
+          else a.pos.set(x + i * 2, 0, z);
           a.model.root.rotation.y = 0;
         });
         Object.assign(game.orbit, { yaw: 0, pitch, zoom, distance: 9 / zoom });
