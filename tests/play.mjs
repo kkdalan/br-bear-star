@@ -1,3 +1,4 @@
+import { checkMenu, showButtons } from "./menu.mjs";
 import { checkBoot } from "./boot.mjs";
 import { checkEating } from "./eating.mjs";
 import { checkJump } from "./jump.mjs";
@@ -29,6 +30,7 @@ try {
     { timeout: 10000 },
   );
   await checkWelcome(page);
+  await showButtons(page);
   await page.waitForTimeout(850);
   assert.equal(await page.getByRole("button", { name: "操控小貓" }).count(), 1);
   assert.equal(await page.getByRole("button", { name: "操控小熊" }).count(), 1);
@@ -90,15 +92,15 @@ try {
       () => game.actors[1].pose.sit === 0 && game.actors[1].pose.wave === 0,
     ),
   );
-  await press("Tab");
+  await press("2");
   assert(
     await page.evaluate(
       () => game.actors[0].sitting && !game.actors[1].sitting,
     ),
   );
-  await press("Tab");
+  await press("3");
   assert.equal(await page.evaluate(() => game.active), 2);
-  await press("Tab");
+  await press("1");
   assert.equal(await page.evaluate(() => game.active), 0);
   await press("s");
   await wait(() => game.actors[0].pose.sit < 0.01);
@@ -161,7 +163,7 @@ try {
   await wait(() => game.actors[0].velocity.length() > 5);
   await page.keyboard.up("w");
   await page.keyboard.up("Shift");
-  await press("Tab");
+  await press("2");
   const bear = (await positions())[0];
   await press("Space");
   await wait(() => game.active === 1 && game.actors[1].h > 0.45);
@@ -209,8 +211,10 @@ try {
   await checkJump(page);
   await checkPuppy(page);
   await checkEating(page);
+  await checkMenu(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.click("#play");
+  await showButtons(page);
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });

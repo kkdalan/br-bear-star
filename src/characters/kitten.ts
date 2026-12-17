@@ -45,6 +45,8 @@ function lash(
 export const kitten: CharacterSpec = {
   id: "cat",
   name: "小貓",
+  displayName: "Br. Cat",
+  outfit: "櫻花粉帽 T",
   portrait: `<path fill="#afa0ab" d="M3 20Q-1 -4 13 10Q20 8 27 10Q41 -4 37 20Q41 37 20 37Q-1 37 3 20"/>
   <path fill="#fc9ba8" d="M5 16L4 8L11 12ZM35 16L36 8L29 12Z"/>
   <path fill="#fff8ef" d="M4 28Q15 25 20 14Q25 25 36 28Q33 36 20 36Q7 36 4 28"/>

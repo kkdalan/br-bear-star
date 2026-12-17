@@ -9,6 +9,8 @@ const caramel = 0xc48650;
 export const bear: CharacterSpec = {
   id: "bear",
   name: "小熊",
+  displayName: "Br. Bear",
+  outfit: "天空藍帽 T",
   portrait: `<g fill="#bd7d43"><circle cx="7.8" cy="10" r="6.6"/><circle cx="32.2" cy="10" r="6.6"/></g>
   <g fill="#854727"><circle cx="8" cy="10" r="4"/><circle cx="32" cy="10" r="4"/></g>
   <ellipse cx="20" cy="21" rx="17.6" ry="15.7" fill="#c98a51"/>

@@ -121,7 +121,7 @@ export async function checkMovement(page) {
   await idle();
   await place(-1, 0);
   await clickAt(3.3, -3);
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("2");
   assert.equal(await target(), undefined);
   await page.keyboard.press("e");
   await wait(() => game.sitting && game.actors[1].pose.sit > 0.92);

@@ -19,6 +19,8 @@ export interface CharacterSpec {
   // This ID is the save key and must never depend on the order in the roster.
   id: string;
   name: string;
+  displayName: string;
+  outfit: string;
   portrait: string;
   spawn: readonly [number, number];
   scale: number;

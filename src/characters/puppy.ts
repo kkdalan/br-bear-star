@@ -72,6 +72,8 @@ function rib(
 export const puppy: CharacterSpec = {
   id: "dog",
   name: "小狗",
+  displayName: "Br. Dog",
+  outfit: "檸檬黃上衣",
   spawn: [2.1, 0],
   scale: 0.98,
   portrait: `<path fill="#ffda36" d="M7 39Q7 27 20 27Q33 27 33 39Z"/>

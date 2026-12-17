@@ -12,7 +12,7 @@ export function hud(action: (key: string) => void) {
   views.innerHTML = cast
     .map(
       ({ name, portrait }, i) =>
-        `<button aria-label="操控${name}" title="操控${name} (${i < 9 ? i + 1 : "Tab"})"><svg viewBox="0 0 40 40">${portrait}</svg></button>`,
+        `<button aria-label="操控${name}" title="操控${name} (${i < 9 ? i + 1 : "角色選單"})"><svg viewBox="0 0 40 40">${portrait}</svg></button>`,
     )
     .join("");
   views.addEventListener(

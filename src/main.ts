@@ -1,4 +1,6 @@
 import { renderScale } from "./config/preferences";
+import { gameMenu } from "./ui/menu/gameMenu";
+import type { SnackKind } from "./food/menu";
 import { boot } from "./ui/boot";
 import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
@@ -111,14 +113,15 @@ function stopInput() {
   clearInput();
   actors[active].velocity.setScalar(0);
 }
-const snacks = snackTray(renderer, (kind) => {
+function offerSnack(kind: SnackKind) {
   walk.cancel();
   const hero = actors[active];
   hero.wave = 0;
   hero.eating.start(kind, orbit.yaw);
-});
+}
+const snacks = snackTray(renderer, offerSnack);
 function action(k: string) {
-  if (title.open || snacks.open) return;
+  if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
   if (k === "Escape") {
     if (map.open) map.close();
     else {
@@ -132,7 +135,10 @@ function action(k: string) {
     return;
   }
   if (map.open) return;
-  if (k === "Tab") selectActor((active + 1) % actors.length);
+  if (k === "Tab") {
+    pauseMenu.show();
+    return;
+  }
   if (k.startsWith("Digit")) {
     const i = Number(k.slice(5)) - 1;
     if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
@@ -162,6 +168,17 @@ function action(k: string) {
 }
 const select = hud(action);
 const shortcuts = shortcutPanel(stopInput, resize);
+const pauseMenu = gameMenu({
+  actors,
+  renderer,
+  map,
+  active: () => active,
+  selectActor,
+  offerSnack,
+  resize,
+  refreshKeys: shortcuts.refresh,
+  stopInput,
+});
 const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
   active = restore(actors);
   others = stationary();
@@ -169,7 +186,8 @@ const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
   orbit.center.copy(cameraTarget());
   orbit.center.y = heightAt(orbit.center.x, orbit.center.z) + 1.49;
 });
-const paused = () => title.open || map.open || shortcuts.open || snacks.open;
+const paused = () =>
+  title.open || map.open || shortcuts.open || snacks.open || pauseMenu.open;
 const clearInput = setup(action, paused);
 const cancelPointer = scenePointer(
   canvas,
@@ -208,6 +226,7 @@ function frame(now: number) {
     return;
   }
   if (paused()) {
+    if (pauseMenu.open) pauseMenu.tick(dt);
     requestAnimationFrame(frame);
     return;
   }

@@ -118,13 +118,19 @@ export function islandMap(
   panel.onclick = (e) => {
     if (e.target === panel) toggle();
   };
+  const chart = panel.querySelector<HTMLElement>(".chart")!;
+  let closeMenu: (() => void) | undefined;
   function go(point: Vector3, view?: Vista) {
-    toggle();
+    if (closeMenu) closeMenu();
+    else toggle();
     navigate(point, view);
   }
-  svg.querySelectorAll<SVGGElement>("[data-place]").forEach((tag, i) => {
+  function visitPlace(i: number) {
     const { x, z, view } = places[i];
-    const visit = () => go(new Vector3(x, 0, z), view);
+    go(new Vector3(x, 0, z), view);
+  }
+  svg.querySelectorAll<SVGGElement>("[data-place]").forEach((tag, i) => {
+    const visit = () => visitPlace(i);
     tag.onclick = visit;
     tag.onkeydown = (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -140,6 +146,27 @@ export function islandMap(
     );
     go(new Vector3(point.x / units, 0, point.y / units));
   };
+  function draw(points: Vector3[], active: number) {
+    const dots = points.map((p) => [p.x * units, p.z * units]);
+    const labels = anchors.map(([x, y], i) => {
+      const shift =
+        [0, 30, -30, 56, -56].find(
+          (dy) =>
+            !dots.some(
+              ([a, b]) => Math.abs(a - x) < 68 && Math.abs(b - y - dy) < 26,
+            ),
+        ) ?? 0;
+      const cy = y + shift;
+      svg
+        .querySelector('[data-place="' + i + '"]')!
+        .setAttribute("transform", "translate(" + x + " " + cy + ")");
+      return [x, cy];
+    });
+    svg.querySelector("#map-pins")!.innerHTML = pins(dots, labels, active);
+    panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
+    panel.querySelector(".map-hint span")!.textContent =
+      "點選地名或島上位置，讓" + cast[active].name + "走過去";
+  }
   return {
     get open() {
       return panel.open;
@@ -148,26 +175,25 @@ export function islandMap(
       panel.close();
     },
     show(points: Vector3[], active: number) {
-      const dots = points.map((p) => [p.x * units, p.z * units]);
-      const labels = anchors.map(([x, y], i) => {
-        const shift =
-          [0, 30, -30, 56, -56].find(
-            (dy) =>
-              !dots.some(
-                ([a, b]) => Math.abs(a - x) < 68 && Math.abs(b - y - dy) < 26,
-              ),
-          ) ?? 0;
-        const cy = y + shift;
-        svg
-          .querySelector('[data-place="' + i + '"]')!
-          .setAttribute("transform", "translate(" + x + " " + cy + ")");
-        return [x, cy];
-      });
-      panel.querySelector("#map-pins")!.innerHTML = pins(dots, labels, active);
-      panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
-      panel.querySelector(".map-hint span")!.textContent =
-        "點選地名或島上位置，讓" + cast[active].name + "走過去";
+      draw(points, active);
       panel.showModal();
     },
+    // One chart, including its live pins and click projection, for both entry points.
+    embed(
+      host: HTMLElement,
+      points: Vector3[],
+      active: number,
+      exit: () => void,
+    ) {
+      draw(points, active);
+      closeMenu = exit;
+      host.append(chart);
+      return () => {
+        closeMenu = undefined;
+        panel.prepend(chart);
+        chart.querySelector(".marked")?.classList.remove("marked");
+      };
+    },
+    visitPlace,
   };
 }

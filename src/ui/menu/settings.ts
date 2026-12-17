@@ -1,0 +1,165 @@
+import {
+  choosePreference,
+  options,
+  preference,
+} from "../../config/preferences";
+import {
+  chooseLayout,
+  currentLayout,
+  keyLabel,
+  layouts,
+} from "../../input/layout";
+import { cast } from "../../characters/roster";
+import { icon } from "./icons";
+
+export const categories = [
+  ["help", "操作說明", "guide"],
+  ["keys", "鍵盤配置", "layout"],
+  ["display", "畫面品質", "quality"],
+  ["mouse", "滾輪縮放", "speed"],
+  ["menu", "畫面按鈕", "hud"],
+] as const;
+const hudKey = "BrBearCity.hud";
+const modes = ["自動", "顯示", "隱藏"];
+function readMode() {
+  try {
+    const index = Number(localStorage.getItem(hudKey));
+    return modes[index] ? index : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function guide() {
+  const layout = currentLayout;
+  const keys = [
+    ["散步", layout.id === "wasd" ? "方向鍵 / WASD" : "方向鍵"],
+    ["奔跑", "Shift + 移動"],
+    ["跳躍", keyLabel(layout.jump)],
+    ["坐下 / 站起", keyLabel(layout.sit)],
+    ["揮手", keyLabel(layout.wave)],
+    ["吃東西", keyLabel(layout.eat)],
+    ["切換角色", "1 – " + Math.min(9, cast.length)],
+    ["散步地圖", "Esc"],
+    ["鏡頭回正", "C"],
+    ["遊戲選單", "Tab"],
+  ];
+  return (
+    '<div class="key-guide">' +
+    keys
+      .map(
+        ([action, key]) =>
+          "<div><span>" + action + "</span><kbd>" + key + "</kbd></div>",
+      )
+      .join("") +
+    '</div><p class="pointer-guide">' +
+    icon("mouse") +
+    "點地面散步，長按布偶摸摸牠。拖曳旋轉鏡頭，滾輪或雙指縮放。</p>"
+  );
+}
+
+export function menuSettings(resize: () => void, refreshKeys: () => void) {
+  let mode = readMode();
+  const applyMode = () =>
+    (document.body.dataset.hud = ["auto", "shown", "hidden"][mode]);
+  applyMode();
+
+  function group(key: Exclude<(typeof categories)[number][2], "guide">) {
+    if (key === "layout")
+      return {
+        value: layouts.indexOf(currentLayout),
+        description: "選擇習慣的按鍵組合。方向鍵在所有配置下都可以移動。",
+        labels: layouts.map(
+          (l) =>
+            "<span>" +
+            l.move +
+            "</span>" +
+            [l.jump, l.sit, l.wave, l.eat]
+              .map((k) => "<kbd>" + keyLabel(k) + "</kbd>")
+              .join(""),
+        ),
+        choose: (value: number) => {
+          chooseLayout(layouts[value]);
+          refreshKeys();
+        },
+      };
+    if (key === "hud")
+      return {
+        value: mode,
+        labels: modes,
+        description:
+          "自動模式下，電腦只顯示選單圖示，觸控螢幕保留操作按鈕。隱藏時仍可用鍵盤與滑鼠操作。",
+        choose: (value: number) => {
+          mode = value;
+          applyMode();
+          try {
+            localStorage.setItem(hudKey, String(mode));
+          } catch {
+            /* Current session only. */
+          }
+        },
+      };
+    return {
+      value: preference(key),
+      labels: options[key].choices,
+      description:
+        key === "quality"
+          ? "調整遊戲畫面的解析度。想讓散步更流暢，可以選擇省電。"
+          : "調整滾輪拉近或拉遠鏡頭的速度，角色展示也會使用這項設定。",
+      choose: (value: number) => {
+        choosePreference(key, value);
+        if (key === "quality") resize();
+      },
+    };
+  }
+  function render(host: HTMLElement, index: number) {
+    const [glyph, label, key] = categories[index];
+    host.scrollTop = 0;
+    host.innerHTML = "<h2>" + icon(glyph) + label + "</h2>";
+    if (key === "guide") {
+      host.insertAdjacentHTML("beforeend", guide());
+      return;
+    }
+    const { value, labels, description, choose } = group(key);
+    const keyboard = key === "layout";
+    host.insertAdjacentHTML(
+      "beforeend",
+      "<p>" +
+        description +
+        "</p>" +
+        (keyboard
+          ? '<div class="configuration"><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span><span>進食</span></div>'
+          : "") +
+        '<div class="menu-choices">' +
+        labels
+          .map(
+            (text, i) =>
+              '<button type="button" class="' +
+              (keyboard ? "configuration" : "") +
+              '" aria-pressed="' +
+              (i === value) +
+              '">' +
+              text +
+              icon("check") +
+              "</button>",
+          )
+          .join("") +
+        "</div>",
+    );
+    host.querySelectorAll<HTMLButtonElement>("button").forEach(
+      (btn, i) =>
+        (btn.onclick = () => {
+          choose(i);
+          render(host, index);
+        }),
+    );
+  }
+  function change(host: HTMLElement, index: number, dir: number) {
+    const key = categories[index][2];
+    if (key === "guide") return;
+    const { value, labels, choose } = group(key);
+    choose((value + dir + labels.length) % labels.length);
+    render(host, index);
+  }
+  return { render, change };
+}

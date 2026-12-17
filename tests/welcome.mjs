@@ -76,7 +76,8 @@ export async function checkWelcome(page) {
   await ready();
   await press("Enter");
   await page.waitForSelector("#welcome", { state: "detached" });
-  assert(await page.locator("footer").isVisible());
+  assert(await page.locator("footer").isHidden());
+  assert(await page.locator("#menu-button").isVisible());
   await page.mouse.move(600, 395);
   await page.mouse.wheel(0, 100);
   await wait(() => Math.abs(game.orbit.zoom - Math.exp(-0.16)) < 0.001);

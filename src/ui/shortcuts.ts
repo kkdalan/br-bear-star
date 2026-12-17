@@ -125,6 +125,7 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
   panel.onkeydown = (event) => event.stopPropagation();
   trigger.onclick = () => show(false);
   return {
+    refresh,
     showSystem: () => show(true),
     get open() {
       return panel.open;

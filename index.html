@@ -121,7 +121,7 @@
     </div>
     <canvas
       id="stage"
-      aria-label="點布偶或頭像選角，方向鍵移動，右下角可調整鍵盤配置，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"
+      aria-label="點布偶或頭像選角，方向鍵移動，Tab 遊戲選單與操作說明，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"
     ></canvas>
     <main id="welcome" aria-label="Br. Bear City 蜜灣島">
       <h1>
@@ -345,8 +345,10 @@
             </button>
           </div>
           <dl>
+            <dt>選單</dt>
+            <dd>按 Tab 開關選單，Q、E 切換分頁</dd>
             <dt>換角色</dt>
-            <dd>點布偶或頭像，長按可以摸摸牠</dd>
+            <dd>按數字鍵或點布偶，長按可以摸摸牠</dd>
             <dt>散步</dt>
             <dd>點地面自動走，或用<span id="move-keys"></span>移動</dd>
             <dt>奔跑</dt>
@@ -365,6 +367,13 @@
       <strong>Br. Bear City</strong>
       <nav id="views" aria-label="角色選擇"></nav>
       <aside>
+        <button
+          id="menu-button"
+          title="遊戲選單 (Tab)"
+          aria-label="開啟遊戲選單"
+          aria-haspopup="dialog"
+          aria-controls="game-menu"
+        ></button>
         <button
           id="map-button"
           aria-label="開啟地圖"
