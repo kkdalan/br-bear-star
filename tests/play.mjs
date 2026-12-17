@@ -1,3 +1,4 @@
+import { checkArchipelago } from "./archipelago.mjs";
 import { checkMenu, showButtons } from "./menu.mjs";
 import { checkBoot } from "./boot.mjs";
 import { checkEating } from "./eating.mjs";
@@ -212,6 +213,7 @@ try {
   await checkPuppy(page);
   await checkEating(page);
   await checkMenu(page);
+  await checkArchipelago(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.click("#play");
   await showButtons(page);

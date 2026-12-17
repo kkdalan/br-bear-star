@@ -107,11 +107,7 @@ export function gameMenu(game: GameActions) {
       settings.change(settingsHost, cursor, 1);
       return;
     }
-    if (page === "map") {
-      game.map.visitPlace(cursor);
-      return;
-    }
-    if (primary.disabled) return;
+    if (page === "map" || primary.disabled) return;
     close();
     if (page === "bag") game.offerSnack(choices[cursor]);
     else if (cursor !== game.active()) game.selectActor(cursor);
@@ -154,14 +150,10 @@ export function gameMenu(game: GameActions) {
       count(cursor + 1) + " / " + count(rows.length);
     if (page === "characters" || page === "bag") preview();
     if (page === "settings") settings.render(settingsHost, cursor);
-    if (page === "map") {
-      dialog
-        .querySelectorAll("[data-place]")
-        .forEach((tag, i) => tag.classList.toggle("marked", i === cursor));
-    }
+    if (page === "map") game.map.turn(cursor);
     const tips =
       page === "map"
-        ? icon("pin") + "點選島上位置，讓" + cast[game.active()].name + "走過去"
+        ? icon("pin") + "第一次踏上新島，小熊就會添一頁地圖"
         : page === "settings"
           ? categories[cursor][2] !== "guide"
             ? hints([["← →", "調整設定"]])
@@ -169,8 +161,7 @@ export function gameMenu(game: GameActions) {
           : icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
     find(".menu-hints > div").innerHTML = tips;
     const keys = [["↑ ↓", "選擇"]];
-    if (page !== "settings")
-      keys.push(["Enter", page === "map" ? "前往" : "確認"]);
+    if (page === "characters" || page === "bag") keys.push(["Enter", "確認"]);
     keys.push(["Esc", "返回"], ["Tab", "關閉"]);
     find(".menu-hints > div:last-child").innerHTML = hints(keys);
   }
@@ -188,7 +179,7 @@ export function gameMenu(game: GameActions) {
     });
     find(".side-heading h2").textContent = info.title;
     list.setAttribute("aria-label", info.title);
-    list.innerHTML = items(page, game.active())
+    list.innerHTML = items(page, game.active(), game.map.names())
       .map(
         ({ name, image, badge }) =>
           '<button class="menu-row"><span class="item-icon">' +
@@ -204,12 +195,8 @@ export function gameMenu(game: GameActions) {
     rows = Array.from(list.querySelectorAll<HTMLButtonElement>("button"));
     rows.forEach((btn, i) => {
       btn.onclick = () => {
-        if (page === "map") {
-          game.map.visitPlace(i);
-          return;
-        }
         if (i !== cursor) focus(i);
-        else if (page !== "settings") confirm();
+        else if (page === "characters" || page === "bag") confirm();
       };
       if (page === "bag") thumbnail(btn.querySelector("canvas")!, choices[i]);
     });
@@ -218,7 +205,6 @@ export function gameMenu(game: GameActions) {
         find(".menu-map"),
         game.actors.map((a) => a.pos),
         game.active(),
-        close,
       );
     focus(
       page === "characters"

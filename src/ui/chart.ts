@@ -1,3 +1,5 @@
+import { drawings, sheet, type Page } from "./atlas/sketchbook";
+import { home } from "../world/archipelago/regions";
 import sketch from "./atlas/honey-bay.webp";
 import { shadeIsland } from "./atlas/projection";
 import type { Exploration } from "../world/exploration";
@@ -18,13 +20,15 @@ export function chartArt() {
       <image id="visited-shape" width="1536" height="1024"/>
     </mask>
   </defs>
-  <use href="#notebook-ink" filter="url(#graphite)"/>
-  <use href="#notebook-ink" mask="url(#visited)"/>`;
+  <image id="draft" width="1536" height="1024"/>
+  <use id="home-draft" href="#notebook-ink" filter="url(#graphite)" opacity=".39"/>
+  <image id="finished-ink" width="1536" height="1024" mask="url(#visited)"/>
+  <g id="sights"/>`;
 }
 
 // Fill the sea with the nearest coast's discovery state, so the little
 // sailboat, waves and lighthouse regain their colours on a coastal walk.
-// Only the original path is clickable. Cache the projection across visits.
+// Cache the projection across visits.
 function samples(width: number, height: number, scale: number) {
   const xs = new Float32Array(width * height).fill(NaN);
   const zs = new Float32Array(width * height);
@@ -58,12 +62,49 @@ export function colourTrail(svg: SVGSVGElement, exploration: Exploration) {
   image.data.fill(255);
   let points: ReturnType<typeof samples> | undefined;
   let revision = -1;
-  return () => {
-    if (revision === exploration.revision) return;
-    points ??= samples(canvas.width, canvas.height, scale);
-    const { xs, zs } = points;
-    for (let i = 0; i < xs.length; i++)
-      image.data[i * 4 + 3] = exploration.ink(xs[i], zs[i]);
+  let last: Page;
+  return (page: Page) => {
+    if (last === page && revision === exploration.revision) return;
+    last = page;
+    const local = page === home;
+    const pencil = local ? undefined : drawings(page);
+    const draft = svg.querySelector<SVGImageElement>("#draft")!;
+    draft.style.display = local ? "none" : "";
+    if (pencil) draft.setAttribute("href", pencil.draft);
+    svg.querySelector<SVGUseElement>("#home-draft")!.style.display = local
+      ? ""
+      : "none";
+    svg
+      .querySelector("#finished-ink")!
+      .setAttribute("href", pencil?.art ?? sketch);
+    const sights = svg.querySelector("#sights")!;
+    sights.replaceChildren();
+    for (const mark of pencil?.landmarks ?? []) {
+      const drawn = exploration.ink(...mark.world) > 0;
+      const icon = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "image",
+      );
+      for (const k of ["href", "x", "y", "width", "height"] as const)
+        icon.setAttribute(k, String(mark[k]));
+      if (!drawn) {
+        icon.setAttribute("filter", "url(#graphite)");
+        icon.setAttribute("opacity", ".24");
+      } else icon.setAttribute("data-drawn", "true");
+      sights.append(icon);
+    }
+    if (local) points ??= samples(canvas.width, canvas.height, scale);
+    const projection = sheet(page);
+    for (let i = 0; i < image.width * image.height; i++) {
+      const [x, z] =
+        local && points
+          ? [points.xs[i], points.zs[i]]
+          : projection.world(
+              ((i % canvas.width) + 0.5) * scale,
+              (Math.floor(i / canvas.width) + 0.5) * scale,
+            );
+      image.data[i * 4 + 3] = exploration.ink(x, z);
+    }
     ctx.putImageData(image, 0, 0);
     mask.setAttribute("href", canvas.toDataURL());
     revision = exploration.revision;

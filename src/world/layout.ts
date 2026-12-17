@@ -1,34 +1,37 @@
+import { shopWalls } from "./buildings/plan";
+import {
+  home,
+  landInset,
+  bridgeAt,
+  deckHeight,
+  regionAt,
+  elevation,
+  pathData,
+} from "./archipelago/regions";
+import { structuresBounds, woodland } from "./archipelago/sites";
 import { MathUtils, Vector3 } from "three";
 
 // World coordinates in metres. North is -Z on both the chart and the island.
-export const radius = 28;
-export const walkRadius = radius - 0.65;
+export const radius = home.r;
+export const walkRadius = radius - landInset;
 export const hill = { x: -13, z: 8, radius: 10, height: 3.35 };
-export interface Vista {
-  yaw: number;
-  pitch: number;
-  zoom: number;
-}
 export const town = { x: 9, z: 13 };
 export const places = [
   {
     name: "貝殼海灘",
     x: -4.6,
     z: -20.8,
-    view: { yaw: 0.06, pitch: 0.066, zoom: 0.75 },
   },
   {
     name: "風車山丘",
     x: hill.x,
     z: hill.z,
-    view: { yaw: 0.49, pitch: 0.16, zoom: 0.73 },
   },
   {
     name: "蜜糖小城",
     ...town,
-    view: { yaw: -1.21, pitch: 0.065, zoom: 0.34 },
   },
-  { name: "花朵草地", x: 0, z: 0, view: { yaw: 0, pitch: 0.131, zoom: 1 } },
+  { name: "花朵草地", x: 0, z: 0 },
 ];
 
 export const trees = [
@@ -39,15 +42,15 @@ export const trees = [
   [-16, -10],
   [16, -8],
   [-20, 0],
-  [-3, 18],
+  [-5.4, 19.8],
   [-11, 19],
-  [18, 0],
+  [18, 2.5],
   [22, 8],
-  [7, 22],
+  [7, 23.1],
   [-19, 12],
   [-10, -13],
   [11, -14],
-  [1, 23],
+  [1, 23.5],
   [-21, -5],
 ];
 export function cherry(x: number, z: number) {
@@ -55,43 +58,43 @@ export function cherry(x: number, z: number) {
 }
 export const shops = [
   {
-    x: 3.6,
-    z: 8.6,
+    x: 1.65,
+    z: 7.45,
     style: "florist",
     name: "花 日 和",
     floors: 1,
   },
   {
-    x: 10.3,
-    z: 8.6,
+    x: 8.65,
+    z: 7.45,
     style: "bakery",
     name: "海 風 堂",
     floors: 2,
   },
   {
-    x: 17,
-    z: 8.6,
+    x: 15.65,
+    z: 7.45,
     style: "books",
     name: "小 島 書 店",
     floors: 1,
   },
   {
-    x: 2.2,
-    z: 17.4,
+    x: -0.1,
+    z: 18.55,
     style: "honey",
     name: "蜂 蜜 屋",
     floors: 2,
   },
   {
-    x: 8.9,
-    z: 17.4,
+    x: 6.9,
+    z: 18.55,
     style: "cafe",
     name: "喫 茶 室",
     floors: 1,
   },
   {
-    x: 15.6,
-    z: 17.4,
+    x: 13.9,
+    z: 18.55,
     style: "gifts",
     name: "空 色 雜 貨",
     floors: 2,
@@ -105,25 +108,17 @@ export const parasols = [
 export const windmill = { x: -15.6, z: 7 };
 export const obstacles = [
   ...trees.map(([x, z]) => ({ x, z, r: 0.47 })),
-  // Rounded corner columns and the projecting displays extend past the original wall circle.
-  ...shops.flatMap(({ x, z }) => {
-    const front = z < town.z ? 1 : -1;
-    return [
-      { x, z, r: 2.55 },
-      ...[-1, 1].flatMap((side) => [
-        { x: x + side * 1.72, z: z - front * 1.36, r: 0.99 },
-        { x: x + side * 1.72, z: z + front * 1.56, r: 1.035 },
-      ]),
-      { x: x - front * 0.75, z: z + front * 2.05, r: 1.015 },
-    ];
-  }),
+  ...shops.flatMap(({ x, z }) => shopWalls(x, z, z < town.z ? 1 : -1)),
   ...parasols.map(({ x, z }) => ({ x, z, r: 0.21 })),
-  { ...windmill, r: 1.26 },
+  { ...windmill, r: 2.1 },
+  ...structuresBounds,
+  ...woodland,
 ];
 
 // Paths use the same metre-based coordinates for Canvas and SVG.
 export const trail =
-  "M0 -21 C4 -15 -4 -11 -2 -5 Q-1 -3 0 0 C-2 4 -8 3 -13 8 M0 0 C4 4 -3 8 0 13 L19 13 M-13 8 Q-10 17 0 13";
+  "M0 -21 C4 -15 -4 -11 -2 -5 Q-1 -3 0 0 C-2 4 -8 3 -13 8 M0 0 C4 4 -3 8 0 13 L19 13 M-13 8 Q-10 17 0 13 " +
+  pathData(home);
 export const street = "M0 13 H19";
 export function grassRadius(a: number) {
   return (
@@ -139,6 +134,13 @@ export const grassEdge = Array.from({ length: 256 }, (_, i) => {
   return [r * Math.cos(a), r * Math.sin(a)];
 });
 export function heightAt(x: number, z: number) {
+  if (x * x + z * z >= 24 * 24) {
+    const bridge = bridgeAt(x, z, 0.22);
+    if (bridge) return deckHeight(bridge, x, z);
+    const r = regionAt(x, z);
+    if (!r) return -0.72;
+    if (r !== home) return elevation(r, x - r.x, z - r.z);
+  }
   const d = Math.hypot(x - hill.x, z - hill.z);
   const mound = 1 - MathUtils.smoothstep(d, 2.4, hill.radius);
   const shore = MathUtils.smoothstep(Math.hypot(x, z), 25.4, radius);

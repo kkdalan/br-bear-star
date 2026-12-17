@@ -1,3 +1,4 @@
+import { clickDrawing } from "./map.mjs";
 import assert from "node:assert/strict";
 
 // Enable the optional on-screen controls for the existing pointer tests.
@@ -104,16 +105,27 @@ export async function checkMenu(page) {
   assert.equal(await menu.locator("[data-pin]").count(), 3);
   await key("ArrowDown");
   await key("Enter");
-  await page.waitForFunction(() => game.walk.target?.x === -13);
+  await key("Space");
+  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣島");
+  await menu.locator(".menu-row").nth(0).click();
+  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣群島");
+  await menu.locator(".menu-row").nth(1).click();
+  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣島");
+  await menu.locator('[data-place="0"]').click();
+  await clickDrawing(page, 1074, 474);
+  assert(await menu.isVisible());
+  assert.deepEqual(await frozen(), paused);
+  assert.equal(await page.evaluate(() => game.walk.target), undefined);
+  assert.doesNotMatch(
+    await menu.locator(".menu-hints").innerText(),
+    /前往|走過去/,
+  );
+  await key("Escape");
   await key("Escape");
   assert.equal(await page.locator("#island-map [data-pin]").count(), 3);
+  assert.equal(await page.locator("#island-map .marked").count(), 0);
   await key("Escape");
-  await key("Tab");
-  await menu.locator("#tab-map").click();
-  await menu.locator('[data-place="0"]').click();
-  await page.waitForFunction(() => game.walk.target?.z === -20.8);
-  await key("Escape");
-  await key("Escape");
+  assert.equal(await page.evaluate(() => game.walk.target), undefined);
   assert(await menu.isHidden());
   console.log(
     "PASS: Tab, preview without moving actors, keyboard and mouse, favorites, snack, settings, embedded and quick maps",

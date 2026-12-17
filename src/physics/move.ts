@@ -1,12 +1,13 @@
 import { Vector3 } from "three";
-import { obstacles, walkRadius } from "../world/layout";
+import { constrain, onLand } from "../world/archipelago/regions";
+import { obstacles } from "../world/layout";
 
 export const bodyRadius = 0.46;
 export const plushSpacing = 1.73;
 
 export function free(x: number, z: number, others: readonly Vector3[]) {
   return (
-    Math.hypot(x, z) <= walkRadius + 1e-7 &&
+    onLand(x, z) &&
     obstacles.every(
       (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,
     ) &&
@@ -26,7 +27,7 @@ export function move(
   p.add(delta);
   p.y = 0;
   // Avoid rounding in-bounds coordinates when restoring a stationary plush.
-  if (p.lengthSq() > walkRadius * walkRadius) p.setLength(walkRadius);
+  constrain(p);
   function push(x: number, z: number, r: number) {
     const dx = p.x - x,
       dz = p.z - z,

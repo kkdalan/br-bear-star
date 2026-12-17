@@ -1,5 +1,29 @@
 import assert from "node:assert/strict";
 
+export async function clickGround(page, x, z, height = 0) {
+  const [u, v] = await page.evaluate(
+    ([x, z, height]) => {
+      const q = game.orbit.center
+        .clone()
+        .set(x, height + 0.002, z)
+        .project(game.orbit.camera);
+      return [((1 + q.x) * innerWidth) / 2, ((1 - q.y) * innerHeight) / 2];
+    },
+    [x, z, height],
+  );
+  const { width, height: screenHeight } = page.viewportSize();
+  assert(
+    u > 0 && u < width && v > 0 && v < screenHeight,
+    "point outside the viewport",
+  );
+  await page.mouse.click(u, v);
+  const point = await page.evaluate(() => game.walk.target?.toArray());
+  assert(
+    point && Math.hypot(point[0] - x, point[2] - z) < 0.06,
+    "wrong target " + JSON.stringify({ x, z, u, v, point }),
+  );
+}
+
 export async function checkMovement(page) {
   const wait = (fn) => page.waitForFunction(fn, null, { timeout: 6000 });
   const idle = () =>
@@ -7,25 +31,7 @@ export async function checkMovement(page) {
   const target = () => page.evaluate(() => game.walk.target?.toArray());
   const position = () =>
     page.evaluate(() => game.actors[game.active].pos.toArray());
-  const clickAt = async (x, z) => {
-    const [u, v] = await page.evaluate(
-      ([x, z]) => {
-        const q = game.orbit.center
-          .clone()
-          .set(x, 0.002, z)
-          .project(game.orbit.camera);
-        return [((1 + q.x) * innerWidth) / 2, ((1 - q.y) * innerHeight) / 2];
-      },
-      [x, z],
-    );
-    assert(u > 0 && u < 1200 && v > 0 && v < 760, "point outside the viewport");
-    await page.mouse.click(u, v);
-    const point = await target();
-    assert(
-      point && Math.hypot(point[0] - x, point[2] - z) < 0.06,
-      "wrong target " + JSON.stringify({ x, z, u, v, point }),
-    );
-  };
+  const clickAt = (x, z) => clickGround(page, x, z);
   // Keep the controller and pointer events live, moving only the initial fixture.
   const place = async (x, z, pitch = 0.131, zoom = 1) => {
     await page.evaluate(

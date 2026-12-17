@@ -7,7 +7,7 @@ export function scenePointer(
   canvas: HTMLCanvasElement,
   camera: T.Camera,
   actors: Actor[],
-  grass: T.Mesh,
+  surfaces: T.Mesh[],
   scenery: T.Object3D[],
   select: (index: number) => void,
   walkTo: (point: T.Vector3) => void,
@@ -51,7 +51,7 @@ export function scenePointer(
       camera,
     );
     const hit = ray.intersectObjects(targets.flat(), false)[0];
-    const meadow = ray.intersectObject(grass, false)[0];
+    const meadow = ray.intersectObjects(surfaces, false)[0];
     if (!hit && !meadow) return;
     const object = ray.intersectObjects(
       scenery.filter((t) => t.visible),

@@ -1,3 +1,4 @@
+import { shopPlan } from "./plan";
 import * as T from "three";
 import { shape } from "../../core/shapes";
 import {
@@ -126,17 +127,18 @@ function awning(b: Bricks, s: Style) {
 export function shopfront(b: Bricks, group: T.Group, s: Style, name: string) {
   // Deep shelf, transoms and kick panels. The front surface of the doorway sits at z=1.95.
   b.box(s.sash, 0, 1.496, 1.49, 4.225, 2.995, 0.129);
-  b.glass(0x5392a0, -0.71, 1.547, 1.578, 2.419, 1.91);
-  b.box(s.trim, -0.718, 0.394, 1.751, 2.579, 0.514, 0.374);
-  display(b.at(-0.706, 0, 1.767), s.motif);
+  const bay = b.at(-0.456, 0, 0).stretch(0.765, 1, 1);
+  bay.glass(0x5392a0, -0.71, 1.547, 1.578, 2.419, 1.91);
+  bay.box(s.trim, -0.718, 0.394, 1.751, 2.579, 0.514, 0.374);
+  display(bay.at(-0.706, 0, 1.767), s.motif);
   for (let i = -1; i <= 1; i++) {
     const x = -0.708 + i * 0.797;
-    b.box(s.sash, x, 0.394, 1.947, 0.7, 0.354, 0.064);
-    b.box(s.trim, x, 0.394, 1.994, 0.612, 0.27, 0.045);
-    b.disc(brass, x, 0.394, 2.025, 0.04, 0.03);
+    bay.box(s.sash, x, 0.394, 1.947, 0.7, 0.354, 0.064);
+    bay.box(s.trim, x, 0.394, 1.994, 0.612, 0.27, 0.045);
+    bay.disc(brass, x, 0.394, 2.025, 0.04, 0.03);
   }
   for (let i = 0; i <= 3; i++)
-    b.box(
+    bay.box(
       i === 0 || i === 3 ? s.sash : milk,
       -1.897 + i * 0.794,
       1.584,
@@ -145,11 +147,13 @@ export function shopfront(b: Bricks, group: T.Group, s: Style, name: string) {
       1.917,
       0.093,
     );
-  b.box(milk, -0.714, 1.862, 1.97, 2.396, 0.062, 0.115);
-  b.box(sill, -0.714, 0.609, 1.987, 2.61, 0.116, 0.294);
-  b.box(porcelain, -0.714, 0.681, 1.993, 2.68, 0.07, 0.343);
+  bay.box(milk, -0.714, 1.862, 1.97, 2.396, 0.062, 0.115);
+  bay.box(sill, -0.714, 0.609, 1.987, 2.61, 0.116, 0.294);
+  bay.box(porcelain, -0.714, 0.681, 1.993, 2.68, 0.07, 0.343);
   // Pair a dark door reveal with inset coloured panels, a brass letter slot and knob.
-  const door = b.at(1.242, 0, 1.783);
+  const door = b
+    .at(shopPlan.doorCenter, 0, 1.783)
+    .stretch(shopPlan.doorScale, 1, 1);
   door.box(s.sash, 0, 1.389, 0, 1.325, 2.641, 0.197);
   door.box(s.trim, 0, 1.345, 0.121, 1.127, 2.465, 0.082);
   door.box(s.sash, 0, 1.62, 0.171, 0.965, 1.583, 0.039);
@@ -164,9 +168,9 @@ export function shopfront(b: Bricks, group: T.Group, s: Style, name: string) {
   door.box(walnut, 0, 0.753, 0.289, 0.31, 0.023, 0.017);
   door.box(brass, -0.459, 1.104, 0.232, 0.097, 0.339, 0.082);
   door.dome(brass, -0.46, 1.093, 0.305, 0.079);
-  door.box(sill, 0, 0.085, 0.265, 1.532, 0.131, 0.735);
-  door.box(milk, 0, 0.148, 0.252, 1.47, 0.06, 0.593);
-  for (const x of [-2.058, 0.577, 2.044]) {
+  door.box(sill, 0, 0.085, 0.265, 1.22, 0.131, 0.735);
+  door.box(milk, 0, 0.148, 0.252, 1.19, 0.06, 0.593);
+  for (const x of [-2.058, -0.207, 2.044]) {
     b.box(s.trim, x, 1.412, 1.836, 0.237, 2.636, 0.309);
     b.box(s.sash, x, 1.458, 1.987, 0.123, 2.166, 0.074);
     for (const y of [0.26, 2.558]) {

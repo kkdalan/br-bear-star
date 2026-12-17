@@ -213,9 +213,6 @@ const edges = coast.map(([angle, points], i) => {
   });
 });
 const outline = edges.flat();
-export const landPath =
-  "M" + outline.map(({ ink }) => ink.x + " " + ink.y).join("L") + "Z";
-
 // The playable boundary is a circle, the triangles meet along straight chords.
 // Fit the outer band to those chords so even the tips of the capes are reachable.
 function fitCoast(point: Vector2, toPaper: boolean) {

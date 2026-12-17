@@ -1,3 +1,4 @@
+import { sunlight } from "./world/archipelago/daylight";
 import { renderScale } from "./config/preferences";
 import { gameMenu } from "./ui/menu/gameMenu";
 import type { SnackKind } from "./food/menu";
@@ -6,7 +7,7 @@ import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
 import { Exploration } from "./world/exploration";
-import { heightAt, type Vista } from "./world/layout";
+import { heightAt } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
 import { AutoWalk } from "./interaction/walk";
 import { selectionRing } from "./ui/selection";
@@ -29,9 +30,9 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
   orbit = new Orbit(canvas);
-scene.fog = new T.FogExp2(0xfff6df, 0.013);
-const sun = new T.DirectionalLight(0xffeed5, 3.03);
-sun.position.set(-11, 12, 6.5);
+scene.fog = new T.FogExp2(0xe4e6df, 0.009);
+const sun = new T.DirectionalLight(0xffe9cf, 2.88);
+sun.position.copy(sunlight);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, {
@@ -39,17 +40,35 @@ Object.assign(sun.shadow.camera, {
   right: 28,
   top: 28,
   bottom: -28,
-  far: 68,
+  far: 112,
 });
 sun.shadow.normalBias = 0.012;
 sun.shadow.bias = -0.00012;
-sun.position.multiplyScalar(2);
-scene.add(sun, new T.HemisphereLight(0xd5e9ff, 0xffead6, 1.46));
-const rim = new T.DirectionalLight(0xffefd9, 0.69);
+const sunOffset = sun.position.clone().multiplyScalar(2.55);
+sun.position.copy(sunOffset);
+scene.add(sun.target);
+
+const lightAxis = sunlight.clone().normalize();
+const across = new T.Vector3(0, 1, 0).cross(lightAxis).normalize();
+const vertical = lightAxis.clone().cross(across);
+const texel =
+  (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.width;
+function followSun(p: T.Vector3) {
+  // Keep shadow texels stable while the friends cross the sea.
+  sun.target.position.copy(lightAxis).multiplyScalar(lightAxis.dot(p));
+  for (const axis of [across, vertical])
+    sun.target.position.addScaledVector(
+      axis,
+      Math.round(axis.dot(p) / texel) * texel,
+    );
+  sun.position.copy(sun.target.position).add(sunOffset);
+}
+scene.add(sun, new T.HemisphereLight(0xc5e1fe, 0xe2c6a6, 1.53));
+const rim = new T.DirectionalLight(0xffebcf, 0.57);
 rim.position.set(2, 3, -5);
 scene.add(rim);
 await boot.rendererReady();
-const { animateWorld, grass } = island(scene);
+const { animateWorld, surfaces } = island(scene);
 await boot.islandReady();
 const walk = new AutoWalk(scene);
 const scenery = scene.children.filter((o) => o.userData.occluder);
@@ -108,11 +127,7 @@ function selectActor(index: number) {
   }
   select(active);
 }
-function goTo(point: T.Vector3, view?: Vista) {
-  orbit.framePlace(view);
-  walk.start(actors[active], point, others);
-}
-const map = islandMap(() => action("Escape"), goTo, exploration);
+const map = islandMap(() => action("Escape"), exploration);
 function stopInput() {
   cancelPointer();
   orbit.cancelDrag();
@@ -166,7 +181,6 @@ function action(k: string) {
     actors[active].jump();
   }
   if (k === "KeyC") {
-    orbit.framePlace();
     orbit.yaw = 0;
     orbit.pitch = 0.131;
     orbit.zoom = 1;
@@ -199,10 +213,10 @@ const cancelPointer = scenePointer(
   canvas,
   orbit.camera,
   actors,
-  grass,
+  surfaces,
   scenery,
   selectActor,
-  goTo,
+  (point) => walk.start(actors[active], point, others),
 );
 function resize() {
   renderer.setPixelRatio(renderScale(devicePixelRatio));
@@ -240,10 +254,6 @@ function frame(now: number) {
   const hero = actors[active];
   const dir = input(orbit.yaw);
   walk.steer(hero, dir, time, orbit.camera);
-  const goal = walk.target;
-  if (goal)
-    orbit.approach(Math.hypot(hero.pos.x - goal.x, hero.pos.z - goal.z), dt);
-  else orbit.framePlace();
   if (dir.lengthSq() > 0.001) {
     hero.sitting = false;
     hero.eating.stop();
@@ -273,6 +283,7 @@ function frame(now: number) {
     const detailed = cam.distanceToSquared(actor.pos) < 19 * 19;
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
+  followSun(hero.pos);
   updateOcclusion(scenery, cam, orbit.center, hero.pos);
   renderer.render(scene, orbit.camera);
   requestAnimationFrame(frame);

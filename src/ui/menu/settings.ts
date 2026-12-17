@@ -40,7 +40,7 @@ function guide() {
     ["揮手", keyLabel(layout.wave)],
     ["吃東西", keyLabel(layout.eat)],
     ["切換角色", "1 – " + Math.min(9, cast.length)],
-    ["散步地圖", "Esc"],
+    ["查看地圖", "Esc"],
     ["鏡頭回正", "C"],
     ["遊戲選單", "Tab"],
   ];
@@ -54,7 +54,7 @@ function guide() {
       .join("") +
     '</div><p class="pointer-guide">' +
     icon("mouse") +
-    "點地面散步，長按布偶摸摸牠。拖曳旋轉鏡頭，滾輪或雙指縮放。</p>"
+    "在主畫面點地面散步，長按布偶摸摸牠。拖曳旋轉鏡頭，滾輪或雙指縮放。</p>"
   );
 }
 

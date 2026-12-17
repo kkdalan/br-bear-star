@@ -1,3 +1,4 @@
+import { clickGround } from "./movement.mjs";
 import assert from "node:assert/strict";
 
 // Paper coordinates stay independent of the dialog size, the menu and device scale.
@@ -53,7 +54,7 @@ async function checkShore(page) {
 }
 
 export async function checkIslandMap(page) {
-  const panel = page.getByRole("dialog", { name: "蜜灣島" });
+  const panel = page.getByRole("dialog", { name: "小熊的地圖簿" });
   const key = (k) => page.keyboard.press(k);
   const positions = () =>
     page.evaluate(() => game.actors.map((a) => a.pos.toArray()));
@@ -73,6 +74,10 @@ export async function checkIslandMap(page) {
   await key("Escape");
   assert(await panel.isVisible());
   await checkShore(page);
+  assert.equal(await panel.locator("[data-place]").count(), 6);
+  assert.equal(await panel.locator("#map-title").textContent(), "蜜灣群島");
+  await panel.getByRole("button", { name: "下一張地圖" }).click();
+  assert.equal(await panel.locator("#map-title").textContent(), "蜜灣島");
   const [meadow, beach] = await explorationAlpha(page);
   assert.equal(meadow, 255);
   assert.equal(beach, 0);
@@ -89,7 +94,9 @@ export async function checkIslandMap(page) {
     assert(
       await panel.evaluate((dialog) => {
         const rect = dialog.getBoundingClientRect();
-        const land = dialog.querySelector("#map-land").getBoundingClientRect();
+        const land = dialog
+          .querySelector(".island-drawing")
+          .getBoundingClientRect();
         const hint = dialog.querySelector(".map-hint").getBoundingClientRect();
         return (
           rect.top >= 0 &&
@@ -107,6 +114,14 @@ export async function checkIslandMap(page) {
   await page.setViewportSize(viewport);
   assert.equal(await panel.locator("[data-pin]").count(), 3);
   assert.equal(await panel.locator("[data-place]").count(), 4);
+  assert.equal(await panel.locator(".island-drawing [role=button]").count(), 0);
+  await clickDrawing(page, 1074, 474);
+  await panel.locator('[data-place="0"]').click();
+  await panel.locator('[data-pin="1"]').click({ force: true });
+  await key("Enter");
+  await key("Space");
+  assert(await panel.isVisible());
+  assert.equal(await page.evaluate(() => game.walk.target), undefined);
   await key("2");
   await key("ArrowLeft");
   await page.waitForTimeout(150);
@@ -118,19 +133,12 @@ export async function checkIslandMap(page) {
   await page.click("#map-button");
   assert.match(await panel.locator(".map-hint").innerText(), /小貓/);
   await page.click("#map-close");
-  await key("Escape");
-  await clickDrawing(page, 1074, 474);
-  const target = await page.evaluate(() => game.walk.target?.toArray());
-  assert(target && Math.hypot(target[0] - 14, target[2] + 2.24) < 0.2);
   assert(await panel.isHidden());
-  await page.waitForFunction(() => game.actors[1].pos.x > 1.4);
-  assert.deepEqual((await positions())[0], frozen[0]);
-  await key("Escape");
   assert.equal(await page.evaluate(() => game.walk.target), undefined);
-  await key("Escape");
+  assert.deepEqual(await positions(), frozen);
   await key("1");
   console.log(
-    "PASS: Esc, pause, close button, map projection, cat navigation and cancel",
+    "PASS: quick map stays open on land, label and avatar clicks, no route on close",
   );
 
   for (const [name, from, x, y, z] of [
@@ -139,9 +147,21 @@ export async function checkIslandMap(page) {
     ["蜜糖小城", [3, 13], 9, 0, 13],
   ]) {
     await place(...from);
-    await key("Escape");
-    await panel.getByRole("button", { name: "走到" + name }).click();
-    assert(await panel.isHidden());
+    // Aim the camera along the street in town, away from the shop roofs.
+    await page.evaluate(async (inTown) => {
+      const { heightAt } = await import("/src/world/layout.ts");
+      const { x, z } = game.actors[0].pos;
+      const orbit = game.orbit;
+      orbit.center.set(x, heightAt(x, z) + 1.49, z);
+      Object.assign(orbit, {
+        yaw: inTown ? -Math.PI / 2 : 0,
+        pitch: 1.05,
+        zoom: 0.45,
+        distance: 20,
+      });
+    }, name === "蜜糖小城");
+    await page.waitForTimeout(600);
+    await clickGround(page, x, z, y);
     await page.waitForFunction(() => !game.walk.target, null, {
       timeout: 6500,
     });
@@ -155,6 +175,7 @@ export async function checkIslandMap(page) {
     await page.screenshot({ path: "/tmp/spot-" + name + ".png" });
     if (name === "風車山丘") {
       await key("Escape");
+      await key("ArrowRight");
       assert.deepEqual(await explorationAlpha(page), [255, 255, 255]);
       await page.reload();
       await page.click("#play");
@@ -162,6 +183,7 @@ export async function checkIslandMap(page) {
       await key("2");
       await key("Tab");
       await page.click("#tab-map");
+      await key("ArrowDown");
       assert.deepEqual(await explorationAlpha(page), [255, 255, 255]);
       assert.match(
         await page.locator('[data-pin="1"]').getAttribute("aria-label"),
@@ -181,6 +203,6 @@ export async function checkIslandMap(page) {
   await page.waitForTimeout(270);
   await page.keyboard.up("ArrowUp");
   const [[x, , z]] = await positions();
-  assert(Math.hypot(x - 10.3, z - 8.6) >= 3.009, "entered storefront");
+  assert(z >= 10.2 && z < 11.8, "street approach " + [x, z]);
   console.log("PASS: hill save restored, collision at storefront");
 }

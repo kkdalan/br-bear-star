@@ -24,11 +24,12 @@ export function updateOcclusion(
   const ray = center.clone().sub(cam);
   ray.y = 0;
   for (const object of scenery) {
-    const { radius, top, base, trunk, volumes } = object.userData.occluder;
+    const { radius, top, base, trunk, volumes, cutaway } =
+      object.userData.occluder;
     if (volumes) {
-      object.visible = !volumes.some((box: Box3) =>
-        hidesPlush(box, cam, actor),
-      );
+      object.visible =
+        !cutaway?.(actor) &&
+        !volumes.some((box: Box3) => hidesPlush(box, cam, actor));
       continue;
     }
     const offset = object.position.clone().sub(cam);

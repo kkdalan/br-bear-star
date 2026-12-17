@@ -1,7 +1,7 @@
 import { paintLawn, terrainMaterial } from "./botany/turf";
 import * as T from "three";
 import { shape } from "../core/shapes";
-import { grassEdge, heightAt, radius, street, trail } from "./layout";
+import { grassEdge, heightAt, radius, street, trail, shops } from "./layout";
 
 export function createGround(scene: T.Scene) {
   const rng = T.MathUtils.seededRandom;
@@ -95,6 +95,8 @@ export function createGround(scene: T.Scene) {
   grass.rotation.x = -Math.PI / 2;
   c.resetTransform();
   function isMeadow(x: number, z: number) {
+    if (shops.some((s) => Math.abs(x - s.x) < 3.36 && Math.abs(z - s.z) < 2.83))
+      return false;
     if (!c.isPointInPath(lawn, x, z)) return false;
     if (Math.hypot(x, z) < 3.8) return true;
     c.lineWidth = 1.88;

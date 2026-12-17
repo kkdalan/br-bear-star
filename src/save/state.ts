@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
-import { heightAt, walkRadius } from "../world/layout";
+import { onLand } from "../world/archipelago/regions";
+import { heightAt } from "../world/layout";
 import { free, move } from "../physics/move";
 import type { Exploration } from "../world/exploration";
 import type { Actor } from "../characters/controller";
@@ -11,13 +12,14 @@ type Save = {
   active: string;
   points: Record<string, Position>;
   explored?: number[];
+  gridRadius?: number;
 };
 function valid(p: unknown): p is Position {
   return (
     Array.isArray(p) &&
     p.length === 3 &&
     p.every(Number.isFinite) &&
-    Math.hypot(p[0], p[1]) <= walkRadius + 0.01
+    onLand(p[0], p[1], 0.01)
   );
 }
 function read(): Save | undefined {
@@ -59,6 +61,7 @@ export function save(
         active: actors[active].model.spec.id,
         points,
         explored: exploration.progress,
+        gridRadius: exploration.gridRadius,
       }),
     );
   } catch {
@@ -67,7 +70,7 @@ export function save(
 }
 export function restore(actors: Actor[], exploration: Exploration) {
   const data = read();
-  exploration.restore(data?.explored);
+  exploration.restore(data?.explored, data?.gridRadius);
   const placed: Vector3[] = [];
   // Saved actors take precedence over newly added characters, in any roster order.
   for (const saved of [true, false])

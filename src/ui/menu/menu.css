@@ -325,6 +325,7 @@ body[data-hud="shown"] #menu-button {
   border-radius: 19px;
   letter-spacing: 0.02em;
 }
+#game-menu[data-page="map"] .menu-row,
 #game-menu[data-page="bag"] .menu-row,
 #game-menu[data-page="settings"] .menu-row {
   --size: clamp(43px, min(5.2vw, 9dvh), 85px);

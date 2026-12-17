@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import type { Actor } from "./controller";
-import { obstacles, walkRadius } from "../world/layout";
+import { onLand } from "../world/archipelago/regions";
+import { obstacles } from "../world/layout";
 
 // Approach beside the leader, avoiding trunks on the direct route.
 export function follow(
@@ -16,7 +17,7 @@ export function follow(
   if (side.dot(delta) > 0) side.negate();
   if (sitting || walking) {
     const goal = hero.pos.clone().addScaledVector(side, 2);
-    if (Math.hypot(goal.x, goal.z) > walkRadius) side.negate();
+    if (!onLand(goal.x, goal.z)) side.negate();
     delta.addScaledVector(side, 2);
   } else delta.setLength(Math.max(0, delta.length() - 2));
   if (delta.length() > 0.1) {

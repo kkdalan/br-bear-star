@@ -1,11 +1,23 @@
 import { MathUtils } from "three";
-import { radius } from "./layout";
+import { radius as legacyRadius } from "./layout";
+import {
+  regions,
+  regionAt,
+  landInset,
+  home,
+  type Region,
+} from "./archipelago/regions";
+const radius = Math.ceil(
+  Math.max(...regions.map((r) => Math.max(Math.abs(r.x), Math.abs(r.z)) + r.r)),
+);
 
 // Record one sample per metre in world space, independent of the illustration.
 // Three friends share the same trail. A soft edge blends graphite into colour.
 const side = 2 * radius + 1;
 const reach = 9;
 export class Exploration {
+  readonly gridRadius = radius;
+  readonly pages = new Set<Region>([home]);
   private steps = new Set<number>();
   private coverage = new Uint8Array(side * side);
   get progress() {
@@ -14,11 +26,16 @@ export class Exploration {
   get revision() {
     return this.steps.size;
   }
-  restore(progress: unknown) {
+  restore(progress: unknown, savedRadius: number = legacyRadius) {
+    if (!Number.isSafeInteger(savedRadius) || savedRadius < 1) return;
+    const oldSide = savedRadius * 2 + 1;
     if (!Array.isArray(progress)) return;
     for (const key of progress)
-      if (Number.isInteger(key) && key >= 0 && key < this.coverage.length)
-        this.visit((key % side) - radius, Math.floor(key / side) - radius);
+      if (Number.isInteger(key) && key >= 0 && key < oldSide * oldSide)
+        this.visit(
+          (key % oldSide) - savedRadius,
+          Math.floor(key / oldSide) - savedRadius,
+        );
   }
   visit(x: number, z: number) {
     const col = Math.round(x) + radius,
@@ -27,6 +44,8 @@ export class Exploration {
     const key = row * side + col;
     if (this.steps.has(key)) return;
     this.steps.add(key);
+    const region = regionAt(col - radius, row - radius, -landInset);
+    if (region) this.pages.add(region);
     for (
       let j = Math.max(row - reach, 0);
       j <= Math.min(row + reach, side - 1);

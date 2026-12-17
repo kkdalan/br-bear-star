@@ -19,3 +19,8 @@ IMPORTANT CHANGE THE SHAPE. The island is very distinctly IRREGULAR, broad and a
 ## 最終配色
 
 Color palette correction of the attached drawing only. Keep the exact same 3:2 framing and the same naive, charming drawing by a young child on warm ivory paper. Preserve the same deeply irregular coastline with the inlets and headlands, paper grain, large scribbly pencil strokes, bright paper gaps, landmark positions, all six little houses, windmill, trees, beach parasols, paths, lighthouse, boat, and plain blank corners. Keep the extreme simplicity. Change ONLY the pigment choices to a much softer muted low-saturation set of vintage colored pencils. Sage and soft olive green grass, slightly darker forest sage trees, dusty rose pink blossoms, light warm wheat sand, muted earthy terracotta red roofs and sail, faded denim blue, ochre paths, cocoa brown trunks. The image should feel quiet and delicate like a faded childhood picture book. Clearly colored, but with restrained saturation, natural earth pigments, avoiding the high-chroma greens, yellows, reds and bright blues of the original. Preserve the distinct loose broken-edge crayon lines. No new elements, no letters, no typography, no frame, do not add any more detail.
+
+
+## 群島總圖與地方詳圖
+
+以上記錄對應蜜灣島原始插畫。群島總圖和新增的五張地方詳圖由 src/ui/atlas/sketchbook.ts 直接繪製。海岸、步道、橋和地標使用與 3D 場景共用的公尺座標，固定亂數種子讓翻頁後保留相同筆觸。灰白鉛筆稿鋪在下層，彩色道路與植被依走訪位置顯現。燈塔、城堡等較高的地標獨立繪製，抵達附近時才整幅上色。

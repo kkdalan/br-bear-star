@@ -1,24 +1,7 @@
 import { MathUtils, Vector3 } from "three";
-import { obstacles, walkRadius } from "../world/layout";
+import { obstacles } from "../world/layout";
+import { onLand, continuousGround } from "../world/archipelago/regions";
 import { bodyRadius, move, plushSpacing } from "./move";
-
-function clear(a: Vector3, b: Vector3, blockers: typeof obstacles) {
-  const dx = b.x - a.x,
-    dz = b.z - a.z;
-  const lengthSq = dx * dx + dz * dz;
-  if (!lengthSq) return true;
-  return blockers.every(({ x, z, r }) => {
-    const t = MathUtils.clamp(
-      ((x - a.x) * dx + (z - a.z) * dz) / lengthSq,
-      0,
-      1,
-    );
-    return (
-      (a.x + t * dx - x) ** 2 + (a.z + t * dz - z) ** 2 >=
-      (r + bodyRadius) ** 2 - 1e-7
-    );
-  });
-}
 
 function walkable(point: Vector3, others: readonly Vector3[]) {
   const p = point.clone();
@@ -26,61 +9,100 @@ function walkable(point: Vector3, others: readonly Vector3[]) {
   return p;
 }
 
-// A straight line is usually enough. For blocked clicks, A* searches a small
-// visibility graph around the buildings, trunks and stationary plushes. Extra clearance lets the actor turn.
+type Step = { p: Vector3; cost: number; score: number; prev?: Step };
+
+// Search only the reachable part of the metre grid. Shortcuts must lie entirely
+// on ground or decking, including shortcuts that straddle two islands.
 export function pathTo(
   from: Vector3,
   to: Vector3,
   others: readonly Vector3[],
 ): Vector3[] {
-  const blockers = [
-    ...obstacles,
-    ...others.map(({ x, z }) => ({ x, z, r: plushSpacing - bodyRadius })),
-  ];
   const start = walkable(from, others),
     goal = walkable(to, others);
-  if (clear(start, goal, blockers)) return [goal];
-  const nodes = [start, goal];
-  for (const { x, z, r } of blockers) {
-    for (let i = 0; i < 12; i++) {
-      const angle = (i * Math.PI) / 6;
-      const radius = r + bodyRadius + 0.2;
-      const point = new Vector3(
-        x + radius * Math.cos(angle),
+  const circles = [
+    ...obstacles.map((o) => ({ x: o.x, z: o.z, r: o.r + bodyRadius })),
+    ...others.map(({ x, z }) => ({ x, z, r: plushSpacing })),
+  ];
+  function clear(a: Vector3, b: Vector3, pad = 0) {
+    const dx = b.x - a.x,
+      dz = b.z - a.z,
+      len = dx * dx + dz * dz;
+    if (len < 1e-12) return true;
+    for (const o of circles) {
+      const t = MathUtils.clamp(
+        ((o.x - a.x) * dx + (o.z - a.z) * dz) / len,
         0,
-        z + radius * Math.sin(angle),
+        1,
       );
-      if (point.length() <= walkRadius) nodes.push(point);
+      if (
+        (a.x + t * dx - o.x) ** 2 + (a.z + t * dz - o.z) ** 2 <
+        (o.r + pad) ** 2 - 1e-7
+      )
+        return false;
     }
+    return continuousGround(a, b);
   }
-  const distances = nodes.map(() => Infinity);
-  const priority = [...distances];
-  const previous = new Map<number, number>();
-  const open = new Set([0]);
-  distances[0] = priority[0] = 0;
-  while (open.size) {
-    let current = -1;
-    for (const i of open)
-      if (current < 0 || priority[i] < priority[current]) current = i;
-    if (current === 1) {
-      const route = [];
-      while (current !== 0) {
-        route.push(nodes[current]);
-        current = previous.get(current)!;
+  if (clear(start, goal)) return [goal];
+  const step = 0.65;
+  const first: Step = { p: start, cost: 0, score: start.distanceTo(goal) };
+  const open = [first],
+    best = new Map<number, number>();
+  const key = (x: number, z: number) =>
+    Math.round(x / step) * 65536 + Math.round(z / step);
+  const known = new Set<number>();
+  while (open.length) {
+    let low = 0;
+    for (let i = 1; i < open.length; i++)
+      if (open[i].score < open[low].score) low = i;
+    const here = open[low],
+      last = open.pop()!;
+    if (low < open.length) open[low] = last;
+    const k = key(here.p.x, here.p.z);
+    if (known.has(k)) continue;
+    known.add(k);
+    if (clear(here.p, goal)) {
+      const chain = [goal];
+      for (let node: Step | undefined = here; node; node = node.prev)
+        chain.push(node.p);
+      const route: Vector3[] = [];
+      for (let i = chain.length - 1; i > 0; ) {
+        let j = 0;
+        while (
+          j < i - 1 &&
+          !clear(
+            chain[i],
+            chain[j],
+            i === chain.length - 1 || j === 0 ? 0 : 0.045,
+          )
+        )
+          j++;
+        route.push(chain[j]);
+        i = j;
       }
-      return route.reverse();
+      return route;
     }
-    open.delete(current);
-    const here = nodes[current];
-    for (let i = 1; i < nodes.length; i++) {
-      const next = nodes[i];
-      const distance = distances[current] + here.distanceTo(next);
-      if (distance >= distances[i] || !clear(here, next, blockers)) continue;
-      distances[i] = distance;
-      priority[i] = distance + next.distanceTo(goal);
-      previous.set(i, current);
-      open.add(i);
-    }
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        if (!i && !j) continue;
+        const next = new Vector3(here.p.x + i * step, 0, here.p.z + j * step);
+        const id = key(next.x, next.z);
+        const cost = here.cost + step * (i * j ? Math.SQRT2 : 1);
+        if (
+          known.has(id) ||
+          cost >= (best.get(id) ?? Infinity) - 1e-6 ||
+          !onLand(next.x, next.z)
+        )
+          continue;
+        if (!clear(here.p, next)) continue;
+        best.set(id, cost);
+        open.push({
+          p: next,
+          cost,
+          score: cost + next.distanceTo(goal) * 1.07,
+          prev: here,
+        });
+      }
   }
   return [];
 }

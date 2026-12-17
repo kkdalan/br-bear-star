@@ -61,12 +61,13 @@ function mill(scene: T.Scene) {
   const g = group(scene, x, heightAt(x, z), z);
   g.name = "building";
   g.rotation.y = 1.15;
-  g.userData.occluder = { radius: 1.84, top: 6.98 };
+  g.scale.set(1.57, 1.92, 1.57);
+  g.userData.occluder = { radius: 2.83, top: 12.5 };
   post(g, 0xffefce, 0, 1.89, 0, 0.88, 1.34, 4.35);
   post(g, 0xca8059, 0, 0.27, 0, 1.32, 1.44, 0.82);
   post(g, 0xd96951, 0, 4.67, 0, 0.11, 1.23, 1.47);
   post(g, wood, 0, 4, 0, 1.25, 1.25, 0.18);
-  trim(g, wood, 0, 0.85, 1.23, 0.94, 1.74, 0.24, 0.12);
+  trim(g, wood, 0, 0.94, 1.23, 1.7, 1.95, 0.24, 0.12);
   trim(g, 0x6599a5, 0, 2.37, 1.09, 0.55, 0.68, 0.08, 0.04);
   const rotor = group(g, 0, 3.7, 1.56);
   for (let i = 0; i < 4; i++) {

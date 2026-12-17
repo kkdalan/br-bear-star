@@ -1,9 +1,9 @@
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view } from "../config/settings";
-import { trees, town, heightAt, type Vista } from "../world/layout";
+import { trees, town, heightAt } from "../world/layout";
 export class Orbit {
-  camera = new T.PerspectiveCamera(31, 1, 0.05, 210);
+  camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
   center = new T.Vector3(0, 1.47, 0);
   yaw = 0;
   pitch = 0.131;
@@ -11,21 +11,7 @@ export class Orbit {
   distance = 9;
   groupWidth = 4.8;
   private lift = 0;
-  // Only a named map destination suggests a view. A drag or scroll always wins.
-  private vista?: Vista;
-  framePlace(view?: Vista) {
-    this.vista = view;
-  }
-  approach(distance: number, dt: number) {
-    if (!this.vista || distance > 7) return;
-    const { yaw, pitch, zoom } = this.vista;
-    const turn = yaw - this.yaw;
-    this.yaw +=
-      Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 2.15));
-    this.pitch = T.MathUtils.damp(this.pitch, pitch, 2.3, dt);
-    this.zoom = T.MathUtils.damp(this.zoom, zoom, 2.3, dt);
-    if (distance === 0) this.vista = undefined;
-  }
+  private vista = 0;
   cancelDrag: () => void;
   constructor(el: HTMLElement) {
     const points = new Map<number, [number, number]>();
@@ -42,7 +28,6 @@ export class Orbit {
     el.onpointermove = (e) => {
       const p = points.get(e.pointerId);
       if (!p) return;
-      this.vista = undefined;
       if (points.size === 1) {
         this.yaw -= (e.clientX - p[0]) * 0.006;
         this.pitch = T.MathUtils.clamp(
@@ -67,7 +52,6 @@ export class Orbit {
     };
   }
   scale(f: number) {
-    this.vista = undefined;
     this.zoom = T.MathUtils.clamp(this.zoom * f, view.minZoom, view.maxZoom);
   }
   update(target: T.Vector3, dt: number, sitting: boolean, clearance: number) {
@@ -106,7 +90,28 @@ export class Orbit {
     );
     // Lift the camera over the roofs only beyond the original orbit range.
     this.lift = T.MathUtils.damp(this.lift, wide * view.wideLift, 9, dt);
-    const pitch = T.MathUtils.clamp(this.pitch + this.lift, -0.035, 1.14);
+    // On the eastbound crossing, leave headroom for the crown spire.
+    // Looking away, pitching overhead or zooming close restores free orbit.
+    const ramp = T.MathUtils.smoothstep;
+    const approach =
+      ramp(target.x, 70, 86) *
+      (1 - ramp(target.x, 126, 136)) *
+      (1 - ramp(Math.abs(target.z), 7, 27)) *
+      ramp(-Math.sin(this.yaw), 0.7, 0.99) *
+      (1 - ramp(this.zoom, 0.65, 1.26)) *
+      (1 - ramp(this.pitch, 0.19, 0.73));
+    this.vista = T.MathUtils.damp(this.vista, approach, 5, dt);
+    const frame = this.vista < 0.001 ? 0 : this.vista;
+    const lens = 1 / (1 + 0.86 * frame);
+    if (cam.zoom !== lens) {
+      cam.zoom = lens;
+      cam.updateProjectionMatrix();
+    }
+    const pitch = T.MathUtils.lerp(
+      T.MathUtils.clamp(this.pitch + this.lift, -0.035, 1.14),
+      0.14 + 0.64 * this.pitch,
+      frame,
+    );
     this.pitch = Math.max(this.pitch, -0.035 - this.lift);
     const offset = new T.Vector3().setFromSphericalCoords(
       1,
@@ -127,6 +132,11 @@ export class Orbit {
     }
     // Distant obstructions are already culled along the line of sight.
     dist = T.MathUtils.lerp(dist, requested, wide);
+    dist = T.MathUtils.lerp(
+      dist,
+      T.MathUtils.lerp(15, 31, ramp(target.x, 85, 105)),
+      frame,
+    );
     this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
     cam.position.copy(this.center).addScaledVector(offset, this.distance);
     // Keep the line of sight clear when looking uphill from the foot of the slope.
@@ -135,9 +145,13 @@ export class Orbit {
       const t = i / 16;
       const x = T.MathUtils.lerp(this.center.x, p.x, t),
         z = T.MathUtils.lerp(this.center.z, p.z, t);
-      const floor = heightAt(x, z) + 0.45;
+      const floor = heightAt(x, z) + 0.56 + 0.64 * frame;
       p.y = Math.max(p.y, this.center.y + (floor - this.center.y) / t);
     }
-    cam.lookAt(this.center);
+    cam.lookAt(
+      this.center.x,
+      this.center.y + this.distance * frame * 0.297,
+      this.center.z,
+    );
   }
 }

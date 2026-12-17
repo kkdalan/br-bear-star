@@ -200,7 +200,7 @@ export function plantMeadow(
     return (
       isMeadow(x, z) &&
       !(Math.abs(x) < 3.3 && Math.abs(z) < 1.32) &&
-      !shops.some((s) => Math.abs(x - s.x) < 2.41 && Math.abs(z - s.z) < 2.13)
+      !shops.some((s) => Math.abs(x - s.x) < 3.39 && Math.abs(z - s.z) < 2.65)
     );
   }
   // Low, curved three-leaf sprigs leave room for the taller flower clusters.

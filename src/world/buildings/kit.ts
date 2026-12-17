@@ -29,7 +29,7 @@ const fan = new T.ExtrudeGeometry(half, {
 fan.translate(0, 0, -0.5);
 // Subtle edge darkening and a broad reflected sky highlight on polished plastic.
 const plastic = new T.MeshStandardMaterial({
-  roughness: 0.32,
+  roughness: 0.46,
   metalness: 0.025,
 });
 plastic.onBeforeCompile = (shader) => {
@@ -122,6 +122,12 @@ export class Bricks {
       .makeRotationFromEuler(new T.Euler(pitch, yaw, roll, "YXZ"))
       .setPosition(x, y, z);
     return new Bricks(this.batches, frame.premultiply(this.base));
+  }
+  stretch(x: number, y: number, z: number) {
+    return new Bricks(
+      this.batches,
+      this.base.clone().scale(new T.Vector3(x, y, z)),
+    );
   }
   part(
     geo: T.BufferGeometry,

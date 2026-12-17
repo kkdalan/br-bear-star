@@ -7,6 +7,7 @@ export function faces(
   labels: number[][],
   active: number,
   size: number,
+  indices: number[],
 ) {
   const occupied: number[][] = [];
   const lines: string[] = [];
@@ -54,14 +55,15 @@ export function faces(
       }
     }
     occupied.push([px, py]);
-    const selected = i === active;
+    const index = indices[i];
+    const selected = index === active;
     const ink = selected ? "#b45839" : "#746250";
     lines.push(`<path stroke="#fff9ec" stroke-width="${9 * size}" d="M${x} ${y}L${px} ${py}"/>
       <path stroke="${ink}" stroke-width="${4 * size}" d="M${x} ${y}L${px} ${py}"/>
       <circle cx="${x}" cy="${y}" r="${7 * size}" fill="${ink}" stroke="#fff9ec" stroke-width="3"/>`);
-    return `<g data-pin="${i}" aria-label="${cast[i].name}${selected ? "（操控中）" : ""}" transform="translate(${px} ${py}) scale(${size})">
+    return `<g data-pin="${index}" aria-label="${cast[index].name}${selected ? "（操控中）" : ""}" transform="translate(${px} ${py}) scale(${size})">
       ${selected ? '<path d="M-19 -42l-7 -10M-3 -46l-1 -14M14 -42l6 -11" fill="none" stroke="#b45839" stroke-width="6" stroke-linecap="round"/>' : ""}
-      <g transform="scale(2.1) translate(-20 -20)">${cast[i].portrait}</g>
+      <g transform="scale(2.1) translate(-20 -20)">${cast[index].portrait}</g>
     </g>`;
   });
   return lines.join("") + heads.join("");

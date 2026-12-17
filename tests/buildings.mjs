@@ -5,6 +5,9 @@ export async function checkBuildings(page) {
     const { shops } = await import("/src/world/layout.ts");
     const { free, move } = await import("/src/physics/move.ts");
     const { pathTo } = await import("/src/physics/path.ts");
+    const { doorX, opening, doorHeight } = await import(
+      "/src/world/buildings/plan.ts"
+    );
     const actor = game.actors[0];
     const houses = actor.model.root.parent.children.filter(
       (child) => child.userData.shop,
@@ -22,12 +25,29 @@ export async function checkBuildings(page) {
         failures.push("missing parts: " + shop.style);
       const side = shop.z < 13 ? 1 : -1;
       // Approach the display and both street corners from outside.
-      for (const x of [-1.72, -0.75, 1.72]) {
+      for (const x of [-2.2, -1.72, -0.75]) {
         const p = vector(shop.x + x * side, 13);
         for (let i = 0; i < 44; i++) move(p, vector(0, -side * 0.095), []);
         if (!free(p.x, p.z, []) || Math.abs(p.z - shop.z) < 2.86)
           failures.push("walked into " + shop.style);
       }
+      if (opening < 2.4 || doorHeight < 3) failures.push("door clearance");
+      const visitor = vector(shop.x + doorX * side, 13);
+      for (let i = 0; i < 58; i++) move(visitor, vector(0, -side * 0.095));
+      if (
+        Math.abs(visitor.z - shop.z) > 0.15 ||
+        !house.userData.occluder.cutaway(visitor)
+      )
+        failures.push("entrance: " + shop.style);
+      for (let i = 0; i < 50; i++) move(visitor, vector(0, -side * 0.095));
+      if ((visitor.z - shop.z) * side < -1.45)
+        failures.push("back wall: " + shop.style);
+      for (let i = 0; i < 70; i++) move(visitor, vector(0, side * 0.095));
+      if (
+        (visitor.z - shop.z) * side < 4.9 ||
+        house.userData.occluder.cutaway(visitor)
+      )
+        failures.push("exit: " + shop.style);
     }
     const route = pathTo(vector(0, 0), vector(9, 13), []);
     return { count: houses.length, failures, final: route.at(-1)?.toArray() };

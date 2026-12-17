@@ -1,3 +1,5 @@
+import { shopPlan, doorX, opening } from "./plan";
+import { interior } from "./interior";
 import {
   Box3,
   CanvasTexture,
@@ -169,6 +171,7 @@ function apartment(b: Bricks, s: Style) {
 export function storefront(scene: Scene, shop: House) {
   const g = group(scene, shop.x, 0, shop.z);
   g.rotation.y = shop.z < town.z ? 0 : pi;
+  g.scale.set(shopPlan.widthScale, shopPlan.heightScale, shopPlan.depthScale);
   g.name = "building";
   g.userData.shop = shop.style;
   const b = new Bricks(),
@@ -218,5 +221,22 @@ export function storefront(scene: Scene, shop: House) {
   ];
   if (s.roofline === "tower")
     volumes.push(volume(-1.227, 0.898, 1, 1, roofBase, roofBase + 3.6));
-  g.userData.occluder = { volumes };
+  const room = interior(s);
+  room.position.copy(g.position);
+  room.rotation.copy(g.rotation);
+  scene.add(room);
+  const face = shop.z < town.z ? 1 : -1;
+  g.userData.occluder = {
+    volumes,
+    cutaway(actor: Vector3) {
+      const x = (actor.x - shop.x) * face,
+        z = (actor.z - shop.z) * face;
+      room.visible =
+        Math.abs(x) < shopPlan.halfWidth &&
+        z > -shopPlan.halfDepth &&
+        (z < shopPlan.halfDepth ||
+          (z < 3.75 && Math.abs(x - doorX) < opening / 2));
+      return room.visible;
+    },
+  };
 }

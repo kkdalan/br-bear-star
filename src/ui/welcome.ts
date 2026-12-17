@@ -16,19 +16,13 @@ export function welcome(
   const system = root.querySelector<HTMLButtonElement>("#system-settings")!;
   const guide = root.querySelector<HTMLDialogElement>("#guide")!;
   const menu = [play, help, system];
-  const camera = new PerspectiveCamera(31, 1, 0.05, 210);
+  const camera = new PerspectiveCamera(31, 1, 0.05, 440);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   // Leave space between the lettering, the lighthouse and the friends' ears.
   const hidden = scenery.filter(
     (o) => o.visible && (o.name === "building" || o.name === "parasol"),
   );
   for (const prop of hidden) prop.visible = false;
-  const lighthouse = scenery.find(
-    (o) => o.name === "lighthouse" && o.position.z < 0,
-  );
-  const originalSize = lighthouse?.scale.clone();
-  const originalX = lighthouse?.position.x;
-
   // Pose the actual models for the group portrait. The save is only applied on entry.
   const portrait: Partial<Record<string, [number, number, number]>> = {
     bear: [0, 0.47, -0.055],
@@ -89,10 +83,6 @@ export function welcome(
   play.onclick = () => {
     window.removeEventListener("keydown", navigate, true);
     for (const prop of hidden) prop.visible = true;
-    if (lighthouse && originalSize && originalX !== undefined) {
-      lighthouse.scale.copy(originalSize);
-      lighthouse.position.x = originalX;
-    }
     for (const a of actors) {
       const [x, z] = a.model.spec.spawn;
       a.pos.set(x, 0, z);
@@ -129,12 +119,6 @@ export function welcome(
         aspect,
         1,
       );
-      if (lighthouse && originalSize) {
-        lighthouse.scale
-          .copy(originalSize)
-          .multiplyScalar(landscape ? 0.95 : 0.58);
-        lighthouse.position.x = landscape ? -9.1 : -8.3;
-      }
     },
     animate(t: number, dt: number) {
       const drift = reduced.matches ? 0 : Math.sin(t * 0.23) * 0.21;

@@ -1,7 +1,7 @@
 import type { CharacterSpec } from "../../characters/friends";
 import { cast } from "../../characters/roster";
 import { choices, menu, type SnackKind } from "../../food/menu";
-import { places } from "../../world/layout";
+
 import { categories } from "./settings";
 import { icon } from "./icons";
 
@@ -9,7 +9,7 @@ import { icon } from "./icons";
 export const pages = [
   { id: "characters", label: "角色", title: "選擇夥伴" },
   { id: "bag", label: "背包", title: "我的點心" },
-  { id: "map", label: "地圖", title: "散步地點" },
+  { id: "map", label: "地圖", title: "小熊的地圖簿" },
   { id: "settings", label: "系統設定", title: "系統設定" },
 ] as const;
 export type Page = (typeof pages)[number]["id"];
@@ -23,7 +23,7 @@ const treats: Record<SnackKind, [string, string]> = {
   biscuit: ["Paw Cookie", "烤得金黃的小掌印，帶著淡淡的奶油香。"],
 };
 
-export function items(page: Page, active: number) {
+export function items(page: Page, active: number, sheets: string[]) {
   switch (page) {
     case "characters":
       return cast.map((spec, i) => ({
@@ -41,8 +41,8 @@ export function items(page: Page, active: number) {
         badge: kind === cast[active].snack.favorite ? icon("heart") : "",
       }));
     case "map":
-      return places.map((place) => ({
-        name: place.name,
+      return sheets.map((name) => ({
+        name,
         image: icon("pin"),
         badge: "",
       }));
