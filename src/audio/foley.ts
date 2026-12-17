@@ -1,0 +1,175 @@
+import { Clip, vary, type Voice } from "./synth";
+import type { SnackKind } from "../food/menu";
+
+// A plush paw compresses before the lighter toe rub. Swap the upper texture
+// and the resonant part of the contact independently for each surface.
+function pad(low = 125) {
+  return new Clip(0.37)
+    .note(0.009, 0.145, low * 1.63, low * 0.66, 0.19, 0.005, 5, 3)
+    .air(0, 0.155, 58, 335, 0.55, 0.009)
+    .air(0.026, 0.106, 155, 710, 0.27);
+}
+export const feet = {
+  grass: () =>
+    pad()
+      .air(0.01, 0.2, 1360, 4400, 0.26, 0.026)
+      .grains(0.015, 0.14, 24, 3100, 0.28),
+  dirt: () =>
+    pad(135)
+      .grains(0.003, 0.13, 18, 1230, 0.4)
+      .air(0.033, 0.17, 480, 2250, 0.23),
+  sand: () =>
+    pad(108)
+      .air(0.022, 0.23, 440, 3100, 0.36, 0.029)
+      .grains(0.007, 0.19, 39, 2180, 0.22),
+  snow: () =>
+    pad(93)
+      .air(0.003, 0.21, 550, 2240, 0.34, 0.038)
+      .grains(0.024, 0.19, 52, 3250, 0.29)
+      .note(0.044, 0.122, 720, 405, 0.055, 0.032, 3),
+  wood: () =>
+    pad(134)
+      .note(0.003, 0.225, 226, 196, 0.18, 0.002)
+      .note(0.002, 0.19, 432, 411, 0.085, 0.002)
+      .air(0, 0.078, 850, 2600, 0.37, 0.003),
+  stone: () =>
+    pad(155)
+      .air(0, 0.07, 720, 4700, 0.38, 0.003)
+      .note(0.006, 0.086, 630, 530, 0.11, 0.002)
+      .air(0.063, 0.08, 800, 3100, 0.126),
+  cloud: () =>
+    pad(145)
+      .air(0.009, 0.25, 600, 3200, 0.26, 0.027)
+      .note(0.015, 0.31, 787, 787, 0.055),
+  star: () =>
+    pad(148)
+      .note(0.015, 0.33, 1046.5, 1046.5, 0.062)
+      .note(0.02, 0.28, 1568, 1568, 0.03),
+};
+export type Surface = keyof typeof feet;
+
+export const leap = () =>
+  new Clip(0.34)
+    .air(0, 0.22, 160, 905, 0.43, 0.047)
+    .air(0.027, 0.24, 620, 2650, 0.23, 0.032)
+    .note(0.007, 0.2, 171, 375, 0.12, 0.018, 4, 0.73);
+export const settle = () => pad(88).air(0.034, 0.27, 240, 1270, 0.42, 0.043);
+export const cloth = () =>
+  new Clip(0.36)
+    .air(0, 0.144, 850, 3670, 0.29, 0.049)
+    .air(0.125, 0.2, 620, 2100, 0.22, 0.052)
+    .grains(0.06, 0.16, 15, 1680, 0.12);
+export const pet = () =>
+  new Clip(0.65)
+    .air(0.019, 0.26, 490, 1760, 0.32, 0.071)
+    .note(0.046, 0.21, 395, 529, 0.071, 0.035, 2)
+    .note(0.214, 0.34, 558, 473, 0.078, 0.039, 3);
+export const tap = () =>
+  new Clip(0.128)
+    .note(0, 0.105, 655, 540, 0.088, 0.005, 5)
+    .note(0.008, 0.11, 1100, 1090, 0.034)
+    .air(0, 0.04, 460, 1800, 0.13);
+export const turn = () =>
+  new Clip(0.29)
+    .air(0.004, 0.14, 1620, 5700, 0.28, 0.036)
+    .air(0.06, 0.21, 375, 1500, 0.32, 0.055)
+    .grains(0.17, 0.08, 12, 2400, 0.095);
+export const sparkle = () =>
+  new Clip(0.81)
+    .note(0, 0.53, 784, 784, 0.095)
+    .note(0.096, 0.66, 1175, 1175, 0.092)
+    .note(0.115, 0.51, 1568, 1568, 0.035);
+
+// Tiny, rapidly rising resonances inside bubbles form the splash, with
+// distinct air and body components on either side of the waterline.
+function drops(c: Clip, n: number, length: number, scale: number) {
+  for (let i = 0; i < n; i++) {
+    const f = vary(365, 1420) * scale;
+    c.note(
+      0.025 + Math.random() * length,
+      vary(0.035, 0.126),
+      f,
+      f * vary(1.2, 1.62),
+      vary(0.037, 0.084),
+      0.003,
+      4,
+      2,
+    );
+  }
+  return c;
+}
+export const splash = () =>
+  drops(new Clip(0.91), 34, 0.54, 1.1)
+    .air(0.01, 0.67, 130, 680, 0.55, 0.041)
+    .air(0.035, 0.82, 1030, 5160, 0.46, 0.08)
+    .grains(0.12, 0.53, 74, 2300, 0.32);
+export const paddle = () =>
+  drops(new Clip(0.59), 13, 0.34, 1.03)
+    .air(0.01, 0.46, 115, 790, 0.43, 0.087)
+    .air(0.06, 0.43, 770, 3450, 0.32, 0.047)
+    .grains(0.079, 0.36, 33, 2200, 0.19);
+export const bubbles = () =>
+  drops(new Clip(0.73), 11, 0.62, 0.58).air(0.012, 0.51, 75, 355, 0.3, 0.084);
+export const fin = () =>
+  drops(new Clip(0.69), 7, 0.54, 0.47)
+    .air(0, 0.61, 54, 289, 0.56, 0.126)
+    .air(0.12, 0.36, 230, 780, 0.24, 0.108);
+export const dive = () =>
+  drops(new Clip(1.65), 42, 1.35, 0.53)
+    .air(0, 1.1, 405, 3300, 0.38, 0.12)
+    .air(0.16, 1.43, 52, 400, 0.68, 0.28)
+    .note(0.085, 0.88, 225, 64, 0.096, 0.128, 3, 2);
+
+function pastry(crisp: number, pitch: number) {
+  return new Clip(0.37)
+    .note(0.01, 0.13, 353, 194, 0.081, 0.019, 4, 3)
+    .air(0.014, 0.176, 151, 490, 0.37, 0.023)
+    .air(0, 0.192, 345, 1060, 0.37, 0.017)
+    .note(0.024, 0.129, 315, 166, 0.088, 0.019, 4, 2)
+    .grains(0.005, 0.19, Math.round(8 + crisp * 50), pitch, 0.49 * crisp)
+    .air(0.012, 0.255, 1260, 5150, 0.46 * crisp, 0.037);
+}
+export const bites: Record<Exclude<SnackKind, "drink">, Voice> = {
+  chicken: () => pastry(1, 2300).grains(0.08, 0.22, 24, 1430, 0.35),
+  biscuit: () => pastry(0.9, 3500).air(0.033, 0.071, 1300, 5100, 0.51, 0.003),
+  cake: () => pastry(0.12, 950).air(0.049, 0.23, 180, 710, 0.37, 0.049),
+  donut: () => pastry(0.29, 1550).note(0.034, 0.154, 240, 196, 0.087, 0.008),
+  taiyaki: () => pastry(0.62, 1750).grains(0.052, 0.1, 14, 2900, 0.26),
+};
+export const chew = () =>
+  new Clip(0.25)
+    .air(0.008, 0.131, 302, 1470, 0.29, 0.021)
+    .grains(0.023, 0.07, 9, 1390, 0.19)
+    .note(0.043, 0.154, 254, 131, 0.11, 0.01, 4, 2)
+    .note(0.079, 0.091, 380, 265, 0.044);
+export const sip = () =>
+  drops(new Clip(0.42), 8, 0.27, 1.16)
+    .air(0.01, 0.38, 800, 2700, 0.26, 0.094, 2)
+    .note(0.04, 0.25, 468, 553, 0.045, 0.075, 1.9);
+export const gulp = () =>
+  new Clip(0.32)
+    .note(0.006, 0.123, 390, 183, 0.11, 0.021, 3, 2)
+    .note(0.102, 0.176, 187, 269, 0.087, 0.014)
+    .air(0.027, 0.21, 112, 800, 0.29, 0.026);
+
+export const bell = () =>
+  new Clip(2.36)
+    .note(0, 2.24, 784, 784, 0.115, 0.01)
+    .note(0, 1.21, 1571, 1571, 0.051)
+    .note(0, 0.86, 2079, 2079, 0.018)
+    .note(0.018, 1.79, 786, 786, 0.029);
+export const soaring = () => {
+  const c = new Clip(3.8).air(0, 3.65, 260, 1240, 0.15, 1.88, 4);
+  for (const [i, n] of [0, 7, 12, 16, 19, 24, 26, 31].entries()) {
+    const f = 196 * 2 ** (n / 12);
+    c.note(i * 0.361, 1.54, f, f, 0.095, 0.029).note(
+      i * 0.361,
+      1,
+      f * 2,
+      f * 2,
+      0.024,
+      0.013,
+    );
+  }
+  return c;
+};

@@ -166,5 +166,6 @@ export class Actor {
       contact.position.y =
         0.012 - localHeight - (normal.x * x + normal.z * z) / normal.y;
     });
+    return impact;
   }
 }

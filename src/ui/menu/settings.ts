@@ -1,3 +1,4 @@
+import { soundLevels } from "../soundLevels";
 import { readStored, writeStored } from "../../save/storage";
 import {
   choosePreference,
@@ -19,6 +20,7 @@ export const categories = [
   ["display", "畫面品質", "quality"],
   ["mouse", "滾輪縮放", "speed"],
   ["menu", "畫面按鈕", "hud"],
+  ["sound", "聲音", "sound"],
 ] as const;
 const modes = ["自動", "顯示", "隱藏"];
 function readMode() {
@@ -62,12 +64,15 @@ function guide() {
 }
 
 export function menuSettings(resize: () => void, refreshKeys: () => void) {
+  let sound: ReturnType<typeof soundLevels> | undefined;
   let mode = readMode();
   const applyMode = () =>
     (document.body.dataset.hud = ["auto", "shown", "hidden"][mode]);
   applyMode();
 
-  function group(key: Exclude<(typeof categories)[number][2], "guide">) {
+  function group(
+    key: Exclude<(typeof categories)[number][2], "guide" | "sound">,
+  ) {
     if (key === "layout")
       return {
         value: layouts.indexOf(currentLayout),
@@ -119,6 +124,11 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
     const [glyph, label, key] = categories[index];
     host.scrollTop = 0;
     host.innerHTML = "<h2>" + icon(glyph) + label + "</h2>";
+    sound = undefined;
+    if (key === "sound") {
+      sound = soundLevels(host, true);
+      return;
+    }
     if (key === "guide") {
       host.insertAdjacentHTML("beforeend", guide());
       return;
@@ -160,9 +170,16 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
   function change(host: HTMLElement, index: number, dir: number) {
     const key = categories[index][2];
     if (key === "guide") return;
+    if (key === "sound") return sound?.change(dir);
     const { value, labels, choose } = group(key);
     choose((value + dir + labels.length) % labels.length);
     render(host, index);
   }
-  return { render, change };
+  return {
+    render,
+    change,
+    confirm(host: HTMLElement, index: number) {
+      change(host, index, sound ? 0 : 1);
+    },
+  };
 }

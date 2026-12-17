@@ -6,6 +6,9 @@ import { seaLevel } from "../world/regions/lagoon/basin";
 // waterline or the selected height above the reef, so clicks still work.
 export class Swimming {
   private cycle = 0;
+  get strokePhase() {
+    return this.cycle;
+  }
   private blend = 0;
   private target = 0.78;
   altitude = 0.78;

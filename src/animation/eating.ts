@@ -12,6 +12,28 @@ const chewPeriod = 0.68;
 const chewCount = 3;
 const chewEnd = chewStart + chewPeriod * chewCount;
 
+// Emit at the same contacts that remove the bite, close the jaw and lift the
+// heart. The animation clock can be paused or interrupted between contacts.
+export type MealCue = "bite" | "chew" | "sip" | "swallow" | "heart";
+function mealCue(
+  before: number,
+  t: number,
+  drink: boolean,
+): MealCue | undefined {
+  const crosses = (mark: number) => before < mark && t >= mark;
+  if (drink) {
+    for (let i = 0; i < 3; i++)
+      if (crosses(biteTime + (i * 2 * Math.PI) / 15)) return "sip";
+    if (crosses(2.32)) return "swallow";
+    if (crosses(2.62)) return "heart";
+  } else {
+    if (crosses(biteTime)) return "bite";
+    for (let i = 0; i < chewCount; i++)
+      if (crosses(chewStart + (i + 0.73) * chewPeriod)) return "chew";
+    if (crosses(chewEnd + 0.13)) return "heart";
+  }
+}
+
 // Open wide once, then chew with a small, smooth jaw movement while the
 // paws hold the remaining food at chest height. Each cycle ends closed.
 function chewMotion(t: number) {
@@ -38,6 +60,7 @@ export class Eating {
   private rotation = new Quaternion();
   private elapsed = 0;
   kind?: SnackKind;
+  cue?: MealCue;
   facing = 0;
 
   constructor(private f: Friend) {}
@@ -55,6 +78,7 @@ export class Eating {
   }
 
   stop() {
+    this.cue = undefined;
     if (!this.kind || !this.props) return;
     if (this.serving) releaseFood(this.serving.food);
     this.serving = undefined;
@@ -68,8 +92,10 @@ export class Eating {
 
   update(dt: number) {
     if (!this.kind || !this.serving || !this.props) return;
+    const before = this.elapsed;
     const t = (this.elapsed += dt);
     const drink = this.serving.motion === "sip";
+    this.cue = mealCue(before, t, drink);
     const satisfiedAt = drink ? 2.49 : chewEnd;
     const finish = satisfiedAt + 1.06;
     if (t >= finish) return this.stop();

@@ -28,6 +28,7 @@ export function islandMap(
   toggle: () => void,
   journal: Journal,
   actors: Actor[],
+  onTurn: () => void,
 ) {
   const button = document.querySelector<HTMLButtonElement>("#map-button")!;
   button.innerHTML = mapIcon + "<span>地圖</span><kbd>Esc</kbd>";
@@ -159,6 +160,7 @@ export function islandMap(
     );
   }
   function turn(to: number) {
+    onTurn();
     const book = pages();
     index = (to + book.length) % book.length;
     const page = book[index];

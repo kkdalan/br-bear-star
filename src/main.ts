@@ -1,3 +1,4 @@
+import { audio } from "./audio/gameAudio";
 import { GameClock } from "./environment/clock";
 import { lighting } from "./environment/lighting";
 import { watchDisplay } from "./ui/watchDisplay";
@@ -31,6 +32,7 @@ import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
 
+audio.listen();
 await boot.modulesReady();
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
@@ -158,6 +160,7 @@ const travel = travelManager(
   },
   arrive,
   (p) => walk.start(actors[active], padPosition(p), others),
+  (gate) => audio.journey(gate),
 );
 function saveTrip() {
   if (!title.open) save(actors, active, journal, clock);
@@ -176,6 +179,7 @@ function selectActor(index: number) {
     previous.eating.stop();
     previous.pose.stuffing.held = false;
     active = index;
+    audio.select();
     showLayer(
       previous.layer !== actors[active].layer ||
         previous.pos.distanceTo(actors[active].pos) > 35,
@@ -183,7 +187,12 @@ function selectActor(index: number) {
   }
   select(active);
 }
-const map = islandMap(() => action("Escape"), journal, actors);
+const map = islandMap(
+  () => action("Escape"),
+  journal,
+  actors,
+  () => audio.page(),
+);
 function stopInput() {
   cancelPointer();
   orbit.cancelDrag();
@@ -201,8 +210,10 @@ function action(k: string) {
   if (travel.busy) return;
   if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
   if (k === "Escape") {
-    if (map.open) map.close();
-    else {
+    if (map.open) {
+      audio.page();
+      map.close();
+    } else {
       walk.cancel();
       stopInput();
       map.show(
@@ -233,6 +244,7 @@ function action(k: string) {
   }
   if (k === "eat" && !actors[active].airborne) {
     stopInput();
+    audio.page();
     snacks.show(actors[active].model.spec);
   }
   if (k === "sit") {
@@ -271,6 +283,7 @@ const pauseMenu = gameMenu({
 });
 const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
   active = restore(actors, journal, clock);
+  audio.start();
   const a = actors[active];
   showLayer(
     a.layer !== "surface" || !!realms.surface.regionAt(a.pos.x, a.pos.z)?.biome,
@@ -289,7 +302,10 @@ const cancelPointer = scenePointer(
   surfaces,
   scenery,
   selectActor,
-  (point) => walk.start(actors[active], point, others),
+  (point) => {
+    walk.start(actors[active], point, others);
+    if (walk.target) audio.tap();
+  },
 );
 function resize() {
   renderer.setPixelRatio(renderScale(devicePixelRatio));
@@ -312,6 +328,7 @@ function frame(now: number) {
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);
   last = now;
+  audio.background(actors[active], clock.minutes, !title.open && paused());
   if (title.open) {
     time += dt;
     title.animate(time, dt);
@@ -339,8 +356,10 @@ function frame(now: number) {
   actors.forEach((actor, i) => {
     if (actor.layer !== hero.layer) return;
     const t = time + i * 0.56;
-    if (i === active) actor.tick(t, dt, dir, others);
-    else actor.tick(t, dt);
+    if (i === active) {
+      const impact = actor.tick(t, dt, dir, others);
+      audio.follow(actor, dt, impact, travel.busy);
+    } else actor.tick(t, dt);
   });
   if (
     (hero.sitting || hero.wave > 0 || hero.eating.kind) &&

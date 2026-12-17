@@ -1,0 +1,94 @@
+.sound-levels {
+  display: grid;
+  gap: 0.46em;
+  margin-top: 1em;
+  color: #68472f;
+  font-variant-numeric: tabular-nums;
+}
+.sound-bar,
+.sound-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.sound-bar {
+  justify-content: space-between;
+  padding-bottom: 0.45em;
+}
+.sound-levels .menu-icon {
+  width: 1.32em;
+  height: 1.32em;
+}
+.sound-levels label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4.9em minmax(0, 1fr) 3.35em;
+  gap: 0.54em;
+  padding: 0.47em 0.68em;
+  border: 2px solid transparent;
+  border-radius: 0.83em;
+  background: #f5ebd8;
+  cursor: pointer;
+}
+.sound-levels label.adjusting,
+.sound-levels label:focus-within {
+  background: #e1f2e8;
+  border-color: #69ae97;
+  color: #235f52;
+}
+.sound-levels input[type="range"] {
+  accent-color: #31816d;
+  width: 100%;
+  margin: 0;
+  height: 1.65em;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.sound-levels output {
+  text-align: right;
+  color: #326d61;
+}
+#game-menu .mute-sound,
+#shortcuts .mute-sound {
+  font-size: 0.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  padding: 0.56em 0.98em;
+  border-radius: 2em;
+  color: #6e4730;
+  background: #f5e7cc;
+  box-shadow: none;
+}
+#game-menu .mute-sound[aria-pressed="true"],
+#shortcuts .mute-sound[aria-pressed="true"] {
+  background: #ffda81;
+  color: #5d351a;
+}
+#game-menu .mute-sound:is(.adjusting, :focus-visible),
+#shortcuts .mute-sound:focus-visible {
+  outline: 2px solid #36846c;
+  outline-offset: 2px;
+}
+#shortcuts .sound-levels {
+  border-top: 1px dashed #d7be96;
+  padding-top: 0.85em;
+  font-size: 15px;
+  gap: 0.28em;
+}
+#shortcuts .sound-levels label {
+  background: none;
+  padding: 0.21em 0;
+}
+#shortcuts .sound-bar {
+  padding-bottom: 0.1em;
+}
+@media (max-width: 540px) {
+  .sound-levels {
+    font-size: 14px;
+  }
+  .sound-levels label {
+    padding: 0.46em 0.34em;
+    gap: 0.33em;
+  }
+}

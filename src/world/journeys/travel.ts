@@ -22,6 +22,7 @@ export function travelManager(
   stop: () => void,
   arrive: (region: Region, at: Point) => boolean,
   approach: (p: Passage) => void,
+  onStart: (gate?: Passage | "midnight") => void,
 ) {
   let trip: Journey | undefined;
   const ui = voyageUI(interact);
@@ -55,6 +56,7 @@ export function travelManager(
     ui.hint("");
     trip = { to: world.get(to), at, gate, title, elapsed: 0, landed: false };
     ui.fade(0, "#fff6dc");
+    onStart(gate);
   }
   function interact() {
     if (trip || current().airborne) return;
@@ -64,6 +66,7 @@ export function travelManager(
     if (wait) {
       stop();
       clock.restore(0, clock.pinned);
+      onStart("midnight");
       ui.note("深夜 00:00", "朝前走進星光，讓它帶你升空");
     } else if (
       p.via === "return" ||

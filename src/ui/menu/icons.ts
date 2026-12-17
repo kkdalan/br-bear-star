@@ -1,4 +1,6 @@
 const paths = {
+  sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5.6q6 6.4 0 12.8"/>',
+  mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
   travel:
     '<rect x="2" y="7" width="20" height="13" rx="3"/><path d="M9 7V4h6v3M7 7v13m10-13v13M6 20v1m12-1v1"/>',
   characters:

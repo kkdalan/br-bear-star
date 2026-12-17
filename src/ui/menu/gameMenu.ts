@@ -117,7 +117,7 @@ export function gameMenu(game: GameActions) {
   }
   function confirm() {
     if (page === "settings") {
-      settings.change(settingsHost, cursor, 1);
+      settings.confirm(settingsHost, cursor);
       return;
     }
     if (page === "map" || primary.disabled) return;
@@ -194,9 +194,14 @@ export function gameMenu(game: GameActions) {
         : page === "map"
           ? icon("pin") + "第一次到訪新地區，小熊就會添一頁地圖"
           : page === "settings"
-            ? categories[cursor][2] !== "guide"
-              ? hints([["← →", "調整設定"]])
-              : icon("keys") + "目前的操作方式"
+            ? categories[cursor][2] === "sound"
+              ? hints([
+                  ["Enter", "切換項目"],
+                  ["← →", "調整音量"],
+                ])
+              : categories[cursor][2] !== "guide"
+                ? hints([["← →", "調整設定"]])
+                : icon("keys") + "目前的操作方式"
             : icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
     find(".menu-hints > div").innerHTML = tips;
     const keys = [["↑ ↓", "選擇"]];

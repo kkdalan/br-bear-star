@@ -1,3 +1,4 @@
+import { soundLevels } from "./soundLevels";
 import {
   choosePreference,
   options,
@@ -45,6 +46,7 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
       </div>`,
         )
         .join("")}
+      <div class="mix-options"></div>
       <h3>${keyboard}鍵盤配置</h3>
     </div>
     <div class="shortcut-row" aria-hidden="true"><span></span><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span><span>吃東西</span></div>
@@ -60,6 +62,7 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
     <button class="settings-done" type="button">完成</button>
   </section>`;
   document.body.append(panel);
+  const sound = soundLevels(panel.querySelector(".mix-options")!, false);
   for (const key of preferences) {
     const choices = panel.querySelectorAll<HTMLInputElement>(
       `input[name="${key}"]`,
@@ -107,6 +110,7 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
     close.setAttribute("aria-label", system ? "關閉系統設定" : "關閉鍵盤配置");
     panel.showModal();
     if (system) {
+      sound.refresh();
       panel.scrollTop = 0;
       close.focus({ preventScroll: true });
       return;
