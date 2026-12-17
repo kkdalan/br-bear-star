@@ -9,18 +9,56 @@ interface Portion {
   height: number; // Height from the centre to the top edge or straw tip.
 }
 interface Recipe {
+  subtitle: string;
+  description: string;
   name: string;
   motion: "bite" | "sip";
   build: (food: Group) => Portion;
 }
 
 export const menu = {
-  chicken: { name: "炸雞", motion: "bite", build: chicken },
-  cake: { name: "草莓蛋糕", motion: "bite", build: cake },
-  drink: { name: "草莓牛奶", motion: "sip", build: drink },
-  donut: { name: "甜甜圈", motion: "bite", build: donut },
-  taiyaki: { name: "鯛魚燒", motion: "bite", build: taiyaki },
-  biscuit: { name: "掌印餅乾", motion: "bite", build: biscuit },
+  chicken: {
+    subtitle: "Fried Chicken",
+    description: "外皮酥脆，咬一口還能聞到胡椒香。",
+    name: "炸雞",
+    motion: "bite",
+    build: chicken,
+  },
+  cake: {
+    subtitle: "Strawberry Cake",
+    description: "兩層鬆軟的海綿蛋糕，夾著奶油和草莓。",
+    name: "草莓蛋糕",
+    motion: "bite",
+    build: cake,
+  },
+  drink: {
+    subtitle: "Strawberry Milk",
+    description: "冰涼的草莓牛奶，散步後慢慢喝最舒服。",
+    name: "草莓牛奶",
+    motion: "sip",
+    build: drink,
+  },
+  donut: {
+    subtitle: "Donut",
+    description: "裹著巧克力糖霜，灑上彩色糖針。",
+    name: "甜甜圈",
+    motion: "bite",
+    build: donut,
+  },
+  taiyaki: {
+    subtitle: "Taiyaki",
+    description: "魚尾烤得酥酥脆脆，肚子裡藏著甜餡。",
+    name: "鯛魚燒",
+    motion: "bite",
+    build: taiyaki,
+  },
+  biscuit: {
+    subtitle: "Paw Cookie",
+    description: "烤得金黃的小掌印，帶著淡淡的奶油香。",
+    name: "掌印餅乾",
+    motion: "bite",
+    build: biscuit,
+  },
 } as const satisfies Record<string, Recipe>;
 
 export type SnackKind = keyof typeof menu;

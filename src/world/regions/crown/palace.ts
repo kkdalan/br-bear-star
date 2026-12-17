@@ -1,5 +1,5 @@
 import * as T from "three";
-import { group } from "../../core/shapes";
+import { group } from "../../../core/shapes";
 import {
   Bricks,
   litMould,
@@ -8,8 +8,8 @@ import {
   pi,
   sides,
   walnut,
-} from "../buildings/kit";
-import { crown } from "./regions";
+} from "../../buildings/kit";
+import type { Region } from "../types";
 
 const limestone = 0xdfd3ba,
   shade = 0xb6a297,
@@ -249,7 +249,7 @@ function curtain(b: Bricks) {
     }
   }
 }
-export function palace(scene: T.Scene) {
+export function palace(scene: T.Scene, crown: Region) {
   function part(
     name: string,
     x: number,
@@ -257,7 +257,7 @@ export function palace(scene: T.Scene) {
     build: (b: Bricks) => void,
     yaw = -pi / 2,
   ) {
-    const g = group(scene, crown.x + x, 14, z);
+    const g = group(scene, crown.x + x, 14, crown.z + z);
     g.name = name;
     g.rotation.y = yaw;
     const b = new Bricks();

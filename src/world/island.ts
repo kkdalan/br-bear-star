@@ -5,7 +5,6 @@ import { sea } from "./archipelago/water";
 import { bridges, regions, home } from "./archipelago/regions";
 import { directions, makeBridge, makeLand } from "./archipelago/terrain";
 import { woods, landmarksBeyond } from "./archipelago/scenery";
-import { palace } from "./archipelago/palace";
 import { plantTurf } from "./botany/turf";
 import { plantTrees } from "./botany/trees";
 import { plantMeadow } from "./botany/garden";
@@ -66,7 +65,6 @@ export function island(scene: T.Scene, light: SkyUniforms) {
   for (const b of bridges) surfaces.push(makeBridge(scene, b));
   directions(scene);
   landmarksBeyond(scene);
-  palace(scene);
   const animateWorld = (t: number, minutes: number) => {
     setWindowLights(light.darkness.value);
     updateLandmarks(t, minutes);

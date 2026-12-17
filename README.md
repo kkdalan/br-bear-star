@@ -2,6 +2,8 @@
 
 和小熊、灰白小貓與穿黃衣的垂耳小狗一起散步，從蜜灣島走到遠方的星冠王城。一次只操控一隻布偶。選中的布偶腳下有金色圓圈，其餘布偶會留在原地，保留站姿或坐姿。
 
+[世界觀與區域規劃](docs/world.md) · [積木風格概念圖](docs/world-concept.png) · [世界分層草圖](docs/world.svg)
+
 [掌印載入動畫](previews/loading.gif) · [遊戲開始畫面](previews/welcome.png) · [拉遠鏡頭](previews/wide-view.png) · [三隻布偶合照](previews/three-friends.png) · [小狗與花店盆景](previews/puppy.png)
 
 ## 開始遊戲
@@ -167,16 +169,29 @@ npm test
 
 以上為短時間的固定視角抽測，長時間遊玩、Safari 與觸控實機仍待驗收。
 
+## 擴充世界和地圖簿
+
+1. 參考 `src/world/regions/cape/` 建立新區域。用固定 ID 指定所在層、中心、半徑、步道、坡高、色票和樹林種子。區域內的位置以中心為原點，向北為負 Z。建築的 `build` 組裝積木，`r` 決定碰撞範圍。大型地標可用 `decorate` 組裝並在 `blockers` 設定額外碰撞。
+2. 在該區域的 `sketch.ts` 實作手繪地標，設定 `notebook.anchor` 和選用的 `reveal`，分別決定圖案位置和探索判定點。地形與地圖共用步道。蜜灣島保留原有的不規則手繪詳圖。
+3. 在 `src/world/regions/index.ts` 註冊區域及橋梁。地表總圖會按全部區域的邊界調整比例。存檔沿用原本的座標與半徑，讀取時換算到新的範圍。地圖顏色按走過的位置分塊配置記憶體。
+4. `createWorld` 分開查詢地表、海底、天上和星空。橋梁連接同一層，跨層入口使用 `Passage`，入口和出口都採各自區域的局部座標。`passageAt` 依位置和時間判定入口，星光限定深夜。每層可各自建立 `Exploration`。目前遊戲只載入、繪製及儲存地表，其他層尚未開放。
+
+## 擴充背包
+
+- 道具使用 `src/items/types.ts` 的 `BagItem`。種類包含食物、飾品、工具、服裝與收藏品。定義圖示、說明、3D 預覽和使用動作。缺少使用動作時，可用按鈕文字說明限制。
+- 全員共用道具由 `src/items/inventory.ts` 組合。專屬道具直接列入角色的 `personalItems`。背包優先選取專屬物品，其他角色預選最愛的餐點。小熊手錶是飾品的範例。
+- `tests/modules.mjs` 隨 `npm test` 在獨立瀏覽器環境中暫時加入第四隻布偶、工具、第七座島和一座橋。測試也檢查遠方地形加入後的舊存檔換算、不同世界層的探索紀錄和深夜入口時段。測試內容不打包到遊戲。
+
 ## 新增餐點與調整動作
 
 - 在 src/food/ 建立模型函式，以布偶雙手之間為原點，回傳握持半寬 width 和頂端高度 height。吸管的前後偏移可用 depth 設定。模型中名為 bite 的部件會在第一口後消失。
-- 在 src/food/menu.ts 登記識別碼、名稱、動作 bite 或 sip 及模型函式，並在 src/ui/menu/pages.ts 的 treats 補上背包顯示的英文名稱與簡介。src/ui/snackTray.ts 讀取清單，src/ui/foodPreviews.ts 用同一套模型產生縮圖。
+- 在 src/food/menu.ts 登記識別碼、名稱、英文名稱、簡介、動作 bite 或 sip 及模型函式。src/items/food/ 會自動建立背包項目和使用動作。src/ui/snackTray.ts 讀取清單，src/ui/foodPreviews.ts 用同一套模型產生縮圖。
 - 在角色規格 snack 設定 favorite 與頭部局部座標 mouth。src/animation/eating.ts 依嘴巴位置和食物尺寸計算抬手、咀嚼與喝飲料的動作。src/animation/snackProps.ts 建立碎屑和愛心。進食動作只屬於當前場景，不寫入存檔。
 
 ## 新增布偶與植物
 
 1. 以 src/characters/puppy.ts 為例，建立符合 CharacterSpec 的模組。給布偶固定且唯一的 id，設定名稱、頭像、出生位置、外型與服裝。選單使用 displayName 顯示英文名，outfit 顯示目前穿搭。共用動作之外的耳朵、尾巴擺動可放在 animate。
-2. 在 src/characters/roster.ts 匯入模組並加入 cast。清單順序決定頭像和數字快捷鍵，存檔按 id 對應。重新排序時請保留原有 id。
+2. 可用 abilities 覆寫步速 walk、跑速 run、起跳速度 takeoff，預設值見 src/characters/abilities.ts。把模組加入 src/characters/roster.ts 的 createRoster 清單後，開場合照、切換角色、選單和地圖會共用這份名冊。清單順序決定頭像和數字快捷鍵，存檔按 id 對應。重新排序時請保留原有 id。
 3. 執行建置與瀏覽器測試，檢查新布偶和其他角色的間距、地圖圖釘與互動。測試中的角色數、畫面座標和預設選角需與新陣容一起更新。
 
 場景的積木植物位於 src/world/botany。pieces.ts 提供插槽、枝節、葉片和花瓣等共用零件，trees.ts 組裝樹木與盆景，garden.ts 管理草叢、花朵與店前盆栽。場景使用實例化繪製重複零件。materials.ts 管理樹皮紋理、葉脈、花瓣透光與材質粗糙度，turf.ts 用同一組草色分布產生地表紋理與立體細草。樹下的環境遮蔽在載入時繪製，枝葉與花朵的日照陰影則由主光源即時投射。
@@ -184,14 +199,14 @@ npm test
 ## 程式入口
 
 - src/ui/menu/ 包含遊戲選單。gameMenu.ts 負責分頁、導覽與遊戲動作，pages.ts 定義各頁項目，settings.ts 管理操作說明和設定，showcase.ts 使用獨立姿勢展示角色與食物。地圖直接共用 src/ui/map.ts 的圖面、頭像與探索紀錄。
-- src/main.ts 負責場景和逐幀更新。src/config/settings.ts 的 timeSettings 設定起始時間和流速。src/environment/clock.ts 管理遊戲時間和錶針角度，lighting.ts 管理日夜光線。src/ui/menu/watch.ts 組裝手錶，src/ui/watchDisplay.ts 提供共用的時間顯示。
+- src/main.ts 負責場景和逐幀更新。src/config/settings.ts 的 timeSettings 設定起始時間和流速。src/environment/clock.ts 管理遊戲時間和錶針角度，lighting.ts 管理日夜光線。src/items/accessories/watchModel.ts 組裝手錶，src/ui/watchDisplay.ts 提供共用的時間顯示。
 - src/ui/boot.ts 負責掌印載入進度，src/ui/welcome.ts 負責開場取景與主選單，src/ui/shortcuts.ts 共用鍵盤配置與系統設定，src/config/preferences.ts 管理畫面與滾輪偏好。
 - src/characters/friends.ts 的 createFriend 回傳角色節點，src/animation/pose.ts 控制動作。日後可在工廠函式改用 GLB 並對應同一組節點。
 - src/characters/groom.ts 與 coat.ts 控制絨毛和花色，textiles.ts 產生衣料織紋與接縫。src/interaction/pointer.ts 區分選角、長按撫摸、點地及拖曳，src/animation/stuffing.ts 模擬壓縮、回彈與慣性。
 - src/interaction/walk.ts 控制自動行走及抵達減速，src/physics/path.ts 依場景障礙物與未選取布偶的碰撞範圍規劃路線，src/ui/destination.ts 繪製腳印標記。
 - src/physics/jump.ts 以世界座標分段計算上升、下墜與坡面接地。src/config/settings.ts 的 jumpSettings 設定重力、起跳初速與空中操控。平地起跳初速為 4 m/s，上升時重力為 9.81 m/s²，通過最高點後下墜加速度調為 2.25 倍。跳高約 0.82 公尺，上升約 0.41 秒，下墜約 0.27 秒。
 - src/characters/controller.ts 維護每隻布偶的獨立動作，src/ui/selection.ts 標示目前選取的布偶。
-- src/world/archipelago/ 的 regions.ts 統一區域座標、橋面、步道路線與坡高，sites.ts 定義地標、樹林與障礙，terrain.ts、scenery.ts、palace.ts 組裝地景和建築。daylight.ts 與 water.ts 共用日月方向與天色，繪製雲層、星空及淺海波光。
+- src/world/regions/ 的六個區域各自定義場景和手繪地標。src/world/archipelago/ 的 regions.ts 計算橋面、路線與坡高，sites.ts 匯整地標、樹林與障礙，terrain.ts、scenery.ts 依區域設定組裝地景和建築。daylight.ts 與 water.ts 共用日月方向與天色，繪製雲層、星空及淺海波光。
 - src/world/layout.ts 管理地標座標、地形高度、步道及碰撞資料。src/world/ground.ts 建立坡面與道路，src/world/landmarks.ts 建立小城、風車和沙灘物件。
 - src/world/buildings/ 中的 styles.ts 定義店種和色票，kit.ts 共用積木零件與材質，windows.ts、store.ts、goods.ts、roofs.ts 分別建立窗戶、店面、商品與屋頂。plan.ts 共用門、牆與碰撞尺寸，interior.ts 建立一樓陳列。index.ts 組裝每間房屋，按零件種類合併實例繪製。src/camera/occlusion.ts 檢查攝影機到角色之間的遮擋。
 - src/ui/map.ts 顯示布偶位置與地名。只有主畫面 src/interaction/pointer.ts 的地面點選會啟動自動行走。src/ui/atlas/sketchbook.ts 以世界座標生成群島總圖和新增的地方詳圖。蜜灣島詳圖由 src/ui/atlas/projection.ts 將不規則的手繪海岸線與原有 3D 島嶼的可行走範圍雙向對應，圖上的距離不是等比例。src/ui/atlas/faces.ts 排列布偶頭像。src/world/exploration.ts 以公尺記錄走過的位置，src/ui/chart.ts 依探索範圍顯示插畫的顏色。

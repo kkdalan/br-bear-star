@@ -1,3 +1,4 @@
+import type { Abilities } from "../characters/abilities";
 import { commandFor, currentLayout } from "./layout";
 import { Vector3 } from "three";
 
@@ -117,7 +118,7 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
   return clearInput;
 }
 
-export function input(yaw: number) {
+export function input(yaw: number, abilities: Abilities) {
   const now = performance.now();
   const [forward, left, backward, right] = directions.map(([arrow, letter]) => {
     const down =
@@ -132,5 +133,7 @@ export function input(yaw: number) {
     .clampLength(0, 1);
   const running =
     keys.has("ShiftLeft") || keys.has("ShiftRight") || axis.length() > 0.9;
-  return dir.applyAxisAngle(up, yaw).multiplyScalar(running ? 6 : 3);
+  return dir
+    .applyAxisAngle(up, yaw)
+    .multiplyScalar(running ? abilities.run : abilities.walk);
 }

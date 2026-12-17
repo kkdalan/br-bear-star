@@ -3,11 +3,6 @@ import {
   bridges,
   regions,
   home,
-  crown,
-  maple,
-  farm,
-  pines,
-  cape,
   tracks,
   type Point,
   type Region,
@@ -16,10 +11,24 @@ import { woodland, sequence } from "../../world/archipelago/sites";
 import { onPaper } from "./projection";
 
 export type Page = Region | undefined;
+// Leave room for the coast, pencil labels and the page heading as the world grows.
+export function overview(lands: readonly Region[]) {
+  const left = Math.min(...lands.map((r) => r.x - r.r)),
+    right = Math.max(...lands.map((r) => r.x + r.r));
+  const top = Math.min(...lands.map((r) => r.z - r.r)),
+    bottom = Math.max(...lands.map((r) => r.z + r.r));
+  const scale = Math.min(5.31, 1408 / (right - left), 824 / (bottom - top));
+  return {
+    scale,
+    cx: 768 - ((right + left) * scale) / 2,
+    cy: 513 - ((top + bottom) * scale) / 2,
+  };
+}
+const atlas = overview(regions);
 export function sheet(page: Page) {
-  const scale = page ? 432 / page.r : 5.31;
-  const cx = page ? 768 - page.x * scale : 540,
-    cy = page ? 526 - page.z * scale : 553;
+  const scale = page ? 432 / page.r : atlas.scale;
+  const cx = page ? 768 - page.x * scale : atlas.cx,
+    cy = page ? 526 - page.z * scale : atlas.cy;
   return {
     scale,
     paper: (x: number, z: number) =>
@@ -231,14 +240,7 @@ export function drawings(page: Page) {
     const center = paper(r.x, r.z),
       boundary = coast(r),
       rad = r.r * scale;
-    const color =
-      r === farm
-        ? "#dbc47e"
-        : r === maple
-          ? "#d1aa77"
-          : r === cape
-            ? "#ddc992"
-            : "#a3b982";
+    const color = r.notebook.color;
     stroke(boundary, "#a1a875", 6, "#f4e7c4");
     c.save();
     c.clip();
@@ -252,25 +254,7 @@ export function drawings(page: Page) {
       c.stroke();
     }
     c.restore();
-    const paths =
-      r === home
-        ? ([
-            ...tracks.home,
-            [
-              [0, -21],
-              [1, -14],
-              [-2, -5],
-              [0, 0],
-              [-13, 8],
-              [0, 13],
-              [18, 13],
-            ],
-            [
-              [0, 0],
-              [0, 13],
-            ],
-          ] as Point[][])
-        : tracks[r.id];
+    const paths = [...tracks[r.id], ...(r.notebook.paths ?? [])];
     for (const path of paths) {
       const line = path.map(
         ([x, z]) => paper(r.x + x, r.z + z).toArray() as Point,
@@ -292,7 +276,7 @@ export function drawings(page: Page) {
       ink,
       5,
     );
-    if (r === pines || r === crown) {
+    if (r.forest.trees === "fir") {
       stroke(
         [
           [-16, -6],
@@ -316,14 +300,21 @@ export function drawings(page: Page) {
       );
     } else {
       const col =
-        r === maple
+        r.forest.trees === "maple"
           ? rand() > 0.48
             ? red
             : "#dd944c"
-          : r === farm
+          : r.forest.trees === "orchard"
             ? "#96a15e"
             : pine;
-      oval(0, -19, 16, 15, col, r === maple ? "#f2bd79" : "#c2cd88");
+      oval(
+        0,
+        -19,
+        16,
+        15,
+        col,
+        r.forest.trees === "maple" ? "#f2bd79" : "#c2cd88",
+      );
       stroke(
         [
           [-12, -14],
@@ -354,18 +345,7 @@ export function drawings(page: Page) {
         const p = pos(x, z);
         tree(p.x, p.y, r, 0.82);
       }
-    const p =
-      r === cape
-        ? pos(-5, -3)
-        : r === farm
-          ? pos(-6, -2)
-          : r === pines
-            ? pos(-5, -5)
-            : r === maple
-              ? pos(2, -5)
-              : r === crown
-                ? pos(4, 0)
-                : pos(6, 8);
+    const p = pos(...r.notebook.anchor);
     // A landmark is drawn as a whole once its foot is reached. Keep the
     // tall skyline separate from the mask that reveals the trail underneath.
     const base = c;
@@ -376,7 +356,7 @@ export function drawings(page: Page) {
     c.lineJoin = c.lineCap = "round";
     c.translate(224, 288);
     c.scale(2, 2);
-    const s = page ? 1.54 : 0.88;
+    const s = page ? 1.54 : (0.88 * scale) / 5.31;
     function house(x: number, y: number, col: string) {
       stroke(
         [
@@ -423,238 +403,20 @@ export function drawings(page: Page) {
           6,
         );
     }
-    if (r === crown) {
-      stroke(
-        [
-          [-95, 32],
-          [-42, -42],
-          [-9, -16],
-          [24, -52],
-          [101, 32],
-        ],
-        "#8d998d",
-        5,
-        "#c8cbbb",
-      );
-      for (const [x, y] of [
-        [0, -100],
-        [-43, -62],
-        [43, -62],
-      ]) {
-        stroke(
-          [
-            [x - 16, 22],
-            [x - 16, y + 31],
-            [x + 16, y + 31],
-            [x + 16, 22],
-            [x - 16, 22],
-          ],
-          ink,
-          4,
-          "#fff2ce",
-        );
-        stroke(
-          [
-            [x - 21, y + 29],
-            [x, y - 15],
-            [x + 21, y + 29],
-            [x - 21, y + 29],
-          ],
-          blue,
-          4,
-          "#819dbb",
-        );
-        stroke(
-          [
-            [x, y - 13],
-            [x, y - 32],
-            [x + 21, y - 26],
-            [x, y - 21],
-          ],
-          red,
-          3,
-          red,
-        );
-        stroke(
-          [
-            [x, y + 54],
-            [x, y + 45],
-          ],
-          blue,
-          5,
-        );
-      }
-      stroke(
-        [
-          [-48, 23],
-          [-48, -17],
-          [-17, -17],
-          [0, -30],
-          [17, -17],
-          [48, -17],
-          [48, 23],
-          [-48, 23],
-        ],
-        ink,
-        4,
-        "#f6dfad",
-      );
-      stroke(
-        [
-          [-10, 22],
-          [-10, 4],
-          [0, -5],
-          [10, 4],
-          [10, 22],
-        ],
-        ink,
-        4,
-        blue,
-      );
-    } else if (r === maple) {
-      for (const x of [-31, 31])
-        stroke(
-          [
-            [x, 19],
-            [x, -53],
-          ],
-          red,
-          9,
-        );
-      stroke(
-        [
-          [-54, -51],
-          [54, -51],
-        ],
-        red,
-        11,
-      );
-      stroke(
-        [
-          [-44, -30],
-          [44, -30],
-        ],
-        red,
-        7,
-      );
-      stroke(
-        [
-          [-61, -62],
-          [-43, -57],
-          [42, -57],
-          [61, -62],
-        ],
-        ink,
-        6,
-      );
-    } else if (r === cape) {
-      stroke(
-        [
-          [-19, 24],
-          [-12, -41],
-          [12, -41],
-          [19, 24],
-          [-19, 24],
-        ],
-        ink,
-        5,
-        "#ffefd8",
-      );
-      stroke(
-        [
-          [-14, -13],
-          [14, -13],
-        ],
-        red,
-        13,
-      );
-      stroke(
-        [
-          [-14, -41],
-          [14, -41],
-        ],
-        red,
-        7,
-      );
-      stroke(
-        [
-          [-15, -44],
-          [-15, -65],
-          [15, -65],
-          [15, -44],
-        ],
-        ink,
-        4,
-        "#f6d487",
-      );
-      stroke(
-        [
-          [-23, -64],
-          [0, -82],
-          [23, -64],
-          [-23, -64],
-        ],
-        red,
-        4,
-        red,
-      );
-    } else if (r === pines) {
-      house(0, 15, red);
-      tree(-45, 24, r, 1.35);
-      tree(35, 22, r, 1.64);
-    } else if (r === farm) {
-      house(0, 16, red);
-      for (const x of [-52, 46, 68]) {
-        stroke(
-          [
-            [x, -16],
-            [x, 18],
-          ],
-          pine,
-          4,
-        );
-        oval(x, -16, 11, 11, gold, "#e8bb50");
-        oval(x, -16, 4, 4, ink, ink);
-      }
-    } else {
-      house(0, 8, red);
-      house(46, 20, blue);
-      stroke(
-        [
-          [-68, 6],
-          [-58, -39],
-          [-48, -39],
-          [-37, 6],
-          [-68, 6],
-        ],
-        ink,
-        4,
-        "#fff1d5",
-      );
-      stroke(
-        [
-          [-75, -66],
-          [-31, -21],
-        ],
-        red,
-        8,
-      );
-      stroke(
-        [
-          [-31, -66],
-          [-75, -21],
-        ],
-        red,
-        8,
-      );
-    }
+    r.notebook.draw({
+      stroke,
+      oval,
+      house,
+      tree: (x, y, size) => tree(x, y, r, size),
+      ink,
+      red,
+      pine,
+      blue,
+      gold,
+    });
     c = base;
-    const world = sheet(page).world(p.x, p.y);
-    if (r === crown) world[0] = r.x - 4;
-    if (r === home) {
-      world[0] = 0;
-      world[1] = 0;
-    }
+    const [dx, dz] = r.notebook.reveal ?? r.notebook.anchor;
+    const world: Point = [r.x + dx, r.z + dz];
     landmarks.push({
       href: icon.toDataURL(),
       x: p.x - 112 * s,

@@ -1,3 +1,4 @@
+import { standardAbilities, type Abilities } from "./abilities";
 import * as T from "three";
 import { groundNormal, heightAt } from "../world/layout";
 import { Eating } from "../animation/eating";
@@ -7,6 +8,7 @@ import { JumpMotion } from "../physics/jump";
 import { move } from "../physics/move";
 import type { Friend } from "./friends";
 export class Actor {
+  readonly abilities: Abilities;
   pose = new Pose();
   eating: Eating;
   velocity = new T.Vector3();
@@ -16,6 +18,7 @@ export class Actor {
   shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
+    this.abilities = { ...standardAbilities, ...model.spec.abilities };
     this.eating = new Eating(model);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
@@ -59,7 +62,10 @@ export class Actor {
   jump() {
     this.eating.stop();
     const normal = groundNormal(this.pos.x, this.pos.z);
-    this.flight.launch(-normal.dot(this.velocity) / normal.y);
+    this.flight.launch(
+      -normal.dot(this.velocity) / normal.y,
+      this.abilities.takeoff,
+    );
   }
   tick(t: number, dt: number, dir?: T.Vector3, others?: readonly T.Vector3[]) {
     if (dir) {

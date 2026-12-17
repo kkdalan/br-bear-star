@@ -1,3 +1,4 @@
+import { watch } from "../items/accessories/watch";
 import { ball, group, line } from "../core/shapes";
 import { coat, muzzleCream } from "./coat";
 import { groom } from "./groom";
@@ -8,6 +9,7 @@ const caramel = 0xc48650;
 
 export const bear: CharacterSpec = {
   id: "bear",
+  personalItems: [watch],
   name: "小熊",
   displayName: "Br. Bear",
   outfit: "天空藍帽 T",

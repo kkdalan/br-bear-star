@@ -10,11 +10,11 @@ export class JumpMotion {
     return this.height > 0 || this.speed > 0;
   }
 
-  launch(climbSpeed: number) {
+  launch(climbSpeed: number, speed = takeoffSpeed) {
     if (this.airborne) return;
     // Keep the uphill component of kinetic energy so a running plush can
     // leave even the steepest part of the path.
-    this.speed = Math.hypot(takeoffSpeed, Math.max(0, climbSpeed));
+    this.speed = Math.hypot(speed, Math.max(0, climbSpeed));
   }
 
   // Integrate the feet in world space. The terrain only determines contact.

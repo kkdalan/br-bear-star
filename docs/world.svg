@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 925" width="1200" height="925" role="img" aria-labelledby="title desc">
+<title id="title">Br. Bear Star 小熊的世界筆記</title>
+<desc id="desc">世界概念剖面圖。海底有皇宮，地表有火焰山、蜜灣群島及冰雪王國。雲梯與深夜星光是兩條獨立的上行路線，分別通往神殿和星座。</desc>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#283451"/><stop offset=".22" stop-color="#615d82"/><stop offset=".46" stop-color="#f6cfb4"/><stop offset=".66" stop-color="#fff0cc"/><stop offset=".68" stop-color="#8ac9c6"/><stop offset="1" stop-color="#336881"/></linearGradient>
+<linearGradient id="light" x2="0" y2="1"><stop stop-color="#ffefbc" stop-opacity=".05"/><stop offset="1" stop-color="#fff3b0" stop-opacity=".88"/></linearGradient>
+<pattern id="line" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke="#ffedd8" stroke-width="2" opacity=".14"/></pattern>
+<g id="star" fill="#ffe598"><path d="M0 -13 Q2 -2 11 0 Q2 2 0 13 Q-2 2 -11 0 Q-2 -2 0 -13"/></g>
+<g id="cloud" fill="#fff4dc" stroke="#eed5bf" stroke-width="3"><path d="M-87 1 Q-105 -25 -61 -26 Q-55 -55 -23 -45 Q11 -95 43 -41 Q80 -50 80 -24 Q111 -23 98 2 Q51 15 -87 1Z"/></g>
+<g id="tower" stroke="#525a70" stroke-width="3" stroke-linejoin="round"><path d="M-18 0V-67H18V0" fill="#f9e1bc"/><path d="M-23 -67L0 -117L23 -67Z" fill="currentColor"/><path d="M-4 -30V-48Q0 -56 4 -48V-30Z" fill="#f6bb64"/><path d="M0 -117V-132L19 -126L0 -121" fill="#ed9974"/></g>
+<g id="castle"><use xlink:href="#tower" transform="translate(0 -14) scale(1.2)"/><path d="M-60 -55H60V0H-60Z" stroke="#525a70" stroke-width="3" fill="#f4d5ad"/><use xlink:href="#tower" x="-55"/><use xlink:href="#tower" x="55"/><path d="M-17 0V-22Q0 -55 17 -22V0Z" fill="#636481" stroke="#525a70" stroke-width="3"/></g>
+<g id="tree"><path d="M0 3V-36" stroke="#755646" stroke-width="6"/><path d="M-20 -9L-9 -29H-15L0 -55L16 -29H10L20 -9Z" fill="#508071" stroke="#3e6964" stroke-width="3" stroke-linejoin="round"/></g>
+<g id="home" stroke="#856350" stroke-width="3" stroke-linejoin="round"><path d="M-27 0V-38H27V0Z" fill="#ffedc2"/><path d="M-37 -35L0 -64L37 -35Z" fill="#d87a59"/><path d="M-7 0V-21H7V0" fill="#866455"/><path d="M14 -25H21V-14H14Z" fill="#ffc56f"/></g>
+<g id="fish" fill="#ffe3a2"><path d="M0 0Q16 -17 34 0Q16 17 0 0L-10 8V-8Z"/><circle cx="25" cy="-1" r="1.7" fill="#44566a"/></g>
+<style>text{font-family:"PingFang TC","Noto Sans TC",sans-serif;font-size:23px;font-weight:650;letter-spacing:2px;fill:#fff4d9} .small{font-size:16px;font-weight:500;letter-spacing:1px} .land{fill:#534454} .route{fill:none;stroke:#fff3be;stroke-width:3;stroke-linecap:round;stroke-dasharray:3 10}</style>
+</defs>
+<rect width="1200" height="925" rx="28" fill="url(#sky)"/>
+<path d="M0 609Q188 592 355 609T740 606T1200 614V655H0Z" fill="#8ac9c6"/>
+<path d="M0 660Q230 632 423 677T774 661T1200 650V898Q1200 925 1172 925H28Q0 925 0 898Z" fill="#296486" opacity=".26"/>
+<rect width="1200" height="925" rx="28" fill="url(#line)"/>
+<text x="52" y="65" style="font-size:34px;font-family:Georgia,serif;letter-spacing:1px">Br. Bear Star</text>
+<text x="54" y="100" style="font-size:19px;letter-spacing:5px">小熊的世界筆記</text>
+<g fill="#fff1c2">
+<circle cx="532" cy="234" r="2" opacity=".7"/><circle cx="365" cy="82" r="1" opacity=".7"/><circle cx="557" cy="121" r="2" opacity=".6"/><circle cx="1156" cy="154" r="2" opacity=".5"/><circle cx="771" cy="119" r="1.5" opacity=".6"/><circle cx="92" cy="157" r="1.5" opacity=".3"/><circle cx="1012" cy="193" r="1" opacity=".5"/><circle cx="647" cy="114" r="1.5" opacity=".8"/><circle cx="429" cy="215" r="1" opacity=".6"/><circle cx="378" cy="140" r="1" opacity=".3"/><circle cx="251" cy="230" r="2" opacity=".7"/><circle cx="1158" cy="138" r="1" opacity=".8"/><circle cx="923" cy="126" r="1" opacity=".5"/><circle cx="263" cy="144" r="2" opacity=".4"/><circle cx="767" cy="135" r="1.5" opacity=".3"/><circle cx="1096" cy="215" r="1.5" opacity=".8"/><circle cx="55" cy="131" r="2" opacity=".3"/><circle cx="1005" cy="151" r="2" opacity=".7"/><circle cx="238" cy="154" r="1.5" opacity=".7"/><circle cx="976" cy="234" r="2" opacity=".3"/><circle cx="704" cy="127" r="2" opacity=".3"/><circle cx="870" cy="163" r="1.5" opacity=".4"/><circle cx="994" cy="170" r="1.5" opacity=".4"/><circle cx="1140" cy="33" r="1.5" opacity=".6"/><circle cx="664" cy="157" r="2" opacity=".7"/><circle cx="941" cy="71" r="2" opacity=".5"/><circle cx="637" cy="84" r="1.5" opacity=".4"/><circle cx="1160" cy="183" r="1.5" opacity=".4"/><circle cx="984" cy="208" r="1" opacity=".8"/><circle cx="355" cy="193" r="1.5" opacity=".8"/><circle cx="192" cy="162" r="2" opacity=".7"/><circle cx="614" cy="168" r="2" opacity=".7"/><circle cx="930" cy="206" r="1.5" opacity=".6"/><circle cx="815" cy="24" r="2" opacity=".8"/><circle cx="605" cy="55" r="2" opacity=".6"/><circle cx="859" cy="183" r="1.5" opacity=".5"/><circle cx="689" cy="122" r="2" opacity=".8"/><circle cx="709" cy="161" r="1.5" opacity=".6"/><circle cx="1081" cy="210" r="2" opacity=".5"/><circle cx="1013" cy="175" r="1" opacity=".3"/><circle cx="475" cy="226" r="1.5" opacity=".5"/><circle cx="706" cy="230" r="1" opacity=".7"/><circle cx="594" cy="28" r="1.5" opacity=".3"/><circle cx="626" cy="135" r="1" opacity=".7"/><circle cx="1025" cy="206" r="2" opacity=".7"/><circle cx="595" cy="40" r="2" opacity=".6"/><circle cx="1065" cy="171" r="1" opacity=".4"/><circle cx="925" cy="67" r="2" opacity=".3"/><circle cx="55" cy="177" r="2" opacity=".7"/><circle cx="361" cy="217" r="2" opacity=".6"/><circle cx="1105" cy="157" r="1.5" opacity=".6"/><circle cx="455" cy="145" r="1" opacity=".6"/><circle cx="973" cy="123" r="1" opacity=".7"/><circle cx="639" cy="149" r="1" opacity=".7"/><circle cx="431" cy="57" r="2" opacity=".3"/><circle cx="1084" cy="71" r="1.5" opacity=".5"/><circle cx="493" cy="223" r="1.5" opacity=".4"/><circle cx="207" cy="191" r="1" opacity=".6"/><circle cx="1149" cy="73" r="1" opacity=".6"/><circle cx="429" cy="160" r="1" opacity=".3"/><circle cx="362" cy="228" r="2" opacity=".3"/><circle cx="999" cy="207" r="1.5" opacity=".7"/><circle cx="423" cy="24" r="1.5" opacity=".5"/><circle cx="643" cy="41" r="1" opacity=".7"/><circle cx="654" cy="44" r="1" opacity=".3"/><circle cx="414" cy="35" r="1.5" opacity=".8"/><circle cx="700" cy="41" r="1" opacity=".8"/><circle cx="818" cy="93" r="1" opacity=".8"/><circle cx="1066" cy="231" r="1.5" opacity=".5"/><circle cx="161" cy="133" r="1" opacity=".3"/><circle cx="1030" cy="103" r="1" opacity=".8"/><circle cx="1126" cy="30" r="1.5" opacity=".8"/><circle cx="711" cy="68" r="2" opacity=".5"/><circle cx="1018" cy="213" r="1" opacity=".7"/><circle cx="885" cy="144" r="1" opacity=".5"/><circle cx="138" cy="194" r="1" opacity=".3"/><circle cx="964" cy="122" r="2" opacity=".7"/><circle cx="380" cy="65" r="1.5" opacity=".6"/><circle cx="210" cy="214" r="2" opacity=".8"/><circle cx="917" cy="96" r="2" opacity=".7"/><circle cx="394" cy="122" r="2" opacity=".5"/></g>
+<path d="M525 607L840 173L595 608Z" fill="url(#light)"/>
+<path d="M560 593 Q690 354 840 173" class="route"/>
+<g stroke="#ffe59a" stroke-width="2.4" fill="none"><path d="M698 82L774 118L840 173L921 100L989 117L1079 59M774 118L835 50L921 100"/></g>
+<use xlink:href="#star" x="698" y="82"/><use xlink:href="#star" x="774" y="118"/><use xlink:href="#star" x="835" y="50"/><use xlink:href="#star" x="921" y="100"/><use xlink:href="#star" x="989" y="117"/><use xlink:href="#star" x="1079" y="59"/>
+<circle cx="840" cy="173" r="24" stroke="#ffe4a1" stroke-width="2" fill="#ffea9c" fill-opacity=".18"/><use xlink:href="#star" transform="translate(840 173) scale(1.4)"/>
+<text x="1020" y="161" text-anchor="middle" style="font-size:29px">星空世界</text><text x="934" y="201" text-anchor="middle" class="small">星座連接點</text>
+<use xlink:href="#cloud" transform="translate(90 320) scale(.64)"/><use xlink:href="#cloud" transform="translate(1105 346) scale(.59)"/>
+<g transform="translate(342 286)" stroke="#86675a" stroke-linejoin="round" stroke-width="3" fill="#fff3cd">
+<path d="M-86 0H86V-14H-86Z M-76 -14H76V-24H-76Z"/>
+<path d="M-66 -24V-87H-50V-24ZM-27 -24V-87H-11V-24ZM11 -24V-87H27V-24ZM50 -24V-87H66V-24Z"/>
+<path d="M-87 -87L0 -134L87 -87Z" fill="#ebba7c"/><path d="M-59 -94L0 -124L59 -94Z" fill="#9a7080"/><use xlink:href="#star" y="-107" stroke="none"/>
+</g>
+<use xlink:href="#cloud" transform="translate(335 318) scale(1.54 .79)"/>
+<text x="466" y="248">天上神殿</text>
+<g stroke="#d9b09c" stroke-width="2" fill="#fff6df" stroke-linejoin="round">
+<path d="M347 322l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M360 341l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M373 360l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M386 379l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M399 398l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M412 417l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M425 436l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M438 455l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M451 474l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M464 493l55 -3 17 9v8l-55 3 -17 -9Z"/><path d="M477 512l55 -3 17 9v8l-55 3 -17 -9Z"/></g>
+<text x="335" y="423" class="land">雲梯</text><text x="755" y="336" class="land">深夜星光</text><text x="755" y="364" class="small land">踩上光斑，升往星座</text>
+<use xlink:href="#star" x="682" y="418"/><use xlink:href="#star" x="621" y="491"/><use xlink:href="#star" x="580" y="556"/>
+<g fill="#edd5a1" stroke="#f7efd6" stroke-width="6" stroke-linejoin="round">
+<path d="M44 630Q82 579 159 590L251 581L317 631Q302 658 195 668T44 630Z"/>
+<path d="M368 639Q374 602 431 603L455 551Q493 516 541 573L595 590L656 573Q716 563 769 623Q774 666 661 664L560 682Q443 686 368 639Z"/>
+<path d="M853 627L931 579L1058 569Q1156 575 1163 630L1119 658L991 652Q895 667 853 627Z" fill="#c1dce2"/>
+</g>
+<g fill="#7d9e6b"><path d="M390 628Q455 592 472 548Q503 530 552 591L625 608L693 577L750 625Q680 666 558 663Q469 673 390 628Z"/><ellipse cx="800" cy="675" rx="31" ry="12"/><ellipse cx="363" cy="677" rx="21" ry="8"/></g>
+<g stroke-linejoin="round" stroke-width="4" stroke="#805549"><path d="M62 622L127 531L150 475L212 479L240 545L300 628L170 644Z" fill="#9c6356"/><path d="M149 476L211 479L241 547L208 522L185 535L153 505L121 541Z" fill="#fc9b61"/><path d="M148 478Q177 467 211 479Q179 490 148 478Z" fill="#ffd780"/></g>
+<path d="M179 495L167 545L201 564L184 587L227 633M208 500L233 570L266 593" stroke="#ff8a47" stroke-width="16" fill="none"/><path d="M179 495L167 545L201 564L184 587L227 633M208 500L233 570L266 593" stroke="#ffda79" stroke-width="5" fill="none"/>
+<g fill="#cc9481"><circle cx="170" cy="449" r="8"/><circle cx="187" cy="431" r="11"/><circle cx="158" cy="411" r="6"/></g>
+<use xlink:href="#tree" x="424" y="615"/><use xlink:href="#tree" x="455" y="584"/><use xlink:href="#home" x="488" y="627"/><use xlink:href="#home" transform="translate(636 626) scale(.76)"/><use xlink:href="#castle" transform="translate(707 611) scale(.62)" color="#675987"/>
+<ellipse cx="565" cy="626" rx="39" ry="12" fill="#fbe68c" stroke="#fff7c8" stroke-width="4"/><use xlink:href="#star" x="565" y="609"/>
+<path d="M857 610L930 456L981 549L1058 409L1156 617Z" fill="#88b6cb" stroke="#6797b5" stroke-width="4" stroke-linejoin="round"/><path d="M896 533L930 456L965 523L942 511L928 527L920 509ZM1002 511L1058 409L1114 529L1076 502L1062 523L1047 475L1027 509Z" fill="#fff9ed"/>
+<use xlink:href="#castle" transform="translate(1000 628) scale(1.04)" color="#6ca9c2"/><use xlink:href="#tree" x="891" y="631"/><use xlink:href="#tree" x="1116" y="623"/>
+<g text-anchor="middle"><text x="181" y="704">火焰山</text><text x="565" y="720">蜜灣群島</text><text x="1002" y="701">冰雪王國</text></g>
+<g opacity=".7" stroke="#e9f9ec" fill="none" stroke-width="3" stroke-linecap="round"><path d="M47 732q21 -9 42 0t42 0m80 28q26 -10 52 0t52 0M870 746q19 -9 38 0t38 0m95 12q22 -8 44 0t44 0M388 784q18 -6 36 0t36 0"/><circle cx="824" cy="780" r="5"/><circle cx="842" cy="753" r="9"/><circle cx="824" cy="719" r="4"/></g>
+<path d="M0 857Q107 796 252 875T565 887Q731 817 875 862T1200 837V897Q1200 925 1172 925H28Q0 925 0 897Z" fill="#37647a"/>
+<use xlink:href="#fish" x="340" y="818"/><use xlink:href="#fish" transform="translate(299 793) scale(.65)"/><use xlink:href="#fish" transform="translate(960 806) scale(-1.17 1.17)"/>
+<use xlink:href="#castle" transform="translate(728 870) scale(1.01 .84)" color="#cf8284"/>
+<g fill="none" stroke="#ee9b83" stroke-linecap="round" stroke-width="9"><path d="M614 874L603 819M608 849L588 840L582 823M606 839L621 825L621 806M843 875L850 829M846 856L872 837L871 821M849 844L835 826"/></g>
+<text x="546" y="805" text-anchor="middle">海底世界</text><text x="546" y="835" text-anchor="middle" class="small">海底皇宮</text>
+<text x="50" y="892" class="small" opacity=".85">世界觀草圖　·　方位與距離未定</text>
+</svg>

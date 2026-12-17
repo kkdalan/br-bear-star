@@ -3,16 +3,12 @@ import * as T from "three";
 import { Bricks, lantern, brass, iron, milk, walnut } from "../buildings/kit";
 import { group, shape } from "../../core/shapes";
 import {
+  regions,
   type Region,
   type Bridge,
   elevation,
   deckHeight,
   pathData,
-  crown,
-  maple,
-  farm,
-  cape,
-  pines,
 } from "./regions";
 import { sequence, woodland } from "./sites";
 
@@ -24,16 +20,7 @@ function groundTexture(r: Region) {
   const scale = canvas.width / (2 * r.r);
   c.scale(scale, scale);
   c.translate(r.r, r.r);
-  const palette =
-    r === cape
-      ? ["#aabf63", "#89b56a", "#f8dda9"]
-      : r === crown
-        ? ["#9db272", "#6f9264", "#c9bda5"]
-        : r === pines
-          ? ["#94b873", "#628c62", "#d4c69d"]
-          : r === farm
-            ? ["#d3c873", "#a3bc5e", "#f3cf8d"]
-            : ["#ad9e57", "#89994a", "#e4c697"];
+  const palette = r.palette;
   const wash = c.createRadialGradient(0, 0, 0, 0, 0, r.r);
   wash.addColorStop(0, palette[0]);
   wash.addColorStop(0.69, palette[1]);
@@ -67,14 +54,14 @@ function groundTexture(r: Region) {
   c.lineJoin = c.lineCap = "round";
   for (const [w, col] of [
     [3.24, "#75623f4a"],
-    [3.05, r === crown ? "#b49881" : "#cca16b"],
-    [2.78, r === crown ? "#cbbda6" : "#ddc296"],
+    [3.05, r.paving ? "#b49881" : "#cca16b"],
+    [2.78, r.paving ? "#cbbda6" : "#ddc296"],
   ] as const) {
     c.lineWidth = w;
     c.strokeStyle = col;
     c.stroke(trail);
   }
-  if (r === crown) {
+  if (r.paving) {
     // Stamp staggered stone pavers only inside the mountain paths.
     const mask = document.createElement("canvas");
     mask.width = mask.height = canvas.width;
@@ -222,7 +209,7 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
   root.rotation.y = Math.atan2(b.u, b.v);
   root.name = "bridge-" + b.from.id + "-" + b.to.id;
   const t = new Bricks();
-  const stone = b.to === crown;
+  const stone = b.to.paving;
   const length = b.length;
   const h = (d: number) => deckHeight(b, b.x + b.u * d, b.z + b.v * d);
   const n = Math.ceil(length / 0.42),
@@ -246,7 +233,7 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
       plank.stud(stone ? 0xb19b83 : 0x77503c, 2.05 * s, 0, 0, 0.04, 0.014);
   }
   const sections = Math.ceil(length / 2.65);
-  const rail = stone ? 0x8a7771 : b.to === maple ? 0xb24226 : 0x83462e;
+  const rail = stone ? 0x8a7771 : (b.to.rail ?? 0x83462e);
   for (let i = 0; i <= sections; i++) {
     const d = (i * length) / sections;
     for (const s of [-1, 1]) {
@@ -291,7 +278,7 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
       b.z + d * b.v - b.u * side,
       Math.atan2(-s * b.u, -s * b.v),
       dest.name,
-      dest === crown ? "#674085" : "#664327",
+      dest.signColor ?? "#664327",
       s === 1 ? b.from.name : b.to.name,
     );
   }
@@ -310,5 +297,20 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
   return pick;
 }
 export function directions(scene: T.Scene) {
-  sign(scene, 5.8, 0, 2.15, -1.07, "王城　→", "#7b4736");
+  for (const region of regions)
+    for (const {
+      at: [x, z],
+      yaw,
+      label,
+      color,
+    } of region.signs ?? [])
+      sign(
+        scene,
+        region.x + x,
+        elevation(region, x, z),
+        region.z + z,
+        yaw,
+        label,
+        color,
+      );
 }

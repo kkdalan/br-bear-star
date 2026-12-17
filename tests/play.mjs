@@ -1,3 +1,4 @@
+import { checkModules } from "./modules.mjs";
 import { checkClock, checkOfflineWatch } from "./clock.mjs";
 import { checkArchipelago } from "./archipelago.mjs";
 import { checkMenu, showButtons } from "./menu.mjs";
@@ -14,6 +15,8 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
+  const url = process.env.GAME_URL || "http://127.0.0.1:5186/";
+  await checkModules(browser, url);
   const page = await browser.newPage({
     viewport: { width: 1200, height: 760 },
   });
@@ -25,7 +28,7 @@ try {
       console.log(e.text());
     }
   });
-  await checkBoot(page, process.env.GAME_URL || "http://127.0.0.1:5186/");
+  await checkBoot(page, url);
   await page.waitForFunction(
     () => window.game?.renderer.info.render.calls > 0,
     null,

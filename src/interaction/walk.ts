@@ -35,7 +35,9 @@ export class AutoWalk {
       const last = this.route.length === 1;
       if (distance > (last ? 0.035 : 0.16)) {
         // Ease out against the movement controller's existing inertia.
-        dir.setLength(Math.min(3, distance * (last ? 4 : 8)));
+        dir.setLength(
+          Math.min(actor.abilities.walk, distance * (last ? 4 : 8)),
+        );
         return;
       }
       if (last) {

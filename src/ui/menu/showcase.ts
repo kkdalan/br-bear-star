@@ -1,9 +1,7 @@
 import * as T from "three";
 import type { Friend } from "../../characters/friends";
 import { Pose } from "../../animation/pose";
-import { makeFood, releaseFood } from "../../food/menu";
-import { bearWatch } from "./watch";
-import type { BagItem } from "./pages";
+import type { ItemPreview } from "../../items/types";
 import { wheelSpeed } from "../../config/preferences";
 
 // Copy only the rig, before the first meal or pose. Geometry, fabric and fur
@@ -133,8 +131,7 @@ export function showcase(canvas: HTMLCanvasElement) {
     feet.add(contact);
   }
   const pose = new Pose();
-  let watch: ReturnType<typeof bearWatch> | undefined;
-  let rig: Friend | undefined, food: T.Group | undefined;
+  let rig: Friend | undefined, model: ItemPreview | undefined;
   let time = 0,
     yaw = 0,
     zoom = 1,
@@ -174,8 +171,8 @@ export function showcase(canvas: HTMLCanvasElement) {
     zoom = 1;
   }
   function clear() {
-    if (food) releaseFood(food);
-    food = undefined;
+    model?.dispose?.();
+    model = undefined;
     rig = undefined;
     pivot.clear();
     points.clear();
@@ -184,7 +181,7 @@ export function showcase(canvas: HTMLCanvasElement) {
     angle = 0;
     scale = 1;
   }
-  function preview(item: Friend | BagItem, minutes = 0) {
+  function preview(item: Friend | ItemPreview) {
     clear();
     if (!reduced.matches) {
       canvas.getAnimations().forEach((a) => a.cancel());
@@ -196,24 +193,10 @@ export function showcase(canvas: HTMLCanvasElement) {
         { duration: 170, easing: "ease-out" },
       );
     }
-    if (item === "watch") {
-      watch ??= bearWatch();
-      watch.setTime(minutes);
-      pivot.add(watch.root);
-      shadow.material.opacity = 0.66;
-    } else if (typeof item === "string") {
-      food = makeFood(item).food;
-      const box = new T.Box3().setFromObject(food),
-        size = box.getSize(new T.Vector3());
-      const unit = Math.min(2 / size.x, 2.16 / size.y, 2 / size.z);
-      food.scale.setScalar(unit);
-      food.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-unit);
-      const plate = new T.Group();
-      plate.add(food);
-      plate.position.y = 1.22;
-      plate.rotation.x = 0.16;
-      pivot.add(plate);
-      shadow.material.opacity = 0.4;
+    if (!("spec" in item)) {
+      model = item;
+      pivot.add(item.root);
+      shadow.material.opacity = item.shadow ?? 1;
     } else {
       rig = item;
       pivot.add(item.root, feet);
@@ -244,11 +227,10 @@ export function showcase(canvas: HTMLCanvasElement) {
         0,
         0,
       );
-    if (food) pivot.position.y = Math.sin(t * 2.4) * 0.038;
-    else pivot.position.y = 0;
+    pivot.position.y = Math.sin(t * 2.4) * (model?.bob ?? 0);
     angle = reduced.matches ? yaw : T.MathUtils.damp(angle, yaw, 18, dt);
     scale = reduced.matches ? zoom : T.MathUtils.damp(scale, zoom, 15, dt);
-    pivot.rotation.y = angle + (food ? -0.26 : 0) + 0.055 * Math.sin(t * 1.08);
+    pivot.rotation.y = angle + (model?.yaw ?? 0) + 0.055 * Math.sin(t * 1.08);
     camera.aspect = w / h;
     const frame = Math.max(3.77, 3.11 / camera.aspect);
     const focus = 1.12 + (rig ? 0.69 : 0.13) * Math.max(scale - 1, 0);

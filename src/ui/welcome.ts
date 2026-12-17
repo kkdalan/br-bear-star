@@ -1,3 +1,4 @@
+import { portraitLayout } from "../characters/portrait";
 import { MathUtils, PerspectiveCamera, type Object3D } from "three";
 import type { Actor } from "../characters/controller";
 import { currentLayout, keyLabel } from "../input/layout";
@@ -24,19 +25,13 @@ export function welcome(
   );
   for (const prop of hidden) prop.visible = false;
   // Pose the actual models for the group portrait. The save is only applied on entry.
-  const portrait: Partial<Record<string, [number, number, number]>> = {
-    bear: [0, 0.47, -0.055],
-    cat: [-2.03, 0, 0.26],
-    dog: [2.08, -0.02, -0.14],
-  };
-  const friends = actors.filter((a) => portrait[a.model.spec.id]);
-  for (const a of actors) {
-    const pose = portrait[a.model.spec.id];
-    a.model.root.visible = Boolean(pose);
-    if (!pose) continue;
-    a.pos.set(pose[0], 0, pose[1]);
-    a.model.root.rotation.y = pose[2];
-  }
+  const layout = portraitLayout(actors.length);
+  actors.forEach((actor, i) => {
+    const pose = layout[i];
+    actor.pos.set(pose.x, 0, pose.z);
+    actor.model.root.rotation.y = pose.yaw;
+    actor.model.root.scale.setScalar(actor.model.spec.scale * pose.scale);
+  });
 
   help.onclick = () => {
     const layout = currentLayout;
@@ -86,7 +81,7 @@ export function welcome(
     for (const a of actors) {
       const [x, z] = a.model.spec.spawn;
       a.pos.set(x, 0, z);
-      a.model.root.visible = true;
+      a.model.root.scale.setScalar(a.model.spec.scale);
       a.model.root.rotation.y = 0;
       a.wave = a.pose.wave = 0;
     }
@@ -124,11 +119,11 @@ export function welcome(
       const drift = reduced.matches ? 0 : Math.sin(t * 0.23) * 0.21;
       camera.position.set(drift, landscape ? 3.57 : 2.78, 11.75);
       camera.lookAt(0, 1.63, 0);
-      if (!reduced.matches && t >= nextWave && friends.length) {
-        friends[turn++ % friends.length].wave = 1.65;
+      if (!reduced.matches && t >= nextWave && actors.length) {
+        actors[turn++ % actors.length].wave = 1.65;
         nextWave = t + 5.5;
       }
-      friends.forEach((a, i) => a.tick(t + 0.45 + i * 0.56, dt));
+      actors.forEach((a, i) => a.tick(t + 0.45 + i * 0.56, dt));
     },
     ready() {
       if (!play.disabled) return;

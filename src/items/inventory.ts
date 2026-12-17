@@ -1,0 +1,28 @@
+import type { CharacterSpec } from "../characters/friends";
+import type { BagItem } from "./types";
+import { foodItems } from "./food";
+
+// Personal items precede the shared shelf. Neither list is modified by the menu.
+export function contents(
+  owner: CharacterSpec,
+  shared: readonly BagItem[] = foodItems,
+) {
+  const bag = [...(owner.personalItems ?? []), ...shared];
+  const ids = new Set<string>();
+  for (const item of bag) {
+    if (!item.id.trim() || ids.has(item.id))
+      throw new Error(`角色 ${owner.id} 的道具 ID 重複或空白（${item.id}）`);
+    ids.add(item.id);
+  }
+  return bag;
+}
+
+export function initialItem(owner: CharacterSpec, bag: BagItem[]) {
+  if (owner.personalItems?.length) return 0;
+  return Math.max(
+    0,
+    bag.findIndex(
+      ({ icon }) => "snack" in icon && icon.snack === owner.snack.favorite,
+    ),
+  );
+}

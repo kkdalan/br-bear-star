@@ -1,3 +1,5 @@
+import type { BagItem } from "../items/types";
+import type { Abilities } from "./abilities";
 import * as T from "three";
 import { ball, group, line, type Paint } from "../core/shapes";
 import type { SnackSpec } from "../food/menu";
@@ -21,6 +23,8 @@ export interface CharacterSpec {
   name: string;
   displayName: string;
   outfit: string;
+  personalItems?: readonly BagItem[];
+  abilities?: Partial<Abilities>;
   portrait: string;
   spawn: readonly [number, number];
   scale: number;

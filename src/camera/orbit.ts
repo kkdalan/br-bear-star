@@ -2,6 +2,8 @@ import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view } from "../config/settings";
 import { trees, town, heightAt } from "../world/layout";
+import { regions } from "../world/regions";
+const vistas = regions.filter((r) => r.vista);
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
   center = new T.Vector3(0, 1.47, 0);
@@ -90,14 +92,16 @@ export class Orbit {
     );
     // Lift the camera over the roofs only beyond the original orbit range.
     this.lift = T.MathUtils.damp(this.lift, wide * view.wideLift, 9, dt);
-    // On the eastbound crossing, leave headroom for the crown spire.
     // Looking away, pitching overhead or zooming close restores free orbit.
     const ramp = T.MathUtils.smoothstep;
+    let framing = 0;
+    for (const r of vistas)
+      framing = Math.max(
+        framing,
+        r.vista!(target.x - r.x, target.z - r.z, this.yaw),
+      );
     const approach =
-      ramp(target.x, 70, 86) *
-      (1 - ramp(target.x, 126, 136)) *
-      (1 - ramp(Math.abs(target.z), 7, 27)) *
-      ramp(-Math.sin(this.yaw), 0.7, 0.99) *
+      framing *
       (1 - ramp(this.zoom, 0.65, 1.26)) *
       (1 - ramp(this.pitch, 0.19, 0.73));
     this.vista = T.MathUtils.damp(this.vista, approach, 5, dt);

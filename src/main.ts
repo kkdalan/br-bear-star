@@ -227,7 +227,7 @@ function frame(now: number) {
   clock.advance(elapsed);
   updateWatch();
   const hero = actors[active];
-  const dir = input(orbit.yaw);
+  const dir = input(orbit.yaw, hero.abilities);
   walk.steer(hero, dir, time, orbit.camera);
   if (dir.lengthSq() > 0.001) {
     hero.sitting = false;
