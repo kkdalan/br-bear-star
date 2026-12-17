@@ -9,6 +9,7 @@ export interface Vista {
   pitch: number;
   zoom: number;
 }
+export const town = { x: 9, z: 13 };
 export const places = [
   {
     name: "貝殼海灘",
@@ -24,9 +25,8 @@ export const places = [
   },
   {
     name: "蜜糖小城",
-    x: 9,
-    z: 13,
-    view: { yaw: -1.35, pitch: 0.23, zoom: 0.8 },
+    ...town,
+    view: { yaw: -1.21, pitch: 0.065, zoom: 0.34 },
   },
   { name: "花朵草地", x: 0, z: 0, view: { yaw: 0, pitch: 0.131, zoom: 1 } },
 ];
@@ -54,13 +54,49 @@ export function cherry(x: number, z: number) {
   return x === 6 || x === -8 || z === 0 || x === -16 || z === 22 || x === -19;
 }
 export const shops = [
-  { x: 3.6, z: 8.6, color: 0x659ea5, name: "花 日 和", floors: 1 },
-  { x: 10.3, z: 8.6, color: 0xee8668, name: "海 風 堂", floors: 2 },
-  { x: 17, z: 8.6, color: 0xe4a24c, name: "小 島 書 店", floors: 1 },
-  { x: 2.2, z: 17.4, color: 0xe67860, name: "蜂 蜜 屋", floors: 2 },
-  { x: 8.9, z: 17.4, color: 0x5aa58a, name: "喫 茶 室", floors: 1 },
-  { x: 15.6, z: 17.4, color: 0x7186ac, name: "空 色 雜 貨", floors: 2 },
-];
+  {
+    x: 3.6,
+    z: 8.6,
+    style: "florist",
+    name: "花 日 和",
+    floors: 1,
+  },
+  {
+    x: 10.3,
+    z: 8.6,
+    style: "bakery",
+    name: "海 風 堂",
+    floors: 2,
+  },
+  {
+    x: 17,
+    z: 8.6,
+    style: "books",
+    name: "小 島 書 店",
+    floors: 1,
+  },
+  {
+    x: 2.2,
+    z: 17.4,
+    style: "honey",
+    name: "蜂 蜜 屋",
+    floors: 2,
+  },
+  {
+    x: 8.9,
+    z: 17.4,
+    style: "cafe",
+    name: "喫 茶 室",
+    floors: 1,
+  },
+  {
+    x: 15.6,
+    z: 17.4,
+    style: "gifts",
+    name: "空 色 雜 貨",
+    floors: 2,
+  },
+] as const;
 export const parasols = [
   { x: -9, z: -21.5, color: 0xf07966 },
   { x: 6, z: -22, color: 0x61bbbc },
@@ -69,7 +105,18 @@ export const parasols = [
 export const windmill = { x: -15.6, z: 7 };
 export const obstacles = [
   ...trees.map(([x, z]) => ({ x, z, r: 0.47 })),
-  ...shops.map(({ x, z }) => ({ x, z, r: 2.55 })),
+  // Rounded corner columns and the projecting displays extend past the original wall circle.
+  ...shops.flatMap(({ x, z }) => {
+    const front = z < town.z ? 1 : -1;
+    return [
+      { x, z, r: 2.55 },
+      ...[-1, 1].flatMap((side) => [
+        { x: x + side * 1.72, z: z - front * 1.36, r: 0.99 },
+        { x: x + side * 1.72, z: z + front * 1.56, r: 1.035 },
+      ]),
+      { x: x - front * 0.75, z: z + front * 2.05, r: 1.015 },
+    ];
+  }),
   ...parasols.map(({ x, z }) => ({ x, z, r: 0.21 })),
   { ...windmill, r: 1.26 },
 ];

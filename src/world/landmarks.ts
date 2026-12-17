@@ -1,4 +1,4 @@
-import { windowGarden } from "./botany/garden";
+import { storefront } from "./buildings";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -6,8 +6,7 @@ import { group, shape } from "../core/shapes";
 import { heightAt, parasols, shops, windmill, radius } from "./layout";
 
 const cream = 0xfff1d3,
-  wood = 0x996045,
-  glass = 0x89c7cd;
+  wood = 0x996045;
 function trim(
   g: T.Group,
   col: number,
@@ -57,95 +56,6 @@ function batch(g: T.Group) {
   );
 }
 
-function storefront(scene: T.Scene, shop: (typeof shops)[number]) {
-  const { x, z, color, name, floors } = shop;
-  const g = group(scene, x, 0, z);
-  g.rotation.y = z < 13 ? 0 : Math.PI;
-  g.name = "building";
-  const h = floors === 2 ? 4.85 : 3.41;
-  g.userData.occluder = { radius: 2.93, top: h + 1.4 };
-  trim(g, 0xffe5ba, 0, h / 2, 0, 4.45, h, 3.56, 0.11);
-  trim(g, 0xd09c78, 0, 0.22, 0, 4.56, 0.44, 3.65);
-  for (const s of [-1, 1]) {
-    trim(g, wood, 2.15 * s, h / 2, 1.75, 0.15, h, 0.15);
-    // Pitched tiled roof and a cream gable on each short end.
-    const roof = group(g, 0, h + 1.06, 0);
-    roof.rotation.z = -s * 0.425;
-    trim(roof, color, s * 1.37, 0, 0, 2.78, 0.24, 4.25, 0.09);
-    for (let i = -6; i <= 6; i++)
-      trim(roof, color, s * 1.37, 0.12, i * 0.33, 2.78, 0.065, 0.11);
-    batch(roof);
-    trim(g, wood, 0, h - 0.06, 1.77 * s, 4.67, 0.14, 0.2);
-    trim(g, wood, 2.224 * s, 1.83, 0, 0.14, 1.36, 1.64);
-    trim(g, glass, 2.244 * s, 1.83, 0, 0.15, 1.18, 1.44);
-    trim(g, cream, 2.28 * s, 1.83, 0, 0.12, 1.22, 0.07);
-    trim(g, wood, 0, 1.65, -1.79, 2.52, 1.36, 0.12);
-    trim(g, glass, 0, 1.65, -1.82, 2.31, 1.16, 0.14);
-    trim(g, cream, s * 0.42, 1.65, -1.88, 0.06, 1.25, 0.09);
-    if (floors === 2) {
-      trim(g, wood, s * 1.02, 4, 1.78, 1.45, 1.13, 0.17);
-      trim(g, glass, s * 1.02, 4, 1.817, 1.3, 1, 0.18);
-      trim(g, cream, s * 1.02, 4, 1.92, 0.065, 1.04, 0.05);
-      trim(g, wood, s * 1.02, 3.44, 1.93, 1.61, 0.09, 0.28);
-    }
-  }
-  const gable = new T.Shape();
-  gable.moveTo(-2.21, 0);
-  gable.lineTo(2.21, 0);
-  gable.lineTo(0, 1.05);
-  gable.closePath();
-  shape(
-    g,
-    new T.ExtrudeGeometry(gable, { depth: 3.53, bevelEnabled: false }),
-    0xffe5ba,
-    0,
-    h - 0.015,
-    -1.765,
-  );
-  trim(g, color, 0, h + 1.09, 0, 0.28, 0.26, 4.39, 0.12);
-  trim(g, 0xc57a59, 1.38, h + 0.87, -0.86, 0.62, 1.28, 0.65);
-  trim(g, 0xffd7ae, 1.38, h + 1.55, -0.86, 0.76, 0.18, 0.8);
-  // Recessed door and glazed display with a painted striped fabric awning.
-  trim(g, wood, 1.27, 1.22, 1.82, 1.31, 2.45, 0.19);
-  trim(g, color, 1.27, 1.17, 1.9, 1.1, 2.34, 0.1);
-  trim(g, glass, 1.27, 1.51, 1.96, 0.86, 1.18, 0.05);
-  trim(g, 0xffbf54, 0.93, 1.04, 2.04, 0.1, 0.27, 0.11);
-  trim(g, wood, -0.77, 1.52, 1.82, 2.45, 1.72, 0.17);
-  trim(g, glass, -0.77, 1.52, 1.89, 2.27, 1.57, 0.09);
-  for (let i = 0; i < 2; i++)
-    trim(g, cream, -1.16 + i * 0.78, 1.54, 1.944, 0.075, 1.55, 0.055);
-  trim(g, cream, -0.77, 1.85, 1.944, 2.34, 0.065, 0.05);
-  trim(g, wood, -0.77, 0.66, 2, 2.65, 0.14, 0.45);
-  for (let i = -5; i <= 5; i++) {
-    const col = i % 2 ? color : cream;
-    trim(g, col, i * 0.388, 2.63, 2.135, 0.39, 0.13, 1.04).rotation.x = 0.31;
-    trim(g, col, i * 0.388, 2.39, 2.61, 0.388, 0.3, 0.12, 0.056);
-  }
-  trim(g, wood, 0, 3.1, 1.88, 2.96, 0.62, 0.2, 0.08);
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 96;
-  const c = canvas.getContext("2d")!;
-  c.fillStyle = "#fff2c9";
-  c.fillRect(0, 0, 512, 96);
-  c.fillStyle = "#72402e";
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = 'bold 67px "PingFang TC", sans-serif';
-  c.fillText(name, 256, 52);
-  const sign = new T.CanvasTexture(canvas);
-  sign.colorSpace = T.SRGBColorSpace;
-  shape(
-    g,
-    new T.PlaneGeometry(2.81, 0.49),
-    new T.MeshBasicMaterial({ map: sign }),
-    0,
-    3.1,
-    1.99,
-  );
-  batch(g);
-  windowGarden(g, shops.indexOf(shop));
-}
 function mill(scene: T.Scene) {
   const { x, z } = windmill;
   const g = group(scene, x, heightAt(x, z), z);

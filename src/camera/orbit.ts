@@ -1,7 +1,7 @@
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view } from "../config/settings";
-import { trees, heightAt, type Vista } from "../world/layout";
+import { trees, town, heightAt, type Vista } from "../world/layout";
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 210);
   center = new T.Vector3(0, 1.47, 0);
@@ -72,10 +72,22 @@ export class Orbit {
   }
   update(target: T.Vector3, dt: number, sitting: boolean) {
     const cam = this.camera;
+    // At street level keep the plush centred. Frame the skyline on the wide orbit.
+    const wide =
+      1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.wideStart);
+    const skyline =
+      wide *
+      (1 -
+        T.MathUtils.smoothstep(
+          Math.hypot(target.x - town.x, target.z - town.z),
+          6,
+          12,
+        )) *
+      2.28;
     this.center.lerp(
       new T.Vector3(
         target.x,
-        heightAt(target.x, target.z) + (sitting ? 1.17 : 1.49),
+        heightAt(target.x, target.z) + (sitting ? 1.17 : 1.49) + skyline,
         target.z,
       ),
       1 - Math.exp(-dt * 6),
@@ -85,8 +97,6 @@ export class Orbit {
       heightAt(this.center.x, this.center.z) + 0.92,
     );
     // Lift the camera over the roofs only beyond the original orbit range.
-    const wide =
-      1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.wideStart);
     this.lift = T.MathUtils.damp(this.lift, wide * view.wideLift, 9, dt);
     const pitch = T.MathUtils.clamp(this.pitch + this.lift, -0.035, 1.14);
     this.pitch = Math.max(this.pitch, -0.035 - this.lift);

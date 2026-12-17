@@ -1,3 +1,4 @@
+import { styles } from "../world/buildings/styles";
 import {
   cherry,
   grassEdge,
@@ -35,20 +36,21 @@ function tree(x: number, z: number) {
   );
 }
 function house(s: (typeof shops)[number]) {
+  const style = styles[s.style];
   const h = s.floors === 2 ? 8 : 0;
   return at(
     s.x,
     s.z,
     `<ellipse cy="6" rx="24" ry="7" fill="${shade}"/>
     <rect x="-19" y="${-20 - h}" width="38" height="${28 + h}" rx="3" fill="#bb9261"/>
-    <rect x="-19" y="${-21 - h}" width="38" height="${26 + h}" rx="3" fill="#fff1cf"/>
+    <rect x="-19" y="${-21 - h}" width="38" height="${26 + h}" rx="3" fill="${toHex(style.light)}"/>
     <path fill="#b97151" d="M9 ${-23 - h}v-10h6v12"/>
     <g transform="translate(0 ${-h})"><path fill="#965f46" d="M-23-14l7-14h32l7 14v3h-46Z"/>
-    <path fill="${toHex(s.color)}" d="M-23-15l7-14h32l7 14Z"/>
+    <path fill="${toHex(style.roof)}" d="M-23-15l7-14h32l7 14Z"/>
     <path stroke="#ffffff66" stroke-width="2" d="M-15-28h30M-13-26l-3 10M-5-26l-1 10M4-26l1 10M13-26l3 10"/></g>
     ${h ? '<path stroke="#7eb5b4" stroke-width="5" stroke-dasharray="6 3" d="M-13-14h28"/>' : ""}
     <path fill="#955839" d="M7 5V-5Q11-10 15-5V5Z"/><path fill="#69b0b2" d="M-15-5h7v7h-7ZM-6-5h7v7h-7Z"/>
-    <path stroke="#ffeac5" stroke-width="5" d="M-16-7h19"/><path stroke="${toHex(s.color)}" stroke-dasharray="4 3" stroke-width="5" d="M-16-7h19"/>`,
+    <path stroke="#ffeac5" stroke-width="5" d="M-16-7h19"/><path stroke="${toHex(style.stripe)}" stroke-dasharray="4 3" stroke-width="5" d="M-16-7h19"/>`,
   );
 }
 function umbrella(s: (typeof parasols)[number]) {

@@ -11,6 +11,7 @@ import * as T from "three";
 import { island } from "./world/island";
 import { createFriend } from "./characters/friends";
 import { Actor } from "./characters/controller";
+import { updateOcclusion } from "./camera/occlusion";
 import { Orbit } from "./camera/orbit";
 import { setup, input } from "./input/controls";
 import { hud } from "./ui/hud";
@@ -212,18 +213,7 @@ function frame(now: number) {
     const detailed = cam.distanceToSquared(actor.pos) < 19 * 19;
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
-  const ray = orbit.center.clone().sub(cam);
-  ray.y = 0;
-  for (const object of scenery) {
-    const { radius, top, base, trunk } = object.userData.occluder;
-    const offset = object.position.clone().sub(cam);
-    offset.y = 0;
-    const u = T.MathUtils.clamp(offset.dot(ray) / ray.lengthSq(), 0, 1);
-    const y = cam.y * (1 - u) + orbit.center.y * u - object.position.y;
-    const separation = offset.distanceTo(ray.clone().multiplyScalar(u));
-    object.visible =
-      u === 1 || y > top || separation > (y < base ? trunk : radius);
-  }
+  updateOcclusion(scenery, cam, orbit.center, hero.pos);
   renderer.render(scene, orbit.camera);
   requestAnimationFrame(frame);
 }

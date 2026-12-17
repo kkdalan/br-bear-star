@@ -1,3 +1,4 @@
+import { checkBuildings } from "./buildings.mjs";
 import { checkWelcome } from "./welcome.mjs";
 import { checkPuppy } from "./puppy.mjs";
 import { checkIslandMap } from "./map.mjs";
@@ -201,6 +202,7 @@ try {
   await wait(() => window.game?.active === 1 && game.actors[1].pos.z < -6);
   await checkMovement(page);
   await checkIslandMap(page);
+  await checkBuildings(page);
   await checkPuppy(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.click("#play");
