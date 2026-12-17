@@ -1,3 +1,4 @@
+import { commandFor, currentLayout } from "./layout";
 import { Vector3 } from "three";
 
 const keys = new Set<string>();
@@ -28,14 +29,20 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
       if (!e.repeat) action("Escape");
       return;
     }
-    if (paused()) return;
+    if (paused() || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === "Space" || e.code === "Tab" || buttons.has(e.code))
       e.preventDefault();
-    keys.add(e.code);
     if (e.repeat) return;
+    const command = commandFor(e.code);
+    if (command !== e.code) {
+      action(command);
+      return;
+    }
+    keys.add(e.code);
     // A short keystroke can start and end between two animation frames.
     const key = directions.find(
-      ([arrow, letter]) => e.code === arrow || e.code === letter,
+      ([arrow, letter]) =>
+        e.code === arrow || (currentLayout.id === "wasd" && e.code === letter),
     );
     if (key) taps.set(key[0], performance.now() + 60);
     action(e.code);
@@ -113,7 +120,8 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
 export function input(yaw: number) {
   const now = performance.now();
   const [forward, left, backward, right] = directions.map(([arrow, letter]) => {
-    const down = pressed(arrow, now) || keys.has(letter);
+    const down =
+      pressed(arrow, now) || (currentLayout.id === "wasd" && keys.has(letter));
     const button = buttons.get(arrow)!;
     if (button.classList.contains("down") !== down)
       button.classList.toggle("down", down);

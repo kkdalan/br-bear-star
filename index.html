@@ -12,7 +12,7 @@
   <body>
     <canvas
       id="stage"
-      aria-label="點布偶或頭像選角，方向鍵或 WASD 移動，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"
+      aria-label="點布偶或頭像選角，方向鍵移動，右下角可調整鍵盤配置，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"
     ></canvas>
     <header>
       <strong
@@ -45,6 +45,14 @@
     <footer>
       <nav id="arrows" aria-label="方向鍵移動"></nav>
       <nav id="actions" aria-label="角色動作"></nav>
+      <button
+        id="keyboard"
+        type="button"
+        title="鍵盤配置"
+        aria-label="鍵盤配置"
+        aria-haspopup="dialog"
+        aria-controls="shortcuts"
+      ></button>
       <div id="pad"><i></i></div>
     </footer>
     <script type="module" src="/src/main.ts"></script>

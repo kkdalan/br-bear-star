@@ -12,6 +12,7 @@ import { Actor } from "./characters/controller";
 import { Orbit } from "./camera/orbit";
 import { setup, input } from "./input/controls";
 import { hud } from "./ui/hud";
+import { shortcutPanel } from "./ui/shortcuts";
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -86,15 +87,18 @@ function goTo(point: T.Vector3, view?: Vista) {
   walk.start(actors[active], point, others);
 }
 const map = islandMap(() => action("Escape"), goTo);
+function stopInput() {
+  cancelPointer();
+  orbit.cancelDrag();
+  clearInput();
+  actors[active].velocity.setScalar(0);
+}
 function action(k: string) {
   if (k === "Escape") {
     if (map.open) map.close();
     else {
       walk.cancel();
-      cancelPointer();
-      orbit.cancelDrag();
-      clearInput();
-      actors[active].velocity.setScalar(0);
+      stopInput();
       map.show(
         actors.map((actor) => actor.pos),
         active,
@@ -108,12 +112,12 @@ function action(k: string) {
     const i = Number(k.slice(5)) - 1;
     if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
   }
-  if (k === "KeyE") {
+  if (k === "sit") {
     walk.cancel();
     actors[active].sitting = !actors[active].sitting;
   }
-  if (k === "KeyQ") actors[active].wave = 1.85;
-  if (k === "Space") {
+  if (k === "wave") actors[active].wave = 1.85;
+  if (k === "jump") {
     actors[active].sitting = false;
     actors[active].jump();
   }
@@ -126,7 +130,9 @@ function action(k: string) {
 }
 const select = hud(action);
 select(active);
-const clearInput = setup(action, () => map.open);
+const shortcuts = shortcutPanel(stopInput);
+const paused = () => map.open || shortcuts.open;
+const clearInput = setup(action, paused);
 const cancelPointer = scenePointer(
   canvas,
   orbit.camera,
@@ -147,13 +153,13 @@ window.onresize = () => {
     81,
   );
   orbit.camera.updateProjectionMatrix();
-  if (map.open) renderer.render(scene, orbit.camera);
+  if (paused()) renderer.render(scene, orbit.camera);
 };
 window.dispatchEvent(new Event("resize"));
 function frame(now: number) {
   const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  if (map.open) {
+  if (paused()) {
     requestAnimationFrame(frame);
     return;
   }

@@ -62,25 +62,22 @@ export function hud(action: (key: string) => void) {
   };
   const bar = document.querySelector("#actions")!;
   for (const [key, label, path] of [
+    ["jump", "跳躍", "M12 16V3m-6 6 6-6 6 6M6 17q-8 4 6 4t6-4"],
     [
-      "KeyQ",
-      "揮手",
-      "M6 13 4 9a1.4 1.4 0 0 1 2.5-1.3l2.3 4.1-3-7a1.4 1.4 0 0 1 2.6-1l3.2 6.8L9.4 4a1.4 1.4 0 0 1 2.7-.9l2.4 6.8-1-4a1.4 1.4 0 1 1 2.7-.7l2.4 8 1-2a1.6 1.6 0 0 1 2.8 1.5L20 18q-6 9-14-5M2 16q1 4 5 6M19 2l2 3",
-    ],
-    [
-      "KeyE",
+      "sit",
       "坐下",
       "M5 6h14v6H5zM3 15h18v2H3zM6 17v4m12-4v4M8 6V4m8 2V4M8 12v3m8-3v3",
     ],
-    ["Space", "跳躍", "M12 16V3m-6 6 6-6 6 6M6 17q-8 4 6 4t6-4"],
+    [
+      "wave",
+      "揮手",
+      "M6 13 4 9a1.4 1.4 0 0 1 2.5-1.3l2.3 4.1-3-7a1.4 1.4 0 0 1 2.6-1l3.2 6.8L9.4 4a1.4 1.4 0 0 1 2.7-.9l2.4 6.8-1-4a1.4 1.4 0 1 1 2.7-.7l2.4 8 1-2a1.6 1.6 0 0 1 2.8 1.5L20 18q-6 9-14-5M2 16q1 4 5 6M19 2l2 3",
+    ],
   ]) {
     const b = document.createElement("button");
-    b.innerHTML =
-      icon('<path d="' + path + '"/>') +
-      label +
-      "<kbd>" +
-      (key === "Space" ? "Space" : key.slice(-1)) +
-      "</kbd>";
+    b.dataset.action = key;
+    b.setAttribute("aria-label", label);
+    b.innerHTML = icon('<path d="' + path + '"/>') + label + "<kbd></kbd>";
     b.onclick = () => action(key);
     bar.append(b);
   }

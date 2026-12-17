@@ -55,11 +55,30 @@ try {
   const stopped = await positions();
   await page.waitForTimeout(280);
   assert.deepEqual(await positions(), stopped);
-  await press("e");
-  await press("q");
-  await wait(
-    () => game.actors[0].pose.sit > 0.94 && game.actors[0].pose.wave > 0.8,
-  );
+  const shortcuts = () => page.locator("#actions kbd").allTextContents();
+  const choose = async (layout) => {
+    await page.click("#keyboard");
+    await page.click(`#shortcuts [data-layout="${layout}"]`);
+    assert(await page.locator("#shortcuts").isHidden());
+  };
+  assert.deepEqual(await shortcuts(), ["Space", "E", "Q"]);
+  await page.click("#keyboard");
+  await page.screenshot({ path: "/tmp/keys-panel.png" });
+  await press("Escape");
+  await page.waitForSelector("#shortcuts", { state: "hidden" });
+  assert(await page.locator("#island-map").isHidden());
+  await choose("jsw");
+  assert.deepEqual(await shortcuts(), ["J", "S", "W"]);
+  await page.keyboard.down("s");
+  await page.keyboard.down("s"); // Key repeat must not toggle sitting off.
+  await wait(() => game.actors[0].pose.sit > 0.94);
+  await page.keyboard.up("s");
+  assert.deepEqual(await positions(), stopped);
+  await page.keyboard.down("w");
+  await wait(() => game.actors[0].pose.wave > 0.8);
+  await page.keyboard.up("w");
+  assert(await page.evaluate(() => game.sitting));
+  assert.deepEqual(await positions(), stopped);
   assert(
     await page.evaluate(
       () => game.actors[1].pose.sit === 0 && game.actors[1].pose.wave === 0,
@@ -75,8 +94,38 @@ try {
   assert.equal(await page.evaluate(() => game.active), 2);
   await press("Tab");
   assert.equal(await page.evaluate(() => game.active), 0);
-  await press("e");
+  await press("s");
   await wait(() => game.actors[0].pose.sit < 0.01);
+  await press("j");
+  await wait(() => game.actors[0].h > 0.45);
+  await wait(
+    () => game.actors[0].h === 0 && game.actors[0].model.body.scale.y > 0.99,
+  );
+  assert.deepEqual(await positions(), stopped);
+  console.log(
+    "PASS: J jump, S toggle, W wave, held keys do not move the plush",
+  );
+  await choose("asd");
+  assert.deepEqual(await shortcuts(), ["A", "S", "D"]);
+  await press("a");
+  await wait(() => game.actors[0].h > 0.45);
+  await wait(() => game.actors[0].h === 0 && game.actors[0].wave <= 0);
+  await press("s");
+  await press("d");
+  await wait(
+    () => game.actors[0].pose.sit > 0.9 && game.actors[0].pose.wave > 0.8,
+  );
+  assert.deepEqual(await positions(), stopped);
+  await press("s");
+  await wait(() => game.actors[0].pose.sit < 0.01);
+  await page.reload();
+  await wait(() => window.game?.renderer.info.render.calls > 0);
+  assert.deepEqual(await shortcuts(), ["A", "S", "D"]);
+  await choose("wasd");
+  assert.deepEqual(await shortcuts(), ["Space", "E", "Q"]);
+  console.log(
+    "PASS: Escape closes only shortcut panel, ASD actions, stored layout and return to WASD",
+  );
   console.log(
     "PASS: direct clicks select one, interrupt movement, retain independent poses",
   );
@@ -153,6 +202,9 @@ try {
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });
+  await choose("jsw");
+  assert.deepEqual(await shortcuts(), ["J", "S", "W"]);
+  await page.screenshot({ path: "/tmp/keys-offline.png" });
   await press("Escape");
   await page.waitForSelector("#island-map[open]", { timeout: 3000 });
   await page.screenshot({ path: "/tmp/offline-map.png" });

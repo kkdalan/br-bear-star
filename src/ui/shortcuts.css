@@ -1,0 +1,152 @@
+#keyboard {
+  pointer-events: auto;
+  flex: 0 0 54px;
+  height: 54px;
+  margin-left: 12px;
+}
+#keyboard svg {
+  width: 27px;
+  height: 27px;
+}
+#shortcuts {
+  position: fixed;
+  inset: auto 3% calc(5% + 68px) auto;
+  margin: 0;
+  width: min(356px, 94vw);
+  max-width: none;
+  max-height: calc(95dvh - 80px);
+  padding: 0;
+  border: 0;
+  border-radius: 25px;
+  color: #613e2a;
+  background: #fffaed;
+  box-shadow:
+    0 5px #b5895f,
+    0 14px 30px #4f332b38;
+}
+#shortcuts::backdrop {
+  background: #432f200f;
+}
+#shortcuts section {
+  padding: 14px;
+}
+.shortcut-title,
+.shortcut-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.shortcut-title {
+  justify-content: space-between;
+}
+.shortcut-title h2 {
+  font-size: 18px;
+  margin: 0 0 0 7px;
+}
+.shortcut-title h2 svg {
+  width: 25px;
+  transform: rotate(-9deg);
+}
+.shortcut-title button {
+  background: #f4e8d3;
+  box-shadow: none;
+  width: 33px;
+  height: 33px;
+}
+.shortcut-row {
+  display: grid;
+  grid-template-columns: 20px 1.2fr 1fr 1fr 1fr;
+  justify-items: center;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 0 9px;
+  height: 33px;
+  font-size: 13px;
+}
+button.shortcut-row {
+  height: 46px;
+  margin-top: 4px;
+  border-radius: 15px;
+  box-shadow: none;
+  background: #f5edda;
+  font-size: 14px;
+}
+#shortcuts button:focus-visible {
+  outline: 2px solid #367d76;
+  outline-offset: 1px;
+}
+button.shortcut-row:hover {
+  background: #ffedbb;
+  transform: none;
+}
+button.shortcut-row[aria-pressed="true"] {
+  background: #ffe3a0;
+  box-shadow: inset 0 0 0 2px #f6ba55;
+}
+.choice-mark {
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  background: #fffaf0;
+  border: 2px solid #d8c6aa;
+}
+[aria-pressed="true"] .choice-mark {
+  background: #99572c;
+  border-color: #99572c;
+  box-shadow: inset 0 0 0 3px #fff4d4;
+}
+#shortcuts kbd {
+  display: inline-block;
+  min-width: 25px;
+  background: #fffdf7;
+}
+@media (max-width: 935px) {
+  #keyboard {
+    margin-left: 7px;
+    flex-basis: 46px;
+    height: 46px;
+  }
+  #actions {
+    gap: 7px;
+  }
+  #actions button {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #actions button {
+    padding: 0;
+  }
+  #keyboard {
+    height: 48px;
+    flex-basis: 48px;
+    align-self: center;
+  }
+}
+@media (max-width: 407px) {
+  #keyboard {
+    position: fixed;
+    bottom: calc(5% + 68px);
+    right: 3%;
+    width: 44px;
+    height: 44px;
+  }
+  #shortcuts {
+    bottom: calc(5% + 122px);
+    max-height: calc(95dvh - 132px);
+  }
+}
+@media (max-width: 350px) {
+  #actions button {
+    width: 52px;
+    height: 52px;
+  }
+}
+@media (max-height: 420px) {
+  #shortcuts {
+    inset: 0;
+    margin: auto;
+    max-height: 92dvh;
+  }
+}

@@ -46,11 +46,12 @@ export async function checkPuppy(page) {
   await page.keyboard.up("ArrowUp");
   await wait(() => game.actors[2].velocity.length() < 0.01);
   assert.deepEqual((await all()).slice(0, 2), old.slice(0, 2));
-  await key("Space");
+  const actions = page.locator("#actions");
+  await actions.getByRole("button", { name: "跳躍" }).click();
   await wait(() => game.actors[2].h > 0.32);
   await wait(() => game.actors[2].h === 0);
-  await key("e");
-  await key("q");
+  await actions.getByRole("button", { name: "坐下" }).click();
+  await actions.getByRole("button", { name: "揮手" }).click();
   await wait(
     () => game.actors[2].pose.sit > 0.92 && game.actors[2].pose.wave > 0.82,
   );
