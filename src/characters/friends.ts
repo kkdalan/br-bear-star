@@ -1,5 +1,6 @@
 import * as T from "three";
 import { ball, group, line, type Paint } from "../core/shapes";
+import type { SnackSpec } from "../food/menu";
 import { groom } from "./groom";
 import { polish } from "./textiles";
 
@@ -22,13 +23,15 @@ export interface CharacterSpec {
   spawn: readonly [number, number];
   scale: number;
   headHeight: number;
+  snack: SnackSpec;
   look: number;
   earAngle: number;
   sitOffset?: number;
   blinkThreshold?: number;
   curly: boolean;
   fur: () => Paint;
-  face: (head: T.Group, fur: Paint) => void;
+  // Return the resting mouth if the face needs it hidden during a bite.
+  face: (head: T.Group, fur: Paint) => T.Group | void;
   ear: (head: T.Group, side: number, fur: Paint) => T.Group;
   eye: (head: T.Group, side: number) => { eye: T.Group; lid: T.Group };
   tail: (body: T.Group, fur: Paint) => T.Group;
@@ -102,7 +105,7 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   const fur = spec.fur();
   const makeSleeve = spec.dress(body, fur);
   const tail = spec.tail(body, fur);
-  spec.face(head, fur);
+  const restingMouth = spec.face(head, fur);
   const legs: T.Group[] = [],
     arms: T.Group[] = [],
     paws: T.Group[] = [],
@@ -133,6 +136,7 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   });
   return {
     spec,
+    restingMouth,
     root,
     body,
     head,

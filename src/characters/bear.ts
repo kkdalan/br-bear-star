@@ -17,6 +17,7 @@ export const bear: CharacterSpec = {
   <path stroke="#42251f" stroke-width=".9" d="M20 24v5"/>`,
   spawn: [-2.06, 0],
   scale: 1,
+  snack: { favorite: "donut", mouth: [-0.33, 0.895] },
   headHeight: 1.856,
   look: 0.072,
   earAngle: 0.05,

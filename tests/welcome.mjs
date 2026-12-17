@@ -44,7 +44,10 @@ export async function checkWelcome(page) {
   await page.click('#shortcuts [data-layout="jsw"]');
   await page.click(".settings-done");
   await page.click("#guide-button");
-  assert.match(await page.innerText("#action-keys"), /J 跳躍.*S 坐下.*W 揮手/);
+  assert.match(
+    await page.innerText("#action-keys"),
+    /J 跳躍.*S 坐下.*W 揮手.*B 吃東西/,
+  );
   await press("Escape");
   assert(await page.locator("#guide").isHidden());
 

@@ -165,6 +165,7 @@ aside button {
   gap: 12px;
 }
 #actions button {
+  white-space: nowrap;
   padding: 0 15px 0 19px;
   height: 54px;
   gap: 8px;
@@ -184,7 +185,7 @@ kbd {
 .clean strong {
   visibility: hidden;
 }
-@media (max-width: 890px), (pointer: coarse) {
+@media (max-width: 1010px), (pointer: coarse) {
   kbd {
     display: none;
   }

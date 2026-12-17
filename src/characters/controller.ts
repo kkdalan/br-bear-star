@@ -1,5 +1,6 @@
 import * as T from "three";
 import { groundNormal, heightAt } from "../world/layout";
+import { Eating } from "../animation/eating";
 import { Pose } from "../animation/pose";
 import { jumpSettings } from "../config/settings";
 import { JumpMotion } from "../physics/jump";
@@ -7,6 +8,7 @@ import { move } from "../physics/move";
 import type { Friend } from "./friends";
 export class Actor {
   pose = new Pose();
+  eating: Eating;
   velocity = new T.Vector3();
   private flight = new JumpMotion();
   wave = 0;
@@ -14,6 +16,7 @@ export class Actor {
   shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
+    this.eating = new Eating(model);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
     const c = canvas.getContext("2d")!,
@@ -50,7 +53,11 @@ export class Actor {
   get up() {
     return this.flight.speed;
   }
+  get airborne() {
+    return this.flight.airborne;
+  }
   jump() {
+    this.eating.stop();
     const normal = groundNormal(this.pos.x, this.pos.z);
     this.flight.launch(-normal.dot(this.velocity) / normal.y);
   }
@@ -95,6 +102,7 @@ export class Actor {
       this.h,
       this.up,
     );
+    this.eating.update(dt);
     this.model.body.updateMatrix();
     this.model.legs.forEach((leg, i) => {
       const contact = this.contacts[i];

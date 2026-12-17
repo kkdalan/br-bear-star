@@ -14,6 +14,7 @@ import { Actor } from "./characters/controller";
 import { updateOcclusion } from "./camera/occlusion";
 import { Orbit } from "./camera/orbit";
 import { setup, input } from "./input/controls";
+import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
@@ -83,6 +84,7 @@ function selectActor(index: number) {
     const previous = actors[active];
     previous.velocity.setScalar(0);
     previous.wave = 0;
+    previous.eating.stop();
     previous.pose.stuffing.held = false;
     active = index;
     others = stationary();
@@ -100,8 +102,14 @@ function stopInput() {
   clearInput();
   actors[active].velocity.setScalar(0);
 }
+const snacks = snackTray(renderer, (kind) => {
+  walk.cancel();
+  const hero = actors[active];
+  hero.wave = 0;
+  hero.eating.start(kind, orbit.yaw);
+});
 function action(k: string) {
-  if (title.open) return;
+  if (title.open || snacks.open) return;
   if (k === "Escape") {
     if (map.open) map.close();
     else {
@@ -120,11 +128,18 @@ function action(k: string) {
     const i = Number(k.slice(5)) - 1;
     if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
   }
+  if (k === "eat" && !actors[active].airborne) {
+    stopInput();
+    snacks.show(actors[active].model.spec);
+  }
   if (k === "sit") {
     walk.cancel();
     actors[active].sitting = !actors[active].sitting;
   }
-  if (k === "wave") actors[active].wave = 1.85;
+  if (k === "wave") {
+    actors[active].eating.stop();
+    actors[active].wave = 1.85;
+  }
   if (k === "jump") {
     actors[active].sitting = false;
     actors[active].jump();
@@ -145,7 +160,7 @@ const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
   orbit.center.copy(cameraTarget());
   orbit.center.y = heightAt(orbit.center.x, orbit.center.z) + 1.49;
 });
-const paused = () => title.open || map.open || shortcuts.open;
+const paused = () => title.open || map.open || shortcuts.open || snacks.open;
 const clearInput = setup(action, paused);
 const cancelPointer = scenePointer(
   canvas,
@@ -196,15 +211,22 @@ function frame(now: number) {
   if (goal)
     orbit.approach(Math.hypot(hero.pos.x - goal.x, hero.pos.z - goal.z), dt);
   else orbit.framePlace();
-  if (dir.lengthSq() > 0.001) hero.sitting = false;
+  if (dir.lengthSq() > 0.001) {
+    hero.sitting = false;
+    hero.eating.stop();
+  }
   actors.forEach((actor, i) => {
     const t = time + i * 0.56;
     if (i === active) actor.tick(t, dt, dir, others);
     else actor.tick(t, dt);
   });
-  if ((hero.sitting || hero.wave > 0) && dir.lengthSq() === 0) {
+  if (
+    (hero.sitting || hero.wave > 0 || hero.eating.kind) &&
+    dir.lengthSq() === 0
+  ) {
     const root = hero.model.root;
-    const d = orbit.yaw - root.rotation.y;
+    const yaw = hero.eating.kind ? hero.eating.facing : orbit.yaw;
+    const d = yaw - root.rotation.y;
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }

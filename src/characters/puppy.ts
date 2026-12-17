@@ -81,6 +81,7 @@ export const puppy: CharacterSpec = {
   <ellipse cx="20" cy="25" rx="7.9" ry="7.4" fill="#fff5ee"/>
   <g fill="#261d1e"><circle cx="14" cy="19" r="1.85"/><circle cx="26" cy="19" r="1.85"/><ellipse cx="20" cy="22.5" rx="2.8" ry="1.85"/></g>
   <path stroke="#492e21" d="M20 24v6"/><g fill="white"><circle cx="13.5" cy="18.3" r=".55"/><circle cx="25.5" cy="18.3" r=".55"/></g>`,
+  snack: { favorite: "biscuit", mouth: [-0.477, 0.856] },
   headHeight: 1.84,
   look: -0.096,
   earAngle: 0.032,

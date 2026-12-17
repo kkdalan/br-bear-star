@@ -52,6 +52,7 @@ export function welcome(
       keyLabel(layout.jump) + " 跳躍",
       keyLabel(layout.sit) + " 坐下",
       keyLabel(layout.wave) + " 揮手",
+      keyLabel(layout.eat) + " 吃東西",
     ].join("　");
     guide.showModal();
   };

@@ -1,0 +1,75 @@
+#snack-tray {
+  position: fixed;
+  inset: auto 3% calc(5% + 70px) auto;
+  margin: 0;
+  padding: 0;
+  width: min(392px, 94vw);
+  max-width: none;
+  max-height: calc(95dvh - 82px);
+  border: 3px solid #fffef5;
+  background: #fff9e9;
+  color: #613e2a;
+  border-radius: 27px;
+  box-shadow:
+    0 5px #b5895f,
+    0 15px 35px #57301438;
+}
+#snack-tray::backdrop {
+  background: #43281524;
+}
+#snack-tray section {
+  padding: 14px 15px 18px;
+}
+#snack-tray .shortcut-title {
+  margin-bottom: 11px;
+}
+.snack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.snack-grid button {
+  position: relative;
+  flex-direction: column;
+  border-radius: 18px;
+  background: #f9edd8;
+  gap: 1px;
+  padding: 4px 0 10px;
+  font-size: 14px;
+  box-shadow: inset 0 -3px #73411010;
+}
+.snack-grid canvas {
+  width: min(21vw, 84px);
+  height: auto;
+  filter: drop-shadow(0 4px 2px #9d502630);
+}
+.snack-grid button:hover,
+.snack-grid button:focus-visible {
+  background: #ffe8a8;
+  outline: 2px solid #e5a13b;
+  outline-offset: -2px;
+}
+.snack-grid .favorite {
+  display: none;
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  color: #e45564;
+  top: 9px;
+  right: 9px;
+}
+.snack-grid .preferred .favorite {
+  display: block;
+}
+@media (max-height: 520px), (max-width: 460px) {
+  #snack-tray {
+    inset: 0;
+    margin: auto;
+    max-height: 92dvh;
+  }
+}
+@media (max-height: 400px) {
+  .snack-grid canvas {
+    width: 17dvh;
+  }
+}

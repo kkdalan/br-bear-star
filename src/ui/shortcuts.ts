@@ -47,14 +47,14 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
         .join("")}
       <h3>${keyboard}鍵盤配置</h3>
     </div>
-    <div class="shortcut-row" aria-hidden="true"><span></span><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span></div>
+    <div class="shortcut-row" aria-hidden="true"><span></span><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span><span>吃東西</span></div>
     ${layouts
-      .map(({ id, move, jump, sit, wave }) => {
-        const [j, s, w] = [jump, sit, wave].map(keyLabel);
+      .map(({ id, move, jump, sit, wave, eat }) => {
+        const [j, s, w, b] = [jump, sit, wave, eat].map(keyLabel);
         return `<button type="button" class="shortcut-row" data-layout="${id}"
-        aria-label="${move}移動，${j} 跳躍，${s} 坐下，${w} 揮手">
+        aria-label="${move}移動，${j} 跳躍，${s} 坐下，${w} 揮手，${b} 吃東西">
         <span class="choice-mark"></span><span>${move}</span>
-        <kbd>${j}</kbd><kbd>${s}</kbd><kbd>${w}</kbd></button>`;
+        <kbd>${j}</kbd><kbd>${s}</kbd><kbd>${w}</kbd><kbd>${b}</kbd></button>`;
       })
       .join("")}
     <button class="settings-done" type="button">完成</button>
@@ -79,7 +79,7 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
         String(row.dataset.layout === currentLayout.id),
       ),
     );
-    for (const name of ["jump", "sit", "wave"] as const) {
+    for (const name of ["jump", "sit", "wave", "eat"] as const) {
       const button = document.querySelector<HTMLButtonElement>(
         `#actions [data-action="${name}"]`,
       )!;

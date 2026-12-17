@@ -1,3 +1,4 @@
+import { checkEating } from "./eating.mjs";
 import { checkJump } from "./jump.mjs";
 import { checkBuildings } from "./buildings.mjs";
 import { checkWelcome } from "./welcome.mjs";
@@ -65,14 +66,14 @@ try {
     await page.click(`#shortcuts [data-layout="${layout}"]`);
     assert(await page.locator("#shortcuts").isHidden());
   };
-  assert.deepEqual(await shortcuts(), ["Space", "E", "Q"]);
+  assert.deepEqual(await shortcuts(), ["Space", "E", "Q", "B"]);
   await page.click("#keyboard");
   await page.screenshot({ path: "/tmp/keys-panel.png" });
   await press("Escape");
   await page.waitForSelector("#shortcuts", { state: "hidden" });
   assert(await page.locator("#island-map").isHidden());
   await choose("jsw");
-  assert.deepEqual(await shortcuts(), ["J", "S", "W"]);
+  assert.deepEqual(await shortcuts(), ["J", "S", "W", "B"]);
   await page.keyboard.down("s");
   await page.keyboard.down("s"); // Key repeat must not toggle sitting off.
   await wait(() => game.actors[0].pose.sit > 0.94);
@@ -110,7 +111,7 @@ try {
     "PASS: J jump, S toggle, W wave, held keys do not move the plush",
   );
   await choose("asd");
-  assert.deepEqual(await shortcuts(), ["A", "S", "D"]);
+  assert.deepEqual(await shortcuts(), ["A", "S", "D", "B"]);
   await press("a");
   await wait(() => game.actors[0].h > 0.45);
   await wait(() => game.actors[0].h === 0 && game.actors[0].wave <= 0);
@@ -125,9 +126,9 @@ try {
   await page.reload();
   await page.click("#play");
   await wait(() => window.game?.renderer.info.render.calls > 0);
-  assert.deepEqual(await shortcuts(), ["A", "S", "D"]);
+  assert.deepEqual(await shortcuts(), ["A", "S", "D", "B"]);
   await choose("wasd");
-  assert.deepEqual(await shortcuts(), ["Space", "E", "Q"]);
+  assert.deepEqual(await shortcuts(), ["Space", "E", "Q", "B"]);
   console.log(
     "PASS: Escape closes only shortcut panel, ASD actions, stored layout and return to WASD",
   );
@@ -206,13 +207,21 @@ try {
   await checkBuildings(page);
   await checkJump(page);
   await checkPuppy(page);
+  await checkEating(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.click("#play");
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });
+  await press("b");
+  await page
+    .locator('#snack-tray [data-food="chicken"]')
+    .click({ timeout: 3500 });
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: "/tmp/offline-bite.png" });
+  await press("q");
   await choose("jsw");
-  assert.deepEqual(await shortcuts(), ["J", "S", "W"]);
+  assert.deepEqual(await shortcuts(), ["J", "S", "W", "B"]);
   await page.screenshot({ path: "/tmp/keys-offline.png" });
   await press("Escape");
   await page.waitForSelector("#island-map[open]", { timeout: 3000 });

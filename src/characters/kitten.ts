@@ -56,6 +56,7 @@ export const kitten: CharacterSpec = {
   <circle cx="29" cy="10" r="2" fill="#ffa5b4"/>`,
   spawn: [0, 0],
   scale: 0.94,
+  snack: { favorite: "taiyaki", mouth: [-0.34, 0.769] },
   headHeight: 1.863,
   look: -0.072,
   earAngle: -0.52,
@@ -74,8 +75,9 @@ export const kitten: CharacterSpec = {
     const ribbon = bow(head, 0.604, 0.579, 0.453, 1.22);
     ribbon.rotation.set(-0.28, 0.42, -0.46);
     // Two white cheek pads overlap the mouth, leaving a small open smile.
-    ball(head, 0x971e2e, 0, -0.331, 0.726, 0.107, 0.087, 0.041);
-    ball(head, 0xff7b86, 0, -0.381, 0.749, 0.064, 0.039, 0.014);
+    const smile = group(head);
+    ball(smile, 0x971e2e, 0, -0.331, 0.726, 0.107, 0.087, 0.041);
+    ball(smile, 0xff7b86, 0, -0.381, 0.749, 0.064, 0.039, 0.014);
     for (const side of [-1, 1]) {
       const pad = ball(
         head,
@@ -113,6 +115,7 @@ export const kitten: CharacterSpec = {
       [0, -0.245, 0.792],
       [0, -0.271, 0.785],
     );
+    return smile;
   },
   eye(head, s) {
     const e = group(head, s * 0.345, -0.103, 0.701);
