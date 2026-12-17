@@ -19,24 +19,3 @@ export function pennant(forked: boolean) {
   );
   return { g, fabric };
 }
-export function sails() {
-  const g = new T.PlaneGeometry(1, 1, 12, 18);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) + 0.5,
-      t = p.getY(i) + 0.5;
-    p.setXYZ(
-      i,
-      Math.sin(Math.PI * u) * (0.31 - 0.29 * t) + 0.065 * u,
-      t,
-      u * (1 - t * 0.974),
-    );
-  }
-  g.computeVertexNormals();
-  const fabric = flexible(
-    new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.95 }),
-    "uv.x*(1.-.89*uv.y)*(.16+.12*sin(seconds*3.31+uv.y*4.5))",
-    "sails",
-  );
-  return { g, fabric };
-}

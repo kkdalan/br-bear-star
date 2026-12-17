@@ -238,7 +238,7 @@ try {
   await checkArchipelago(page);
   await checkClock(page);
   await page.goto(pathToFileURL("BrBearStar.html").href);
-  assert.equal(await page.title(), "Br. Bear Star · 蜜灣群島");
+  assert.equal(await page.title(), "Br. Bear Star · 從蜜灣到星空");
   await page.click("#play");
   await showButtons(page);
   await checkOfflineWatch(page);
@@ -269,13 +269,13 @@ try {
   await page.screenshot({ path: "/tmp/keys-offline.png" });
   await press("Escape");
   await page.waitForSelector("#island-map[open]", { timeout: 3000 });
-  const art = await page.locator("#notebook-ink").evaluate(async (el) => {
+  const art = await page.locator("#finished-ink").evaluate(async (el) => {
     const image = new Image();
     image.src = el.getAttribute("href");
     await image.decode();
     return [image.src.startsWith("data:image/webp"), image.width, image.height];
   });
-  assert.deepEqual(art, [true, 1536, 1024]);
+  assert.deepEqual(art, [true, 3072, 2048]);
   await page.screenshot({ path: "/tmp/offline-map.png" });
   await press("Escape");
   assert(await page.locator("#island-map").isHidden());

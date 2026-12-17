@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 import { tower } from "./tower";
@@ -6,8 +7,8 @@ export const cape: Region = {
   id: "cape",
   layer: "surface",
   name: "白帆燈塔",
-  x: 0,
-  z: -63,
+  x: centres.cape[0],
+  z: centres.cape[1],
   r: 21,
   mounds: [[-5, -3, 3.5, 4, 15]],
   structures: [{ x: -5, z: -3, r: 1.75, kind: "light", build: tower, top: 13 }],

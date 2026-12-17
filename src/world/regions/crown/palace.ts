@@ -242,7 +242,11 @@ function curtain(b: Bricks) {
     }
   }
 }
-export function palace(scene: T.Scene, crown: Region) {
+export function palace(
+  scene: T.Scene,
+  crown: Region,
+  heightAt: (x: number, z: number) => number,
+) {
   function part(
     name: string,
     x: number,
@@ -250,7 +254,12 @@ export function palace(scene: T.Scene, crown: Region) {
     build: (b: Bricks) => void,
     yaw = -pi / 2,
   ) {
-    const g = group(scene, crown.x + x, 14, crown.z + z);
+    const g = group(
+      scene,
+      crown.x + x,
+      heightAt(crown.x, crown.z),
+      crown.z + z,
+    );
     g.name = name;
     g.rotation.y = yaw;
     const b = new Bricks();

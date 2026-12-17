@@ -1,4 +1,9 @@
+import { browse } from "./atlas/browse";
 import type { Vector3 } from "three";
+
+import { plates, plateAt } from "./atlas/plates";
+import { landmass } from "../world/geography/plan";
+import { district } from "../world/geography/field";
 import { cast } from "../characters/roster";
 import { places } from "../world/layout";
 import type { Journal } from "../world/journal";
@@ -9,12 +14,23 @@ import { home, regions, walkerRegion } from "../world/archipelago/regions";
 import { faces } from "./atlas/faces";
 import "./map.css";
 
-const anchors = [
-  [771, 240],
-  [469, 766],
-  [1040, 882],
-  [737, 590],
-];
+// Caption offsets in paper pixels. The character dot and the landmark's
+// ground contact stay at the surveyed position even in the crowded delta.
+const offsets: Record<string, [number, number]> = {
+  home: [109, 19],
+  cape: [91, -12],
+  farm: [-40, 34],
+  forest: [79, -2],
+  pines: [-66, 17],
+  summit: [67, 19],
+  maple: [55, 18],
+  crown: [-3, 31],
+  west: [-45, 26],
+  north: [-68, 24],
+  glacier: [109, 3],
+  volcano: [-4, 47],
+  lagoon: [86, 4],
+};
 const mapIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 5.5 8.5 3 15.5 5.5 22 3v15.5L15.5 21l-7-2.5L2 21ZM8.5 3v15.5m7 2.5V5.5"/></svg>`;
 function label(i: number, name: string) {
   return `<g data-place="${i}">
@@ -40,15 +56,17 @@ export function islandMap(
       <button type="button" aria-label="關閉地圖" title="關閉地圖 (Esc)" id="map-close">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q6 7 14 14M18 5Q13 12 5 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
       </button>
-      <svg class="island-drawing" viewBox="0 0 1536 1024" aria-label="蜜灣群島地圖簿" role="group">
-        <g aria-hidden="true" pointer-events="none">${chartArt()}</g>
+      <svg class="island-drawing" viewBox="0 0 1536 1024" aria-label="小熊的地圖簿" role="group">
+        <g id="paper-view"><g aria-hidden="true" pointer-events="none">${chartArt()}</g>
+        <g id="map-captions"></g>
+        <g id="map-pins" pointer-events="none"></g>
+        </g>
+        <g id="map-scale" transform="translate(1353 936)"></g>
         <g class="map-heading" transform="translate(39 77) rotate(-4)" pointer-events="none">
-          <text id="map-title">蜜灣群島</text>
+          <text id="map-title">世界全圖</text>
           <path d="M-1 12Q89 7 210 13L12 17" stroke="#cb906f" stroke-width="5" stroke-linecap="round" fill="none"/>
           <text x="238" y="2" font-size="31" fill="#8c735f">小熊的地圖簿</text>
         </g>
-        <g id="map-captions"></g><g id="map-scale" transform="translate(1250 935)"></g>
-        <g id="map-pins" pointer-events="none"></g>
       </svg>
     </section>
     <div class="map-hint">
@@ -72,7 +90,34 @@ export function islandMap(
   let active = 0,
     index = 0;
   const pages = (): Page[] => [undefined, ...journal.pages];
-  const names = () => pages().map((p) => p?.name ?? "群島全圖");
+  const names = () => pages().map((p) => p?.name ?? "世界全圖");
+  let zoom = 1;
+  const resetView = browse(
+    chart,
+    svg,
+    (next) => {
+      zoom = next;
+      const page = pages()[index];
+      const title = page?.name ?? (next > 1 ? "附近地圖" : "世界全圖");
+      svg.querySelector("#map-title")!.textContent = title;
+      svg
+        .querySelector(".map-heading text:last-child")!
+        .setAttribute("x", String(24 + title.length * 54));
+      panel.querySelector(".leaf-controls span")!.textContent =
+        title + "　" + (index + 1) + " / " + pages().length;
+      layout();
+    },
+    (u, v, z) => {
+      const page = pages()[index],
+        plate = plateAt(u, v);
+      const names = { main: "主陸", frost: "北境", ember: "西境" };
+      ruler(
+        page?.layer === "underwater" ? 50 : page ? 5 : 100,
+        (page ? sheet(page).scale : plates[plate].scale) * z,
+        page ? "" : names[plate] + " ",
+      );
+    },
+  );
   function layout() {
     const page = pages()[index];
     const layer = page?.layer ?? "surface",
@@ -90,12 +135,32 @@ export function islandMap(
       indices.push(i);
     });
     const labels: number[][] = [];
-    const captions =
+    const spread = page ? 1 : Math.pow(zoom, -0.56);
+    // Keep each miniature's base registered to the same site as its size changes.
+    svg.querySelectorAll<SVGImageElement>("#sights image").forEach((icon) => {
+      const x = icon.x.baseVal.value + icon.width.baseVal.value * 0.5;
+      const y = icon.y.baseVal.value + icon.width.baseVal.value * 0.72;
+      icon.setAttribute(
+        "transform",
+        "translate(" +
+          x +
+          " " +
+          y +
+          ") scale(" +
+          spread +
+          ") translate(" +
+          -x +
+          " " +
+          -y +
+          ")",
+      );
+    });
+    const marks =
       page === home
         ? places.map((p, i) => ({
             name: p.name,
-            x: anchors[i][0],
-            y: anchors[i][1],
+            x: projection.paper(p.x, p.z).x,
+            y: projection.paper(p.x, p.z).y + 52,
             known: exploration.ink(p.x, p.z) > 0,
           }))
         : page
@@ -105,75 +170,132 @@ export function islandMap(
                 p = projection.paper(u, v);
               return {
                 name,
-                x: p.x,
-                y: p.y + 78,
+                x:
+                  p.x +
+                  (layer === "underwater"
+                    ? (name === "浮上海面" || name === "深海峽谷"
+                        ? 127
+                        : name === "珊瑚花園"
+                          ? -122
+                          : 0) / Math.pow(zoom, 0.72)
+                    : 0),
+                y:
+                  p.y +
+                  (layer === "underwater"
+                    ? (name === "海底皇宮"
+                        ? 65
+                        : name.endsWith("街")
+                          ? 26
+                          : 0) / Math.pow(zoom, 0.87)
+                    : 78),
                 known: exploration.ink(u, v) > 0,
               };
             })
-          : regions.map((r) => {
-              const pos = projection.paper(r.x, r.z);
-              return {
-                name: r.name,
-                x: pos.x,
-                y: pos.y + r.r * projection.scale + 31,
-                known: exploration.pages.has(r),
-              };
-            });
+          : regions
+              .filter((r) => !["ice", "cinder", "shoals"].includes(r.id))
+              .map((r) => {
+                const pos = projection.paper(r.x, r.z);
+                return {
+                  name: r.name,
+                  x: pos.x + (offsets[r.id]?.[0] ?? 50) * spread,
+                  y: pos.y + (offsets[r.id]?.[1] ?? 30) * spread,
+                  known: exploration.pages.has(r),
+                };
+              });
+    const ocean = page?.layer === "underwater";
+    const captions = ocean
+      ? marks.filter((m) =>
+          m.name === "海底皇宮"
+            ? exploration.foundPalace
+            : m.known || m.name === "浮上海面",
+        )
+      : marks;
+    if (ocean) for (const m of captions) m.known = true;
+    const labelSize =
+      (ocean
+        ? Math.min(0.9, size)
+        : page
+          ? size
+          : Math.min(0.83, 0.68 * size)) / Math.pow(zoom, 0.87);
     const cap = svg.querySelector("#map-captions")!;
     cap.innerHTML = captions.map((p, i) => label(i, p.name)).join("");
     cap.querySelectorAll<SVGGElement>("[data-place]").forEach((tag, i) => {
       const { x, y, known } = captions[i];
       const shift =
-        [0, 62, -62, 110, -110].find(
+        [0, 45, -45, 82, -82, 118, -118].find(
           (dy) =>
-            y + dy * size < 980 &&
+            y + dy * size < 985 &&
+            y + dy * size > 32 &&
+            !labels.some(
+              ([u, v]) =>
+                Math.abs(u - x) < 162 * labelSize &&
+                Math.abs(v - y - dy * size) < 44 * labelSize,
+            ) &&
             !dots.some(
               ([a, b]) =>
-                Math.abs(a - x) < 99 * size &&
-                Math.abs(b - y - dy * size) < 41 * size,
+                Math.abs(a - x) < 99 * labelSize &&
+                Math.abs(b - y - dy * size) < 39 * labelSize,
             ),
         ) ?? 0;
       const cy = y + shift * size;
       tag.setAttribute(
         "transform",
-        `translate(${x} ${cy}) scale(${size}) rotate(${i % 2 ? -3 : 2})`,
+        `translate(${x} ${cy}) scale(${labelSize}) rotate(${i % 2 ? -3 : 2})`,
       );
       tag.classList.toggle("unvisited", !known);
       labels.push([x, cy]);
     });
     // Leave room above the path for the landmark sketch.
-    svg
-      .querySelectorAll<SVGImageElement>("#sights [data-drawn]")
-      .forEach((icon) => {
-        labels.push([
-          icon.x.baseVal.value + icon.width.baseVal.value * 0.5,
-          icon.y.baseVal.value + icon.height.baseVal.value * 0.44,
-        ]);
-      });
+    svg.querySelectorAll<SVGImageElement>("#sights image").forEach((icon) => {
+      labels.push([
+        icon.x.baseVal.value + icon.width.baseVal.value * 0.5,
+        icon.y.baseVal.value +
+          icon.width.baseVal.value * (0.72 - 0.33 * spread),
+      ]);
+    });
     svg.querySelector("#map-pins")!.innerHTML = faces(
       dots,
       labels,
       active,
-      page ? size : size * 0.89,
+      (ocean ? size * 0.83 : page ? size : size * 0.54) / Math.pow(zoom, 0.86),
       indices,
+      ocean,
     );
   }
-  function turn(to: number) {
+  function ruler(metres: number, scale: number, area: string) {
+    metres =
+      [100, 50, 25, 10, 5, 2, 1, 0.5].find(
+        (m) => m <= metres && m * scale <= 152,
+      ) ?? 0.5;
+    const length = metres * scale;
+    const bar = svg.querySelector("#map-scale")!;
+    if (bar.getAttribute("data-scale") === area + scale) return;
+    bar.setAttribute("data-scale", area + scale);
+    bar.innerHTML = `<path d="M0 -12v12h${length}v-12" stroke="#876d56" stroke-width="5" fill="none"/><text x="${length / 2}" y="-19" font-size="24" text-anchor="middle">${area}${metres} m</text>`;
+  }
+  function turn(to: number, focusHere = false) {
     onTurn();
     const book = pages();
     index = (to + book.length) % book.length;
     const page = book[index];
     updateTrail(page);
-    svg.querySelector("#map-title")!.textContent = page?.name ?? "蜜灣群島";
-    const metres = page ? 5 : 25;
-    const length = metres * sheet(page).scale;
-    svg.querySelector("#map-scale")!.innerHTML =
-      page === home
-        ? ""
-        : `<path d="M0 -12v12h${length}v-12" stroke="#876d56" stroke-width="5" fill="none"/><text x="${length / 2}" y="-19" font-size="29" text-anchor="middle">${metres} m</text>`;
-    panel.querySelector(".leaf-controls span")!.textContent =
-      names()[index] + "　" + (index + 1) + " / " + book.length;
-    layout();
+    const hero = positions[active];
+    const layer = actors[active].layer;
+    const onSheet = page
+      ? walkerRegion(layer, hero.x, hero.z) === page
+      : layer === "surface";
+    const anchor = onSheet
+      ? sheet(page).paper(hero.x, hero.z).toArray()
+      : undefined;
+    const nearby =
+      page?.layer === "underwater"
+        ? 3.4
+        : page
+          ? 1.85
+          : landmass(hero.x, hero.z) === "main"
+            ? 3.15
+            : 4.25;
+    resetView(anchor, nearby, focusHere);
   }
   const [previous, next] = panel.querySelectorAll<HTMLButtonElement>(
     ".leaf-controls button",
@@ -194,7 +316,7 @@ export function islandMap(
       layout();
     }
   }).observe(chart);
-  function draw(points: Vector3[], selected: number) {
+  function draw(points: Vector3[], selected: number, quick: boolean) {
     positions = points;
     active = selected;
     panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
@@ -206,10 +328,14 @@ export function islandMap(
     panel.querySelector(".traveller span")!.textContent =
       cast[active].name +
       " · " +
-      (actors[active].onCloud ? "雲梯" : (current?.name ?? "跨海橋"));
-    turn(initial());
+      (actors[active].onCloud
+        ? "雲梯"
+        : (current?.name ?? district(points[active].x, points[active].z)));
+    turn(quick ? initial(current) : 0, quick);
   }
-  function initial() {
+  function initial(current: ReturnType<typeof walkerRegion>) {
+    // The world chart marks the legend only. Use the actual reef sheet when ashore.
+    if (current?.id === "shoals") return Math.max(0, pages().indexOf(current));
     return actors[active].layer === "surface"
       ? 0
       : Math.max(
@@ -218,7 +344,6 @@ export function islandMap(
         );
   }
   return {
-    initial,
     names,
     turn,
     get open() {
@@ -228,12 +353,12 @@ export function islandMap(
       panel.close();
     },
     show(points: Vector3[], active: number) {
-      draw(points, active);
+      draw(points, active, true);
       panel.showModal();
       panel.focus();
     },
     embed(host: HTMLElement, points: Vector3[], active: number) {
-      draw(points, active);
+      draw(points, active, false);
       host.append(chart);
       return () => {
         panel.prepend(chart);

@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 export const snowPines = [
@@ -37,8 +38,8 @@ export const glacier: Region = {
   name: "冰雪王國",
   layer: "surface",
   biome: "snow",
-  x: 78,
-  z: -77,
+  x: centres.glacier[0],
+  z: centres.glacier[1],
   r: 34,
   palette: ["#ecf5ff", "#afd3eb", "#97c9e4"],
   trailColors: ["#83abc8", "#d2ecfa"],

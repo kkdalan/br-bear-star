@@ -1,4 +1,5 @@
 import { bankContains } from "../physics/clouds";
+import { migrateCoasts } from "./continent";
 import { migrateTrails } from "./trails";
 import { readStored, writeStored } from "./storage";
 import type { GameClock } from "../environment/clock";
@@ -63,6 +64,7 @@ function read(): Save | undefined {
           data.otherPages,
           !!data.longTrails,
         );
+      if (!data.continents) migrateCoasts(data);
       return data;
     }
     const old = JSON.parse(readStored("island.v1") || "null");
@@ -99,6 +101,7 @@ export function save(
     writeStored(
       "island.v2",
       JSON.stringify({
+        continents: 1,
         longTrails: true,
         windingTrail: true,
         cloudWalkers: actors

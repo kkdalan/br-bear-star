@@ -150,7 +150,7 @@ export function ignite(root: T.Group, fires: Flame[]) {
       float t=seconds*3.2+seed;
       vec3 p=center+across*wh.x*(position.x+.09*uv.y*uv.y*sin(t+uv.y*4.));
       p.y+=wh.y*uv.y*(.9+.098*sin(t*2.1)+.072*cos(t*3.6));
-      cover=1.;
+      cover=1.-smoothstep(108.,225.,distance(center,cameraPosition));
       for(int i=0;i<3;i++){
         cover*=smoothstep(.63,1.78,distance(center,paws[i]));
       }

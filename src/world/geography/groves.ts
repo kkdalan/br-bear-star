@@ -1,0 +1,94 @@
+import { regions } from "../regions";
+import { coastAt, roadAt } from "./field";
+import { clearings, landmass, bounds } from "./plan";
+import { surfaceHeight, snowCover } from "./relief";
+import { sequence } from "../archipelago/sites";
+
+export type Species = "broadleaf" | "maple" | "fir" | "snow";
+export interface Tree {
+  x: number;
+  z: number;
+  y: number;
+  size: number;
+  r: number;
+  kind: Species;
+}
+export const trees: Tree[] = [];
+export const stones: Tree[] = [];
+// A short list of intersections where a clear sight line matters more than
+// random planting. Signs use the same positions as their collision volumes.
+export const waymarks: [number, number, string][] = [
+  [-62, -7, "向陽牧場"],
+  [-184, -89, "暮潮港"],
+  [-118, -149, "松果高地"],
+  [-38, -109, "白樺湖畔"],
+  [9, -79, "紅楓神社"],
+  [50, -125, "星冠王城"],
+  [38, -296, "北風港"],
+  [188, -148, "星見之丘"],
+  [50, 59, "珍珠海域"],
+  [58, -525, "冰雪王國"],
+  [-588, -96, "火焰山"],
+];
+export const seats: [number, number, number][] = [
+  [-21, -146, 1.12],
+  [-130, -153, 0.1],
+  [30, -299, 1.57],
+  [53, 63, 0.9],
+  [253, -212, Math.PI],
+];
+for (const mark of waymarks) {
+  const [x, z] = mark;
+  for (let a = 0; roadAt(mark[0], mark[1]) < 3.7 && a < 80; a++) {
+    mark[0] = x + Math.cos(a * 2.4) * 5;
+    mark[1] = z + Math.sin(a * 2.4) * 5;
+  }
+}
+export const fixtures = [
+  ...waymarks.map(([x, z]) => ({ x, z, r: 1.16 })),
+  ...seats.map(([x, z]) => ({ x, z, r: 1.64 })),
+];
+const rand = sequence(41382);
+for (let j = bounds.north; j < bounds.south; j += 6)
+  for (let i = bounds.west; i < bounds.east; i += 6) {
+    const x = i + 1.4 + rand() * 3.2,
+      z = j + 1.4 + rand() * 3.2;
+    const d = coastAt(x, z),
+      land = landmass(x, z);
+    if (
+      fixtures.some((f) => Math.hypot(f.x - x, f.z - z) < 4) ||
+      d < 1.5 ||
+      roadAt(x, z) < 3.35 ||
+      regions.some((r) => (r.x - x) ** 2 + (r.z - z) ** 2 < (r.r + 1) ** 2) ||
+      clearings.some((c) => Math.hypot(x - c.at[0], z - c.at[1]) < c.r + 2)
+    )
+      continue;
+    const y = surfaceHeight(x, z);
+    const kind: Species =
+      land === "frost" || snowCover(x, z, y) > 0.55
+        ? "snow"
+        : x > 98 && z > -160
+          ? "maple"
+          : z < -185 || y > 15
+            ? "fir"
+            : "broadleaf";
+    const size = 0.74 + rand() * 0.51;
+    const forest =
+      0.48 +
+      0.23 * Math.sin(x * 0.033 + 0.07 * z) +
+      0.27 * Math.cos(z * 0.074 - 0.025 * x) +
+      0.12 * Math.cos(x * 0.21);
+    if ((d < 4.5 || land === "ember" || y > 33) && rand() < 0.41) {
+      stones.push({ x, y, z, size, kind, r: 0.82 * size });
+      continue;
+    }
+    if (
+      land === "ember" ||
+      d < 4.2 ||
+      y > 37 ||
+      Math.hypot(x - 260, z + 217) < 43
+    )
+      continue;
+    if (rand() < (z > 10 ? 0.36 : land === "frost" ? 0.6 : 1) * forest)
+      trees.push({ x, y, z, kind, r: 0.42 * size, size });
+  }

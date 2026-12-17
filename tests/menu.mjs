@@ -106,11 +106,11 @@ export async function checkMenu(page) {
   await key("ArrowDown");
   await key("Enter");
   await key("Space");
-  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣島");
+  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣小鎮");
   await menu.locator(".menu-row").nth(0).click();
-  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣群島");
+  assert.equal(await menu.locator("#map-title").textContent(), "世界全圖");
   await menu.locator(".menu-row").nth(1).click();
-  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣島");
+  assert.equal(await menu.locator("#map-title").textContent(), "蜜灣小鎮");
   await menu.locator('[data-place="0"]').click();
   await clickDrawing(page, 1074, 474);
   assert(await menu.isVisible());

@@ -1,3 +1,4 @@
+import { crossings } from "../geography/plan";
 import { MathUtils } from "three";
 import { surface } from "../regions";
 
@@ -9,28 +10,27 @@ export const bridgeShape = {
   lampRadius: 0.2,
   landingDepth: 3.25,
 };
-const { halfWidth, railOffset, lampRadius, landingDepth } = bridgeShape;
+const { halfWidth, railOffset, lampRadius } = bridgeShape;
 const clearance = 1.12;
 export const railRadius =
   clearance + Math.max(halfWidth - railOffset, lampRadius);
 export const railLimit = railOffset - railRadius;
 
-export const bridges = surface.connections.map(([from, to]) => {
-  const dx = to.x - from.x,
-    dz = to.z - from.z;
-  const span = Math.hypot(dx, dz);
-  const u = dx / span,
-    v = dz / span,
-    entry = from.r - landingDepth;
-  return {
-    from,
-    to,
-    u,
-    v,
-    x: from.x + u * entry,
-    z: from.z + v * entry,
-    length: span - entry - to.r + landingDepth,
-  };
+export const bridges = surface.connections.map(([from, to], i) => {
+  const crossing = crossings.find((c) => c.from === from.id && c.to === to.id);
+  const slope = Math.atan2(to.z - from.z, to.x - from.x);
+  const along = Math.cos(slope),
+    across = Math.sin(slope);
+  const [x, z] = crossing?.a ?? [
+    from.x + along * (from.r - bridgeShape.landingDepth),
+    from.z + across * (from.r - bridgeShape.landingDepth),
+  ];
+  const [u, v] = crossing?.b ?? [
+    to.x - along * (to.r - bridgeShape.landingDepth),
+    to.z - across * (to.r - bridgeShape.landingDepth),
+  ];
+  const length = Math.hypot(u - x, v - z);
+  return { from, to, x, z, u: (u - x) / length, v: (v - z) / length, length };
 });
 export type Bridge = (typeof bridges)[number];
 export function bridgeAt(x: number, z: number, extra = 1e-7) {

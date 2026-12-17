@@ -8,6 +8,7 @@ export function faces(
   active: number,
   size: number,
   indices: number[],
+  lateral = false,
 ) {
   const occupied: number[][] = [];
   const lines: string[] = [];
@@ -15,11 +16,14 @@ export function faces(
     let side = 0;
     for (const [a, b] of dots)
       if (Math.hypot(a - x, b - y) < 96 * size) side += Math.sign(x - a);
-    const lean = Math.sign(side) * 0.86;
+    // The narrow canyon runs north from the landing point. Keep it readable.
+    const lean = lateral
+      ? ((side > 0 ? 1 : -1) * Math.PI) / 2
+      : Math.sign(side) * 0.86;
     let px = x,
       py = y,
       best = Infinity;
-    for (const radius of [68, 99, 140, 179]) {
+    for (const radius of lateral ? [100, 130, 158, 189] : [68, 99, 140, 179]) {
       for (let step = -8; step < 8; step++) {
         const angle = lean + (step * Math.PI) / 8;
         const u = x + Math.sin(angle) * radius * size;
@@ -60,7 +64,7 @@ export function faces(
     const ink = selected ? "#b45839" : "#746250";
     lines.push(`<path stroke="#fff9ec" stroke-width="${9 * size}" d="M${x} ${y}L${px} ${py}"/>
       <path stroke="${ink}" stroke-width="${4 * size}" d="M${x} ${y}L${px} ${py}"/>
-      <circle cx="${x}" cy="${y}" r="${7 * size}" fill="${ink}" stroke="#fff9ec" stroke-width="3"/>`);
+      <circle cx="${x}" cy="${y}" r="${7 * size}" fill="${ink}" stroke="#fff9ec" stroke-width="${3 * size}"/>`);
     return `<g data-pin="${index}" aria-label="${cast[index].name}${selected ? "（操控中）" : ""}" transform="translate(${px} ${py}) scale(${size})">
       ${selected ? '<path d="M-19 -42l-7 -10M-3 -46l-1 -14M14 -42l6 -11" fill="none" stroke="#b45839" stroke-width="6" stroke-linecap="round"/>' : ""}
       <g transform="scale(2.1) translate(-20 -20)">${cast[index].portrait}</g>

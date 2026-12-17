@@ -33,6 +33,7 @@ import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
 
 import { lens } from "./render/lens";
+import { inkReady } from "./ui/atlas/landscape";
 import { mapsReady } from "./render/surfaces";
 import { seconds, paws, focus, viewpoint } from "./render/weather";
 audio.listen();
@@ -46,7 +47,7 @@ const scene = new T.Scene(),
 const clock = new GameClock();
 const light = lighting(scene);
 light.update(clock.minutes, orbit.center);
-await Promise.all([boot.rendererReady(), mapsReady]);
+await Promise.all([boot.rendererReady(), mapsReady, inkReady]);
 const stages = stageManager(scene, light.uniforms, renderer);
 const { animateWorld, surfaces, scenery } = stages;
 await boot.islandReady();
@@ -104,8 +105,13 @@ function showLayer(resetCamera = false) {
       ? pines
       : walkerRegion(hero.layer, hero.pos.x, hero.pos.z);
     orbit.yaw = 0;
-    const gate =
-      region?.id === "pines" || (region?.id === "home" && hero.pos.z < 0);
+    const gate = region?.id === "pines" || region?.id === "summit";
+    if (region?.id === "west" || region?.id === "cinder")
+      orbit.yaw = Math.PI / 2;
+    if (region?.id === "shoals")
+      orbit.yaw = hero.pos.x > region.x + 18 ? Math.PI / 2 : -Math.PI / 2;
+    if (region?.id === "lagoon" && hero.pos.x > region.x + 8)
+      orbit.yaw = -Math.PI / 2 + 0.35;
     orbit.pitch =
       region?.id === "pines"
         ? 0.1
@@ -126,6 +132,11 @@ function showLayer(resetCamera = false) {
             : gate
               ? 0.74
               : 1;
+    if (region?.id === "west" || region?.id === "north") {
+      orbit.yaw += 0.49;
+      orbit.pitch = 0.29;
+      orbit.zoom = 0.58;
+    }
     orbit.center.copy(hero.pos);
     orbit.center.y += 1.49;
     orbit.distance = 9 / orbit.zoom;
@@ -160,7 +171,15 @@ function arrive(region: Region, at: Point, passage?: Passage) {
       (hero.submerged ? hero.swimming.altitude : 0),
     v,
   );
-  hero.model.root.rotation.y = hero.onCloud ? 0 : Math.PI;
+  hero.model.root.rotation.y = hero.onCloud
+    ? 0
+    : region.id === "shoals" || (region.id === "lagoon" && u > region.x + 8)
+      ? passage
+        ? -Math.PI / 2
+        : Math.PI / 2
+      : region.id === "west" || region.id === "cinder"
+        ? -Math.PI / 2
+        : Math.PI;
   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
   const facingBack =
     passage && cloudPassage(passage) && Math.cos(orbit.yaw) < 0;
@@ -187,7 +206,7 @@ const travel = travelManager(
   (gate) => audio.journey(gate),
 );
 function saveTrip() {
-  if (!title.open) save(actors, active, journal, clock);
+  if (!title.open && !travel.ferry) save(actors, active, journal, clock);
 }
 window.addEventListener("pagehide", saveTrip);
 document.addEventListener("visibilitychange", () => {
@@ -195,6 +214,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveTrip();
 });
 function selectActor(index: number) {
+  if (travel.busy) return;
   walk.cancel();
   if (index !== active) {
     const previous = actors[active];
@@ -343,7 +363,12 @@ function landscape() {
     if (actor && actor.model.root.visible) paw.copy(actor.pos);
     else paw.set(5000, 0, 5000);
   }
-  animateWorld(time, clock.minutes, clock.isDawn || actors[active].onCloud);
+  animateWorld(
+    time,
+    clock.minutes,
+    clock.isDawn || actors[active].onCloud,
+    travel.ferry,
+  );
 }
 const expose = lens(renderer);
 const sea = scene.getObjectByName("tidal-water")!;
@@ -413,6 +438,22 @@ function frame(now: number) {
     if (actor.layer !== hero.layer) return;
     const t = time + i * 0.56;
     if (i === active) {
+      if (travel.ferry) {
+        actor.pose.update(actor.model, t, dt, 0, false, false, 0, 0, true);
+        // Transform the contact shadow into the tilted deck plane. The
+        // plush stays upright, with its feet following the rolling hull.
+        actor.shadow.visible = true;
+        actor.shadow.position.y = 0.013;
+        actor.shadow.material.opacity = 0.91;
+        actor.shadow.rotation.set(
+          travel.ferry.rotation.x - Math.PI / 2,
+          0,
+          travel.ferry.rotation.z,
+          "ZXY",
+        );
+        for (const contact of actor.contacts) contact.visible = false;
+        return;
+      }
       // The boarding step owns both the horizontal position and velocity.
       // Applying normal steering here would move the plush a second time.
       const impact = actor.tick(
@@ -455,6 +496,20 @@ function frame(now: number) {
     hero.onCloud,
     clock.isDawn,
   );
+  if (travel.ferry) {
+    const { yaw, position } = travel.ferry;
+    const cam = orbit.camera;
+    const a = yaw + 1.12;
+    const distance = 14.7 * Math.max(1, 1.18 / cam.aspect);
+    cam.position.set(
+      position.x - distance * Math.sin(a),
+      position.y + 5.65,
+      position.z - distance * Math.cos(a),
+    );
+    cam.lookAt(position.x, position.y + 2.85, position.z);
+    cam.zoom = 0.78;
+    cam.updateProjectionMatrix();
+  }
   if (travel.soaring) orbit.followAscent(hero.pos, transit);
   light.update(clock.minutes, hero.pos, hero.layer);
   landscape();

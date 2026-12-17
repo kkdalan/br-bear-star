@@ -57,6 +57,14 @@ export function scenePointer(
     )[0];
     const meadow = ray.intersectObjects(surfaces, false)[0];
     if (!hit && !meadow) return;
+    // The expanded mainland continues behind the horizon. Ignore hidden
+    // tiles and distant hills already lost in the atmospheric haze.
+    if (
+      !hit &&
+      meadow.object.name.startsWith("terrain-") &&
+      (!meadow.object.visible || meadow.distance > 210)
+    )
+      return;
     const object = ray.intersectObjects(
       scenery.filter((t) => t.visible),
       true,

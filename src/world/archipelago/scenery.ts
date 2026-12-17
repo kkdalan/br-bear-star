@@ -1,3 +1,4 @@
+import { coastAt } from "../geography/field";
 import { stone as boulder } from "../journeys/studio";
 import { Kit, offset, pos } from "../botany/pieces";
 import * as T from "three";
@@ -112,6 +113,8 @@ export function woods(scene: T.Scene, r: Region) {
   for (let i = 0; i < 46; i++) {
     const a = rand() * pi * 2,
       d = r.r + 0.95 + rand() * 0.8;
+    if (Math.abs(coastAt(r.x + d * Math.cos(a), r.z + d * Math.sin(a))) > 1.8)
+      continue;
     const stone = extras.at(d * Math.cos(a), -0.63, d * Math.sin(a), -a);
     const tones = [0x807c70, 0x969180, 0xa39b86, 0x797870];
     const count = 1 + Math.floor(rand() * 3);

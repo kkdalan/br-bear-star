@@ -1,3 +1,6 @@
+import { coastAt } from "../geography/field";
+import { localHeight, pushAshore, shoreWidth } from "../geography/relief";
+export { shoreWidth } from "../geography/relief";
 import type { Layer, Footprint } from "../regions/types";
 import { MathUtils, type Vector3 } from "three";
 import {
@@ -35,13 +38,12 @@ export {
   type Region,
   type Point,
 } from "../regions";
-// Only the surface islands have a walkable shelf below the tideline.
-export const shoreWidth = 2.4,
-  landInset = 0.65;
+export const landInset = 0.65;
 // Reuse the steering tolerance at the very edge, where a projected step
 // can land a few floating-point units beyond the nominal shelf.
 const edgeTolerance = 1e-7;
 export function walkerRegion(layer: Layer, x: number, z: number) {
+  if (layer === "surface" && !onLand(x, z, edgeTolerance, layer)) return;
   const region = realms[layer].regionAt(x, z);
   if (region || layer !== "surface" || bridgeAt(x, z)) return region;
   return surface.regionAt(x, z, shoreWidth + edgeTolerance);
@@ -120,6 +122,8 @@ export function onLand(
   slack = edgeTolerance,
   layer = activeLayer,
 ) {
+  if (layer === "surface")
+    return coastAt(x, z) >= -shoreWidth - slack || !!bridgeAt(x, z, slack);
   const g = grounds[layer];
   if (discAt(g, x, z, slack)) return true;
   for (const b of g.decks) {
@@ -141,6 +145,11 @@ export function constrain(p: Vector3) {
   const ground = grounds[activeLayer];
   if (activeLayer === "surface") resolveRailContact(p);
   if (onLand(p.x, p.z)) return;
+  if (activeLayer === "surface") {
+    pushAshore(p);
+    resolveRailContact(p);
+    return;
+  }
   let dist = Infinity,
     x = 0,
     z = 0;
@@ -171,19 +180,10 @@ export function constrain(p: Vector3) {
   }
   p.set(x, 0, z);
 }
-const fade = MathUtils.smoothstep;
 export function elevation(r: Region, x: number, z: number) {
-  if (r.elevation) return r.elevation(x, z);
-  const d = Math.hypot(x, z);
-  const shore = -0.72 * fade(d, r.r - 2.55, r.r);
-  const mound = (u: number, v: number, top: number, base: number) =>
-    1 - fade(Math.hypot(x - u, z - v), top, base);
-  let ground = 0;
-  for (const [u, v, height, top, base] of r.mounds ?? [])
-    ground += height * mound(u, v, top, base);
-  return (
-    ground * (1 - fade(d, r.r - 6, r.r - bridgeShape.landingDepth)) + shore
-  );
+  return r.layer === "surface"
+    ? localHeight(r, x, z)
+    : (r.elevation?.(x, z) ?? 0);
 }
 // Local control points define routes on both the 3D terrain and the notebook.
 export const tracks: Record<string, Point[][]> = Object.fromEntries(
@@ -191,20 +191,6 @@ export const tracks: Record<string, Point[][]> = Object.fromEntries(
     (r) => [r.id, [...r.tracks]],
   ),
 );
-// Join each landing to the closest bend, never through the middle of a landmark.
-for (const b of bridges)
-  for (const [r, sign] of [
-    [b.from, 1],
-    [b.to, -1],
-  ] as const) {
-    if (!r.tracks.length || r.autoJoin === false) continue;
-    const end: Point = [b.u * sign * (r.r - 2.7), b.v * sign * (r.r - 2.7)];
-    const distance = ([x, z]: Point) => Math.hypot(end[0] - x, end[1] - z);
-    const near = tracks[r.id][0].reduce((a, c) =>
-      distance(a) < distance(c) ? a : c,
-    );
-    tracks[r.id].push([end, near]);
-  }
 export function pathData(r: Region) {
   return tracks[r.id]
     .map((points) => {
@@ -224,7 +210,15 @@ export function pathData(r: Region) {
 // sampling can miss narrow wedges of water next to a bridge landing.
 export function continuousGround(a: Vector3, b: Vector3) {
   const ground = grounds[activeLayer];
-  if (activeLayer === "surface" && crossesRail(a, b)) return false;
+  if (activeLayer === "surface") {
+    if (crossesRail(a, b)) return false;
+    const dx = b.x - a.x,
+      dz = b.z - a.z;
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.36));
+    for (let i = 0; i <= n; i++)
+      if (!onLand(a.x + (dx * i) / n, a.z + (dz * i) / n)) return false;
+    return true;
+  }
   const first = discAt(ground, a.x, a.z);
   if (first && first === discAt(ground, b.x, b.z)) return true;
   const dx = b.x - a.x,

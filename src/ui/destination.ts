@@ -1,6 +1,7 @@
-import { lagoon } from "../world/regions/lagoon";
+import { shoals } from "../world/regions/lagoon/shoals";
+import { pearlLight } from "../world/regions/lagoon/channels";
 import { activeLayer } from "../world/archipelago/regions";
-import { pearlLight, seaLevel } from "../world/regions/lagoon/basin";
+import { seaLevel } from "../world/regions/lagoon/basin";
 import { heightAt, groundNormal } from "../world/layout";
 import * as T from "three";
 
@@ -59,8 +60,8 @@ export function destination(scene: T.Scene) {
       if (
         activeLayer === "surface" &&
         Math.hypot(
-          point.x - lagoon.x - pearlLight.x,
-          point.z - lagoon.z - pearlLight.z,
+          point.x - shoals.x - pearlLight.x,
+          point.z - shoals.z - pearlLight.z,
         ) <= pearlLight.r
       ) {
         marker.visible = false;

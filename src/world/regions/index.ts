@@ -1,3 +1,5 @@
+import { forest, summit, west, north, ice, cinder } from "./wilds";
+import { crossings } from "../geography/plan";
 import { home } from "./honey-bay";
 import { cape } from "./cape";
 import { pines } from "./pines";
@@ -7,15 +9,23 @@ import { crown } from "./crown";
 import { volcano } from "./volcano";
 import { glacier } from "./glacier";
 import { lagoon } from "./lagoon";
+import { shoals } from "./lagoon/shoals";
 import { reef } from "./reef";
 import { heaven } from "./heaven";
 import { stars } from "./stars";
 import { passages } from "./passages";
 import { createWorld } from "./world";
 export {
+  summit,
+  forest,
+  west,
+  north,
+  ice,
+  cinder,
   volcano,
   glacier,
   lagoon,
+  shoals,
   reef,
   heaven,
   stars,
@@ -36,29 +46,21 @@ export const world = createWorld(
     farm,
     maple,
     crown,
+    forest,
+    summit,
+    west,
+    north,
+    ice,
+    cinder,
     volcano,
     glacier,
     lagoon,
+    shoals,
     reef,
     heaven,
     stars,
   ],
-  [
-    ["home", "cape"],
-    ["home", "pines"],
-    ["home", "farm"],
-    ["home", "maple"],
-    ["pines", "cape"],
-    ["pines", "farm"],
-    ["cape", "maple"],
-    ["maple", "crown"],
-    ["pines", "volcano"],
-    ["farm", "volcano"],
-    ["cape", "glacier"],
-    ["maple", "glacier"],
-    ["farm", "lagoon"],
-    ["home", "lagoon"],
-  ],
+  crossings.map((b) => [b.from, b.to] as const),
   passages,
 );
 export const surface = world.layer("surface");

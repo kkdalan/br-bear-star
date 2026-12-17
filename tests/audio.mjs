@@ -1,3 +1,4 @@
+import { findDive, moveTo } from "./reefJourney.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
@@ -146,8 +147,8 @@ async function actions(url) {
         [0, 0],
         [-4.6, -20.8],
         [8, 13],
-        [18, 74],
-        [78, -55],
+        [56, 143],
+        [85, -539],
       ].map(([x, z]) => surfaceAt("surface", x, z)),
       surfaceAt("sky", 0, 0),
       surfaceAt("stars", 0, 0),
@@ -213,18 +214,22 @@ async function actions(url) {
   assert.deepEqual(await cues(), []);
   await key("t");
   await key("Enter");
-  await wait(() => !game.travel.busy && game.actors[1].pos.z > 71);
+  await wait(() => !game.travel.busy && game.actors[1].pos.z > 135);
   await clear();
-  await page.keyboard.down("ArrowUp");
-  await wait(() => game.actors[1].pos.z < 65);
-  await page.keyboard.up("ArrowUp");
+  await moveTo(page, 56, 146);
+  await moveTo(page, 56, 130);
+  assert(
+    await page.evaluate(
+      () =>
+        game.actors[1].afloat && !game.actors[1].submerged && !game.travel.busy,
+    ),
+  );
   const swim = await cues();
   for (const name of ["wood", "splash", "paddle"])
     assert(swim.includes(name), swim.join());
-  await page.keyboard.down("ArrowUp");
-  await wait(() => game.travel.busy);
-  await page.keyboard.up("ArrowUp");
-  await wait(() => !game.travel.busy && game.actors[1].submerged);
+  await moveTo(page, 56, 146);
+  await moveTo(page, 70, 139);
+  await findDive(page);
   await key("Space");
   await wait(() => heard.some((v) => v.name === "fin"));
   await key("f");

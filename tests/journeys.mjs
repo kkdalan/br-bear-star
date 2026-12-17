@@ -1,3 +1,4 @@
+import { findDive } from "./reefJourney.mjs";
 import assert from "node:assert/strict";
 import { clickGround } from "./movement.mjs";
 
@@ -49,6 +50,11 @@ export async function checkJourneys(browser, url) {
     assert.equal(await page.locator("#map-title").textContent(), title);
     assert.equal(await page.locator("#map-pins [data-pin]").count(), 1);
     const old = await here();
+    // Esc frames the explorer. A remote landmark can be outside this view.
+    const full = page.getByRole("button", { name: "回到全圖" });
+    assert(await full.isEnabled());
+    await full.click();
+    assert.equal(await page.locator("#map-title").textContent(), title);
     await page
       .locator("#map-captions [data-place]")
       .first()
@@ -65,15 +71,22 @@ export async function checkJourneys(browser, url) {
       game.actors.slice(1).map((a) => a.pos.toArray()),
     );
     await visit(0);
-    assert(await page.locator("#passage").isHidden());
-    await walk("ArrowUp", () => game.actors[0].pos.z < 66.5);
-    assert(await page.evaluate(() => game.actors[0].afloat));
-    assert(await page.locator("#passage").isHidden());
-    await key("f");
-    assert(await page.evaluate(() => !game.travel.busy));
-    await walk("ArrowUp", () => game.travel.busy);
-    await at("underwater");
-    await mapPage("海底皇宮");
+    await key("Escape");
+    await page.getByRole("button", { name: "回到全圖" }).click();
+    assert.equal(await page.locator('[data-emblem="pearl"]').count(), 1);
+    assert.equal(await page.locator("[data-emblem][data-drawn]").count(), 0);
+    assert.doesNotMatch(
+      await page.locator("#map-captions").textContent(),
+      /海底皇宮|珊瑚街|月牙礁/,
+    );
+    await key("Escape");
+    await findDive(page);
+    await mapPage("海底地圖");
+    assert.equal(await page.locator("#sights [data-emblem]").count(), 0);
+    assert.doesNotMatch(
+      await page.locator("#map-captions").textContent(),
+      /海底皇宮|珊瑚街/,
+    );
     await key("Space");
     await wait(() => game.actors[0].swimming.altitude > 1.96);
     await key("e");
@@ -92,10 +105,10 @@ export async function checkJourneys(browser, url) {
     await key("f");
     await at("surface");
     assert(await page.evaluate(() => game.actors[0].afloat));
-    await walk("ArrowDown", () => game.actors[0].pos.z > 73);
-    assert(!(await page.evaluate(() => game.actors[0].afloat)));
+    assert((await here())[0] > 345);
+    assert(await page.locator("#passage").isHidden());
     console.log(
-      "PASS: lagoon, swimming, dive, buoyancy, independent layers, save and resurface",
+      "PASS: eastbound ferry, winding shoals, separate sea chart, dive, buoyancy, independent layers, save and resurface",
     );
     await visit(1);
     assert.match(await page.locator("#passage").innerText(), /等到凌晨/);
@@ -129,7 +142,7 @@ export async function checkJourneys(browser, url) {
     assert(await page.locator("#passage").isHidden());
     await walk(
       "ArrowDown",
-      () => game.actors[0].layer === "surface" && game.actors[0].pos.z > -5,
+      () => game.actors[0].layer === "surface" && game.actors[0].pos.z > -213,
       false,
       105000,
     );
@@ -158,16 +171,46 @@ export async function checkJourneys(browser, url) {
       "PASS: cloud stairs, starlight ascent, star bridge picking and daytime return",
     );
     await visit(3);
-    assert.equal((await here())[0], -133);
+    assert.match(await page.locator("#passage").innerText(), /火焰山/);
+    await key("f");
+    await wait(() => !!game.travel.ferry);
+    await wait(() => game.travel.ferry?.speed > 0.25);
+    assert(
+      await page.evaluate(() => {
+        const actor = game.actors[0],
+          trip = game.travel.ferry;
+        const hull = actor.model.root.parent.getObjectByName(
+          "ferry-" + trip.from.id,
+        );
+        const local = hull.worldToLocal(actor.pos.clone());
+        return (
+          hull.visible &&
+          Math.abs(local.y - 0.96) < 0.01 &&
+          Math.abs(local.z + 1.58) < 0.01 &&
+          !!hull.getObjectByName("lapstrake-hull") &&
+          !!hull.getObjectByName("stitched-sails")
+        );
+      }),
+      "plush is on the ferry deck",
+    );
+    await at("surface");
+    assert((await here())[0] < -570);
+    await walk("ArrowUp", () => game.actors[0].pos.x < -596, true);
     await visit(4);
-    assert.equal((await here())[0], 78);
+    assert.match(await page.locator("#passage").innerText(), /冰雪王國/);
+    await key("f");
+    await wait(() => !!game.travel.ferry);
+    await at("surface");
+    assert((await here())[2] < -476);
     const pages = await page.evaluate(() =>
       game.journal.pages.map((p) => p.id),
     );
     for (const id of [
-      "glacier",
+      "ice",
+      "summit",
       "volcano",
       "lagoon",
+      "shoals",
       "heaven",
       "stars",
       "reef",

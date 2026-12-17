@@ -10,6 +10,7 @@ import { glacier, volcano, lagoon, heaven, stars, reef } from "../regions";
 import type { Layer } from "../regions/types";
 import { iceCourt } from "../regions/glacier/scene";
 import { caldera } from "../regions/volcano/scene";
+import { crescent } from "../regions/lagoon/crescent";
 import { tideGarden } from "../regions/lagoon/scene";
 import { pearlReef } from "../regions/reef/scene";
 import { nightGarden } from "../regions/stars/scene";
@@ -17,11 +18,17 @@ import { cloudApproach } from "../regions/heaven/approach";
 import { sanctuary } from "../regions/heaven/scene";
 import { portals } from "./portals";
 
+import type { embark } from "../geography/ferries";
 type Stage = {
   prepare?: (renderer: T.WebGLRenderer) => void;
   nodes: T.Object3D[];
   surfaces: T.Mesh[];
-  tick: (t: number, minutes: number, cloudOpen: boolean) => void;
+  tick: (
+    t: number,
+    minutes: number,
+    cloudOpen: boolean,
+    ferry?: ReturnType<typeof embark>,
+  ) => void;
 };
 // Keep the shared renderer, actors, shadows and clock. Build hidden worlds only
 // on first arrival and detach their meshes, lights and ray targets on departure.
@@ -47,10 +54,11 @@ export function stageManager(
         caldera(set, volcano),
         iceCourt(set, glacier),
         tideGarden(set, lagoon),
+        crescent(set),
       ];
-      update = (t, m, open) => {
+      update = (t, m, open, ferry) => {
         clouds(t, open);
-        town.animateWorld(t, m);
+        town.animateWorld(t, m, ferry);
         for (const f of weather) f(t);
       };
     } else if (layer === "underwater") {
@@ -74,12 +82,12 @@ export function stageManager(
       prepare,
       nodes: [...set.children],
       surfaces: hits,
-      tick(t, m, open) {
+      tick(t, m, open, ferry) {
         if (layer !== "surface")
           setWindowLights(
             layer === "sky" ? 0.13 + light.darkness.value * 0.75 : 0.54,
           );
-        update(t, m, open);
+        update(t, m, open, ferry);
         gate(t, m);
       },
     };
@@ -108,7 +116,11 @@ export function stageManager(
     surfaces,
     scenery,
     show,
-    animateWorld: (t: number, minutes: number, open: boolean) =>
-      current!.tick(t, minutes, open),
+    animateWorld: (
+      t: number,
+      minutes: number,
+      open: boolean,
+      ferry?: ReturnType<typeof embark>,
+    ) => current!.tick(t, minutes, open, ferry),
   };
 }

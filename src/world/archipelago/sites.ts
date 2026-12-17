@@ -1,3 +1,4 @@
+import { roadAt, coastAt } from "../geography/field";
 import { regions, tracks, type Point, type Region } from "./regions";
 export const structures = regions.flatMap((region) =>
   (region.structures ?? []).map((o) => ({ ...o, region })),
@@ -18,17 +19,20 @@ export function besidePath(
   z: number,
   margin: number,
 ) {
-  return tracks[region.id].some((path) =>
-    path.slice(1).some(([a, b], i) => {
-      const [u, v] = path[i],
-        dx = a - u,
-        dz = b - v;
-      const t = Math.max(
-        0,
-        Math.min(1, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz || 1)),
-      );
-      return (u + dx * t - x) ** 2 + (v + dz * t - z) ** 2 < margin * margin;
-    }),
+  return (
+    roadAt(x + region.x, z + region.z) < margin ||
+    tracks[region.id].some((path) =>
+      path.slice(1).some(([a, b], i) => {
+        const [u, v] = path[i],
+          dx = a - u,
+          dz = b - v;
+        const t = Math.max(
+          0,
+          Math.min(1, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz || 1)),
+        );
+        return (u + dx * t - x) ** 2 + (v + dz * t - z) ** 2 < margin * margin;
+      }),
+    )
   );
 }
 export const woodland = regions.flatMap((region) => {
@@ -41,6 +45,7 @@ export const woodland = regions.flatMap((region) => {
     const d = Math.hypot(x, z);
     if (
       d > region.r - 4 ||
+      coastAt(x + region.x, z + region.z) < 3 ||
       exclude?.(x, z, d) ||
       besidePath(region, x, z, 2.65) ||
       structuresBounds.some(

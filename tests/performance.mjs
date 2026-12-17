@@ -50,8 +50,8 @@ try {
       ]
     : [
         ["start", -2.2, 0, 0, 0.131, 1],
-        ["bridge", 86, 0, -1.571, 0.11, 0.51],
-        ["crown", 126, 0, -1.571, 0.2, 0.45],
+        ["bridge", -62, -105, -1.571, 0.11, 0.51],
+        ["crown", 59, -255, -1.571, 0.2, 0.45],
       ];
   for (const [name, x, z, yaw, pitch, zoom] of views) {
     if (name !== "start")
@@ -108,7 +108,7 @@ try {
   }
   await page.goto(pathToFileURL("BrBearStar.html").href);
   await page.waitForSelector("#play:enabled");
-  assert.equal(await page.title(), "Br. Bear Star · 蜜灣群島");
+  assert.equal(await page.title(), "Br. Bear Star · 從蜜灣到星空");
   await page.evaluate(() => {
     localStorage.setItem(
       "BrBearCity.island.v2",

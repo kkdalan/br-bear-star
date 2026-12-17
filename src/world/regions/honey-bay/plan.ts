@@ -108,6 +108,5 @@ export const grassEdge = Array.from({ length: 256 }, (_, i) => {
 export function homeElevation(x: number, z: number) {
   const d = Math.hypot(x - hill.x, z - hill.z);
   const mound = 1 - MathUtils.smoothstep(d, 2.4, hill.radius);
-  const shore = MathUtils.smoothstep(Math.hypot(x, z), 25.4, radius);
-  return mound * hill.height - shore * 0.72;
+  return mound * hill.height;
 }

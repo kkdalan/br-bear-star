@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 import { gates, shrine } from "./shrine";
@@ -6,8 +7,8 @@ export const maple: Region = {
   id: "maple",
   layer: "surface",
   name: "紅楓神社",
-  x: 64,
-  z: 0,
+  x: centres.maple[0],
+  z: centres.maple[1],
   r: 26,
   mounds: [
     [2, -7, 4.5, 5, 16],

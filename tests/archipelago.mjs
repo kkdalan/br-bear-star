@@ -22,49 +22,85 @@ export async function checkArchipelago(page) {
     const { Exploration } = await import("/src/world/exploration.ts");
     const p = (x, z) => game.actors[0].pos.clone().set(x, 0, z);
     const issues = [];
-    if (bridges.length !== 14 || regions.length !== 9)
-      issues.push("world topology");
-    const { seaLevel } = await import("/src/world/regions/lagoon/basin.ts");
+    const { roads, shores, seaRoutes, centres } = await import(
+      "/src/world/geography/plan.ts"
+    );
+    const { coastAt } = await import("/src/world/geography/field.ts");
     const { wading } = await import("/src/audio/habitat.ts");
-    for (const r of regions) {
+    if (
+      bridges.length !== 3 ||
+      regions.length !== 16 ||
+      seaRoutes.length !== 3 ||
+      shores.length !== 4
+    )
+      issues.push("world topology");
+    for (const { from, to } of seaRoutes) {
+      const a = p(...from.at),
+        b = p(...to.at);
+      const middle = a.clone().lerp(b, 0.5);
+      if (
+        a.distanceTo(b) < 120 ||
+        onLand(middle.x, middle.z) ||
+        continuousGround(a, b)
+      )
+        issues.push("open water " + to.id);
+    }
+    for (const path of roads) {
+      for (let j = 1; j < path.length; j++) {
+        const a = p(...path[j - 1]),
+          b = p(...path[j]);
+        const count = Math.ceil(a.distanceTo(b) * 2);
+        let h = heightAt(a.x, a.z);
+        for (let i = 1; i <= count; i++) {
+          const { x, z } = a.clone().lerp(b, i / count);
+          const y = heightAt(x, z);
+          if (coastAt(x, z) < 2 || !free(x, z, []) || Math.abs(y - h) > 0.4) {
+            issues.push("blocked road " + [x, z]);
+            break;
+          }
+          h = y;
+        }
+      }
+    }
+    // Sample real shore normals on the three landmasses and the offshore reef.
+    for (const outline of shores) {
       let reached = 0;
-      for (let i = 0; i < 24; i++) {
-        const a = (i * Math.PI) / 12,
-          u = Math.cos(a),
-          v = Math.sin(a);
-        const at = (offset) =>
-          p(r.x + u * (r.r + offset), r.z + v * (r.r + offset));
-        const start = at(-1.8),
-          edge = at(shoreWidth),
-          outside = at(shoreWidth + 0.6);
+      for (let i = 0; i < outline.length; i += 7) {
+        const [x, z] = outline[i];
+        const n = p(
+          coastAt(x + 0.5, z) - coastAt(x - 0.5, z),
+          coastAt(x, z + 0.5) - coastAt(x, z - 0.5),
+        ).normalize();
+        const start = p(x, z).addScaledVector(n, 1.5),
+          outside = p(x, z).addScaledVector(n, -4);
         if (
-          bridgeAt(edge.x, edge.z, 3) ||
+          bridgeAt(x, z, 6) ||
           !free(start.x, start.z, []) ||
-          !free(edge.x, edge.z, [])
+          onLand(outside.x, outside.z) ||
+          !free(x, z, [])
         )
           continue;
-        if (heightAt(start.x, start.z) < seaLevel) continue; // Lagoon channel
         const end = start.clone();
-        for (let step = 0; step < 55; step++) move(end, p(u * 0.1, v * 0.1));
-        const depth = seaLevel - heightAt(end.x, end.z);
+        for (let s = 0; s < 60; s++) move(end, n.clone().multiplyScalar(-0.1));
         if (
-          end.distanceTo(edge) > 0.01 ||
-          depth < 0.2 ||
-          depth >= 0.4 ||
+          !free(end.x, end.z, []) ||
+          Math.abs(coastAt(end.x, end.z) + shoreWidth) > 0.09 ||
           !wading(end.x, end.z) ||
-          walkerRegion("surface", end.x, end.z) !== r ||
-          !continuousGround(start, end) ||
-          onLand(outside.x, outside.z) ||
           continuousGround(start, outside)
         ) {
-          issues.push("shelf " + r.id + " " + i + " " + depth);
+          issues.push("wading edge " + [x, z]);
+          break;
         }
-        for (let step = 0; step < 42; step++) move(end, p(-u * 0.1, -v * 0.1));
-        if (end.distanceTo(start) > 0.01)
-          issues.push("return " + r.id + " " + i);
+        for (let s = 0; s < 45; s++) move(end, n.clone().multiplyScalar(0.1));
+        // At a narrow cape, distance to the nearest bank grows more
+        // slowly than distance travelled. Check the actual waterline.
+        if (wading(end.x, end.z) || coastAt(end.x, end.z) <= 0)
+          issues.push(
+            "blocked return " + [x, z, end.x, end.z, coastAt(end.x, end.z)],
+          );
         reached++;
       }
-      if (reached < 8) issues.push("too few accessible shores " + r.id);
+      if (reached < 8) issues.push("missing shore coverage");
     }
     for (const b of bridges) {
       const line = (t) => p(b.x + b.u * t, b.z + b.v * t);
@@ -78,7 +114,7 @@ export async function checkArchipelago(page) {
       }
       for (const side of [-1, 1]) {
         const cross = (d) => p(b.v * d * side, -b.u * d * side);
-        // At a landing, both sides of the rail are inside the coastal disc.
+        // At a landing, the rails extend across the shoreline.
         // A centre-of-span check alone missed the original sinking bug.
         for (const t of [
           bridgeShape.landingDepth,
@@ -114,33 +150,33 @@ export async function checkArchipelago(page) {
           if (
             outside.distanceTo(line(t)) < bridgeShape.halfWidth + 0.94 ||
             bridgeAt(outside.x, outside.z) ||
-            !wading(outside.x, outside.z)
+            (coastAt(outside.x, outside.z) < -1 &&
+              !wading(outside.x, outside.z))
           )
             issues.push("walked through outside rail " + id);
         }
       }
     }
     for (const [a, b] of [
-      // Walking to the shallows and back must go around the end post.
       [
-        [28, 0],
-        [28, -4.6],
+        [0, -21],
+        [0, -48],
       ],
       [
-        [28, -4.6],
-        [28, 0],
+        [0, -48],
+        [0, -21],
       ],
       [
-        [-48, 40],
-        [136, 0],
+        [-79, -105],
+        [-46, -105],
       ],
       [
-        [0, -56],
-        [-58, -18],
+        [-61, -233],
+        [-33, -233],
       ],
       [
-        [50, -5],
-        [138, 4],
+        [-41, 1],
+        [-117, -7],
       ],
     ]) {
       let start = p(...a);
@@ -160,29 +196,46 @@ export async function checkArchipelago(page) {
     book.restore([28 * 57 + 28, 7 * 57 + 24]);
     if (book.ink(-4, -21) !== 255 || book.pages.size !== 1)
       issues.push("old island progress");
-    book.visit(96, 0);
+    book.visit(crown.x - 44, crown.z);
     if ([...book.pages].some((r) => r.id === crown.id))
       issues.push("premature page");
-    book.visit(110, 0);
+    book.visit(crown.x - 30, crown.z);
     if (
       ![...book.pages].some((r) => r.id === crown.id) ||
-      book.ink(135, 0) !== 0
+      book.ink(crown.x, crown.z) !== 0
     )
       issues.push("exploration should be gradual");
     for (const r of regions) book.visit(r.x, r.z);
     const copy = new Exploration();
     copy.restore(book.progress, book.gridRadius);
     if (
-      copy.pages.size !== 9 ||
-      copy.ink(135, 0) !== 255 ||
+      copy.pages.size !== regions.length ||
+      copy.ink(crown.x, crown.z) !== 255 ||
       copy.ink(-4, -21) !== 255
     )
       issues.push("restored pages");
+    const { migrateCoasts } = await import("/src/save/continent.ts");
+    const legacy = {
+      points: { bear: [140, 0, 0], cat: [-64, -17, 0], dog: [5, 6, 0] },
+      layers: { dog: "stars" },
+      explored: [180 * 361 + 320],
+      gridRadius: 180,
+    };
+    migrateCoasts(legacy);
+    const migrated = new Exploration();
+    migrated.restore(legacy.explored, legacy.gridRadius);
+    if (
+      migrated.ink(crown.x, crown.z) !== 255 ||
+      legacy.points.bear[0] !== crown.x ||
+      legacy.points.cat[1] !== centres.pines[1] ||
+      legacy.points.dog[0] !== 5
+    )
+      issues.push("save migration");
     return issues;
   });
   assert.deepEqual(failures, []);
   console.log(
-    "PASS: nine wading shelves, fourteen bridges including both sides of every landing, long paths, legacy exploration and all nine surface pages",
+    "PASS: mainland, straits and offshore reef, bridges and rails, 3 sea crossings, roads, legacy progress and 16 surface pages",
   );
   const key = (k) => page.keyboard.press(k);
   await key("1");
@@ -205,12 +258,20 @@ export async function checkArchipelago(page) {
     null,
     { timeout: 4900 },
   );
-  // Walk the full eastbound route using the production input and physics loop.
+  // Approach the summit along the old royal road using the live controller.
+  await page.evaluate(async () => {
+    const { heightAt } = await import("/src/world/layout.ts");
+    const actor = game.actors[0],
+      y = heightAt(41, -255);
+    actor.pos.set(41, y, -255);
+    actor.velocity.setScalar(0);
+    game.orbit.center.set(41, y + 1.49, -255);
+  });
   await key("c");
   await page.keyboard.down("Shift");
   await page.keyboard.down("ArrowRight");
   try {
-    await page.waitForFunction(() => game.actors[0].pos.x > 134, null, {
+    await page.waitForFunction(() => game.actors[0].pos.x > 66, null, {
       timeout: 41000,
     });
   } finally {
@@ -219,12 +280,12 @@ export async function checkArchipelago(page) {
   }
   await page.waitForTimeout(400);
   const pos = await page.evaluate(() => game.actors[0].pos.toArray());
-  assert.equal(pos[1], 14);
-  assert(pos[0] > 134 && pos[0] < 138);
+  assert.equal(pos[1], 31);
+  assert(pos[0] > 66 && pos[0] < 74);
   await key("Escape");
   const panel = page.locator("#island-map");
   assert.match(await panel.locator(".traveller").innerText(), /星冠王城/);
-  assert.equal(await panel.locator("#sights [data-drawn]").count(), 3);
+  assert.equal(await panel.locator("#map-title").textContent(), "附近地圖");
   await key("ArrowLeft");
   assert.equal(await panel.locator("#map-title").textContent(), "星冠王城");
   assert.equal(await panel.locator("[data-pin]").count(), 1);
@@ -235,14 +296,14 @@ export async function checkArchipelago(page) {
   );
   await page.reload();
   await page.click("#play");
-  await page.waitForFunction(() => window.game?.actors[0].pos.x > 134);
+  await page.waitForFunction(() => window.game?.actors[0].pos.x > 66);
   await key("Escape");
   await key("ArrowLeft");
   assert.equal(await panel.locator("#map-title").textContent(), "星冠王城");
   assert.equal(await panel.locator("#sights [data-drawn]").count(), 1);
   await key("Escape");
   console.log(
-    "PASS: click onto deck, run across maple and climb through the gate, read-only castle map and reload",
+    "PASS: click along coast, climb through the gate, read-only castle map and reload",
     pos,
   );
 }

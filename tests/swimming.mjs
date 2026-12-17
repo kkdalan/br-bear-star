@@ -2,7 +2,8 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
-// Offline acceptance test. No developer API, saved positions or clock changes.
+// Offline touch acceptance starts at a saved position inside the last bend.
+// The separate journey test covers the whole route from the harbour.
 // Each newcomer must be able to return without displacing an earlier swimmer.
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -26,6 +27,23 @@ try {
   const gate = page.locator("#passage");
   const traveller = page.locator(".traveller");
   await page.goto(pathToFileURL("BrBearStar.html").href);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "BrBearStar.island.v2",
+      JSON.stringify({
+        continents: 1,
+        longTrails: true,
+        windingTrail: true,
+        active: "cat",
+        points: {
+          cat: [353.3, 100.3, 0],
+          dog: [351.5, 98.5, 0],
+          bear: [349.75, 96.75, 0],
+        },
+      }),
+    ),
+  );
+  await page.reload();
   await page.locator("#play:enabled").tap();
   const party = [
     ["2", "小貓"],
@@ -34,18 +52,15 @@ try {
   ];
   for (const [i, [number, name]] of party.entries()) {
     await key(number);
-    await page.locator("#menu-button").tap();
-    await page.locator("#tab-travel").tap();
-    await page.locator(".travel-photo img").evaluate((img) => img.decode());
-    await page.locator(".menu-cta").tap();
-    await ready();
-    await page.keyboard.down("ArrowUp");
+    await page.keyboard.down("ArrowDown");
+    await page.keyboard.down("ArrowLeft");
     await page.waitForFunction(
       () =>
         getComputedStyle(document.querySelector("#passage-fade"))
           .pointerEvents === "all",
     );
-    await page.keyboard.up("ArrowUp");
+    await page.keyboard.up("ArrowDown");
+    await page.keyboard.up("ArrowLeft");
     assert(await gate.isHidden());
     await controls
       .getByRole("button", { name: "上浮" })
@@ -61,7 +76,7 @@ try {
     await key("Escape");
     assert.match(
       await traveller.textContent(),
-      new RegExp(name + ".*海底皇宮"),
+      new RegExp(name + ".*海底地圖"),
     );
     assert.equal(await page.locator("#map-pins [data-pin]").count(), i + 1);
     await key("Escape");
@@ -71,10 +86,7 @@ try {
     await page.getByRole("button", { name: /浮上海面/ }).tap();
     await ready();
     await key("Escape");
-    assert.match(
-      await traveller.textContent(),
-      new RegExp(name + ".*珍珠海域"),
-    );
+    assert.match(await traveller.textContent(), new RegExp(name + ".*月牙礁"));
     await key("Escape");
   }
   assert.deepEqual(errors, []);

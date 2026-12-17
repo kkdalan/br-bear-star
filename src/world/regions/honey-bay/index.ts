@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 import { radius, homeElevation } from "./plan";
@@ -5,12 +6,12 @@ import { radius, homeElevation } from "./plan";
 export const home: Region = {
   id: "home",
   layer: "surface",
-  name: "蜜灣島",
-  x: 0,
-  z: 0,
+  name: "蜜灣小鎮",
+  x: centres.home[0],
+  z: centres.home[1],
   r: radius,
   autoJoin: false,
-  signs: [{ at: [5.8, 2.15], yaw: -1.07, label: "王城　→", color: "#7b4736" }],
+  signs: [{ at: [5.8, 2.15], yaw: -1.07, label: "南岬　→", color: "#7b4736" }],
   elevation: homeElevation,
   palette: ["#90b550", "#739251", "#eed19a"],
   forest: { trees: "broadleaf", count: 0, seed: 2831 },

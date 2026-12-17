@@ -56,7 +56,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: manipulation;
+  touch-action: none;
   font-family: ui-rounded, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC",
     sans-serif;
   font-weight: 600;
@@ -71,7 +71,7 @@
   font-size: 35px;
   letter-spacing: 2px;
   stroke: #fff9eb;
-  stroke-width: 12px;
+  stroke-width: 7px;
   stroke-linejoin: round;
   paint-order: stroke;
 }
@@ -167,4 +167,66 @@
   .map-hint {
     font-size: 12px;
   }
+}
+
+.paper-tools:not([hidden]) {
+  position: absolute;
+  left: 2%;
+  bottom: 2%;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  box-shadow: 0 1px 5px #36271d30;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.paper-tools button {
+  padding: 0 10px;
+  min-width: 35px;
+  height: 33px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #5d4936;
+  background: #fff7e4d9;
+  font:
+    600 19px/1 ui-rounded,
+    "PingFang TC",
+    sans-serif;
+}
+.paper-tools button:nth-child(2) {
+  font-size: 14px;
+}
+.paper-tools button:disabled {
+  opacity: 0.63;
+}
+.paper-tools button:enabled:hover {
+  background: #fff8e9;
+}
+#map-heading,
+#map-scale,
+#map-pins,
+.map-heading {
+  pointer-events: none;
+}
+#map-scale text,
+.map-heading text {
+  paint-order: stroke;
+  stroke: #faf2deaa;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.paper-tools button[hidden] {
+  display: none;
+}
+.paper-tools button:last-child {
+  border-left: 1px solid #9c79534a;
+}
+.paper-tools button svg {
+  display: block;
+}
+#map-close {
+  background: #fff7e4bf;
+  border-radius: 50%;
 }

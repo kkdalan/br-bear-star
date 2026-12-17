@@ -25,7 +25,7 @@ try {
     await press("ArrowDown");
     await press("Enter");
     await wait(
-      () => !game.travel.busy && game.actors[game.active].pos.z === -6,
+      () => !game.travel.busy && game.actors[game.active].pos.z === -215,
     );
     const selection = await page.evaluate(() => {
       const actor = game.actors[game.active];
@@ -62,12 +62,12 @@ try {
         requestAnimationFrame(sample);
       }
       sample();
-      return { x, z };
+      return { x, z, h: hero.pos.y };
     });
     if (control !== "click") {
       if (control === "angled") {
         await page.keyboard.down("ArrowRight");
-        await wait(() => game.actors[0].pos.x > 9.51);
+        await wait(() => game.actors[0].pos.x > 260.51);
         await page.keyboard.up("ArrowRight");
       }
       await page.keyboard.down("ArrowUp");
@@ -80,7 +80,7 @@ try {
       await page.mouse.move(600, 305, { steps: 7 });
       await page.mouse.up();
       await page.waitForTimeout(300);
-      await clickGround(page, pad.x, pad.z);
+      await clickGround(page, pad.x, pad.z, pad.h);
     }
     await wait(
       () => !game.travel.busy && game.actors[game.active].layer === "stars",

@@ -1,3 +1,4 @@
+import { channelDistance, ledgeField, ravine } from "../lagoon/channels";
 import { MathUtils } from "three";
 
 // Temple plans use the dimensions of the original arcade. The foundations,
@@ -13,7 +14,8 @@ export const deepWater = (z: number, altitude: number) =>
 export function seafloor(x: number, z: number) {
   z -= inlet;
   const shelf = MathUtils.smoothstep(14 - z, 0, 49);
-  const bank = MathUtils.smoothstep(Math.abs(x), 4, 21);
+  const bank =
+    z < -45 ? 0 : MathUtils.smoothstep(channelDistance(x, z, ravine), 3, 13);
   const slope = 1 - MathUtils.smoothstep(-z, 27, 39);
   return (
     -12 * shelf -
@@ -27,20 +29,13 @@ export function seafloor(x: number, z: number) {
   );
 }
 
-// The rock instances and swimming clearances use the same ledges.
-let seed = 54662;
-function rand() {
-  return (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
-export const ledges = Array.from({ length: 152 }, (_, i) => {
-  const z = 24 - rand() * 65;
-  const x =
-    (i % 2 ? 1 : -1) *
-    (12 + rand() * 18 + Math.sin(z * 0.18) * 3 + Math.max(0, -27 - z) * 1.6);
-  const r = 1.28 + rand() * 3.47;
-  return { x, z: z + inlet, r, height: 2 + rand() * 8, yaw: rand() * Math.PI };
-}).filter(
-  (a) =>
-    Math.abs(a.x) > a.r + 7 &&
-    Math.hypot(a.x - 3.7, a.z - inlet - 22.3) > a.r + 4,
-);
+export const ledges = ledgeField(ravine, [-32, -39, 32, 27], 4.1, 54662)
+  .filter(
+    (a) =>
+      Math.hypot(a.x - 3.7, a.z - 22.3) > a.r + 5 &&
+      Math.hypot(a.x, a.z + inlet - palaceZ) > 103 + a.r,
+  )
+  .map((a) => ({ ...a, z: a.z + inlet }));
+export const trench = ravine.map(([x, z]): [number, number] => [x, z + inlet]);
+export const chamberDistance = (x: number, z: number) =>
+  Math.hypot(x, z + inlet - palaceZ);

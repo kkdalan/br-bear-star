@@ -1,3 +1,5 @@
+import { chamberDistance } from "./regions/reef/profile";
+import { bounds } from "./geography/plan";
 import { MathUtils } from "three";
 import { radius as legacyRadius } from "./regions/honey-bay/plan";
 import { surface, home, type Region } from "./regions";
@@ -11,6 +13,7 @@ const reach = 9,
 export class Exploration {
   readonly gridRadius: number;
   readonly pages = new Set<Region>();
+  foundPalace = false;
   private steps = new Set<number>();
   private coverage = new Map<number, Uint8Array>();
   private tilesPerRow: number;
@@ -18,7 +21,9 @@ export class Exploration {
   constructor(private readonly layer: WorldLayer = surface) {
     this.gridRadius = Math.ceil(
       Math.max(
-        1,
+        layer === surface
+          ? Math.max(...Object.values(bounds).map(Math.abs))
+          : 1,
         ...layer.regions.map(
           (r) => Math.max(Math.abs(r.x), Math.abs(r.z)) + r.r,
         ),
@@ -62,6 +67,11 @@ export class Exploration {
     const key = row * side + col;
     if (this.steps.has(key)) return;
     this.steps.add(key);
+    if (
+      this.layer.id === "underwater" &&
+      chamberDistance(col - radius, row - radius) <= 42
+    )
+      this.foundPalace = true;
     const region = this.layer.regionAt(col - radius, row - radius, -landInset);
     if (region) this.pages.add(region);
     for (

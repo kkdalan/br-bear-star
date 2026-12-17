@@ -1,3 +1,4 @@
+import { findDive, swimCanyon } from "./reefJourney.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -86,6 +87,9 @@ try {
     paused.time,
   );
   await travel(3);
+  await page.keyboard.press("f");
+  await wait(() => !!game.travel.ferry);
+  await wait(() => !game.travel.busy && game.actors[0].pos.x < -571);
   assert((await state()).fire > 1000);
   console.log("PASS: local grass coverage, weather pauses, fire front");
   await travel(1);
@@ -96,11 +100,15 @@ try {
   );
   assert(await page.evaluate(() => !game.walk.target && !game.travel.busy));
   await page.keyboard.down("ArrowUp");
-  await wait(() => game.actors[0].pos.z < -12);
+  await wait(() => game.actors[0].pos.z < -220);
   const approach = await state();
-  assert(approach.layer === "surface" && approach.y > 2 && approach.x > -59);
-  // Stop over open water. Reloading must not move the walker to the shore.
-  await wait(() => game.travel.busy || game.actors[0].pos.z < -91);
+  assert(
+    approach.layer === "surface" &&
+      approach.y > 20 &&
+      Math.abs(approach.x + 194) < 6,
+  );
+  // Stop high above the ground. Reloading must preserve the bank-relative altitude.
+  await wait(() => game.travel.busy || game.actors[0].pos.z < -299);
   await page.keyboard.up("ArrowUp");
   await wait(() => game.actors[0].velocity.length() < 0.03);
   const highBank = await state();
@@ -116,7 +124,7 @@ try {
     ) < 0.04,
   );
   await page.keyboard.down("ArrowUp");
-  // The lower climb crosses the coast and half the 212 m
+  // The climb high above the forest crosses half the 212 m
   // elevation before the first frame of the automatic transition.
   await wait(() => game.travel.busy || game.actors[0].pos.y >= 106);
   assert(
@@ -128,7 +136,7 @@ try {
         !a.afloat &&
         !game.travel.busy &&
         a.pos.y >= 106 &&
-        a.pos.z < -140 &&
+        a.pos.z < -330 &&
         !Number(document.querySelector("#passage-fade").style.opacity)
       );
     }),
@@ -228,14 +236,12 @@ try {
     "PASS: normal first starlight step, acceleration, immediate release and deceleration on arrival",
   );
   await travel(0);
-  await forward(66.5);
-  assert(await page.locator("#passage").isHidden());
+  await findDive(page);
   assert(
     await page.evaluate(
-      () => !game.actors[0].model.root.parent.getObjectByName("gate-lagoon"),
+      () => !game.actors[0].model.root.parent.getObjectByName("gate-shoals"),
     ),
   );
-  await enter("underwater");
   const shore = await state();
   assert.equal(shore.glow, 0);
   assert(shore.size > 1.6 && shore.window > 1);
@@ -244,19 +250,19 @@ try {
       shore.lamps.includes("festival-lights"),
   );
   assert(!shore.open && !shore.lit);
-  await forward(-38);
+  await swimCanyon(page);
   const deep = await state();
   assert(shore.z - deep.z > 56 && deep.time - shore.time > 12);
   assert(deep.y < -10 && deep.light < shore.light * 0.46);
   assert(Math.abs(deep.x) < 0.15);
 
-  console.log("PASS: uninterrupted swim", {
+  console.log("PASS: winding canyon swim", {
     distance: shore.z - deep.z,
     seconds: deep.time - shore.time,
     height: deep.y,
     lighting: [shore.light, deep.light],
   });
-  await forward(-45);
+
   const entrance = await state();
   assert(entrance.lit > 0 && !entrance.open);
   const report = await page.evaluate(async () => {
@@ -304,6 +310,15 @@ try {
     }
   });
   assert((await state()).open);
+  assert(await page.evaluate(() => game.journal.books.underwater.foundPalace));
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#map-title").textContent(), "海底地圖");
+  assert.equal(
+    await page.locator("#sights [data-emblem][data-drawn]").count(),
+    1,
+  );
+  assert.match(await page.locator("#map-captions").textContent(), /海底皇宮/);
+  await page.keyboard.press("Escape");
   assert.deepEqual(errors, []);
   console.log("PASS: sea street to open shell, no console or shader errors");
 } finally {

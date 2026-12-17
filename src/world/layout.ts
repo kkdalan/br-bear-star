@@ -1,3 +1,6 @@
+import { neighbourhood } from "../physics/neighbourhood";
+import { trees as wildTrees, stones, fixtures } from "./geography/groves";
+import { surfaceHeight } from "./geography/relief";
 import { bankHeight } from "./regions/heaven/route";
 import { shopWalls } from "./buildings/plan";
 import {
@@ -54,7 +57,13 @@ export const obstacles = [
   ),
   ...structuresBounds,
   ...woodland,
+  ...wildTrees,
+  ...stones,
+  ...fixtures,
 ];
+const neighbours = neighbourhood(obstacles);
+export const nearObstacles = (x: number, z: number) =>
+  activeLayer === "surface" ? neighbours(x, z) : activeObstacles();
 
 // Paths use the same metre-based coordinates for Canvas and SVG.
 export const trail =
@@ -82,25 +91,8 @@ export function heightAt(x: number, z: number, onCloud = false) {
     const localZ = z - pines.z;
     return bankHeight(localZ, elevation(pines, x - pines.x, localZ));
   }
-  if (x * x + z * z >= (radius - 4) ** 2) {
-    const bridge = bridgeAt(x, z);
-    if (bridge) return deckHeight(bridge, x, z);
-    const r = regionAt(x, z, shoreWidth + 0.2);
-    // Extend the sloping beach to ankle depth. Use the same height just
-    // outside the movement limit for the foot-normal samples at the edge.
-    const shelf = seaLevel - 0.34;
-    if (!r) return shelf;
-    const dx = x - r.x,
-      dz = z - r.z;
-    const floor = elevation(r, dx, dz);
-    if (floor < shelf) return floor; // Preserve the lagoon's swimming channel.
-    return MathUtils.lerp(
-      floor,
-      shelf,
-      MathUtils.smoothstep(Math.hypot(dx, dz), r.r, r.r + shoreWidth),
-    );
-  }
-  return homeElevation(x, z);
+  const bridge = bridgeAt(x, z);
+  return bridge ? deckHeight(bridge, x, z) : surfaceHeight(x, z);
 }
 export function groundNormal(x: number, z: number, onCloud = false) {
   const d = 0.12;

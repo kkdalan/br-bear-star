@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import { MathUtils } from "three";
 import type { Region, Point, Footprint } from "../types";
 import { draw } from "./sketch";
@@ -32,8 +33,8 @@ export const crown: Region = {
   id: "crown",
   layer: "surface",
   name: "星冠王城",
-  x: 140,
-  z: 0,
+  x: centres.crown[0],
+  z: centres.crown[1],
   r: 35,
   autoJoin: false,
   vista(x, z, yaw) {

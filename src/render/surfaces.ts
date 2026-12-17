@@ -72,7 +72,7 @@ export function terrainMaterial(map: T.Texture, biome = "green") {
           `
       vec2 xz=soil.xz;
       vec2 distortion=texture2D(turbulence,xz*.008).rg-.5;
-      vec2 uv0=vMapUv+distortion*.002;
+      vec2 uv0=vMapUv+distortion*.0009;
       diffuseColor*=texture2D(map,uv0);
       vec2 q=xz+.07*distortion;
       vec3 a=texture2D(fertile,q*.318).rgb;
@@ -83,7 +83,7 @@ export function terrainMaterial(map: T.Texture, biome = "green") {
       ${
         volcanic
           ? `
-      float radius=length(xz-vec2(0.,-5.));
+      float radius=length(xz-vec2(-629.,-110.));
       float ash=1.-smoothstep(17.,27.,radius+3.8*(mottling-.5));
       diffuseColor.rgb=mix((b*.65+c*.35)*vec3(.54,.35,.26),a*vec3(.44,.33,.30),ash);
       float charred=billow(xz*.87+distortion*.2);

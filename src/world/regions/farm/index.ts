@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 import { lodge } from "../lodge";
@@ -6,8 +7,8 @@ export const farm: Region = {
   id: "farm",
   layer: "surface",
   name: "向陽牧場",
-  x: -49,
-  z: 45,
+  x: centres.farm[0],
+  z: centres.farm[1],
   r: 24,
   mounds: [
     [-6, 1, 1.7, 5, 18],

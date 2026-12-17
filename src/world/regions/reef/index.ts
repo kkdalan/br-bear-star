@@ -1,48 +1,21 @@
 import { streets, promenade, outer, inner, gates } from "./streets";
-import { scale, px, pz, inlet, seafloor, ledges } from "./profile";
+import { scale, px, pz, inlet, seafloor, ledges, trench } from "./profile";
 import type { Region } from "../types";
 import { draw } from "./sketch";
-export const coralBeds = (
-  [
-    [-15, 14],
-    [-11, 17],
-    [-7, 9],
-    [8, 12],
-    [13, 16],
-    [20, 8],
-    [-21, 3],
-    [-23, -5],
-    [16, -16],
-    [19, -3],
-    [-18, -16],
-    [23, -6],
-    [7, 27],
-    [-7, 25],
-    [25, 12],
-    [-23, 15],
-    [15, 22],
-    [-15, 23],
-    [9, -28],
-    [-10, -32],
-    [14, -32],
-    [-22, -39],
-    [23, -40],
-    [8, -18],
-    [-8, -21],
-    [-15, -26],
-    [18, -24],
-    [-9, -6],
-    [8, -9],
-    [-11, 2],
-    [-8, -22],
-    [10, -23],
-    [23, -13],
-    [-27, 4],
-  ] as const
-).map(([x, z]) => [x, z + inlet] as const);
+export const coralBeds = trench.slice(1, -1).flatMap(([x, z], i) => {
+  const [a, b] = trench[i],
+    [u, v] = trench[i + 2];
+  const dx = u - a,
+    dz = v - b,
+    d = Math.hypot(dx, dz);
+  return [-1, 1].map(
+    (side) =>
+      [x + ((side * dz) / d) * 4.1, z - ((side * dx) / d) * 4.1] as const,
+  );
+});
 export const reef: Region = {
   id: "reef",
-  name: "海底皇宮",
+  name: "海底地圖",
   layer: "underwater",
   biome: "ocean",
   x: 0,
@@ -72,14 +45,7 @@ export const reef: Region = {
     ...coralBeds.map(([x, z]) => ({ x, z, r: 1.68 })),
   ],
   tracks: [
-    [
-      [3.7, inlet + 22.3],
-      [0, inlet + 19],
-      [0, inlet + 5],
-      [0, inlet - 14],
-      [0, inlet - 29],
-      [0, 64],
-    ],
+    [[3.7, inlet + 22.3], ...trench],
     promenade(outer + 3),
     ...streets.map((s) => s.line),
     promenade(inner - 1),
@@ -90,9 +56,9 @@ export const reef: Region = {
   ],
   notebook: { draw, color: "#79bcbf", anchor: [0, pz(-7)], reveal: [0, pz(4)] },
   highlights: [
-    { name: "珍珠穹頂", at: [0, pz(1)] },
-    { name: "深海峽谷", at: [0, inlet - 20] },
-    { name: "珊瑚花園", at: [-15, inlet + 9] },
+    { name: "海底皇宮", at: [0, pz(-8)] },
+    { name: "深海峽谷", at: [10, inlet - 12] },
+    { name: "珊瑚花園", at: [-11, inlet + 5] },
     { name: "浮上海面", at: [3.7, inlet + 22.3] },
     ...streets.map((s) => ({ name: s.name, at: s.line[0] })),
   ],

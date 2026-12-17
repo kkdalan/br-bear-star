@@ -1,9 +1,8 @@
 import * as T from "three";
-import { Bricks, pi, sides, walnut } from "../../buildings/kit";
+import { pi, sides } from "../../buildings/kit";
 import {
   studio,
   blade,
-  gold,
   marble,
   teal,
   lamp,
@@ -14,37 +13,8 @@ import { palms } from "./index";
 import type { Region } from "../types";
 
 import { growTree } from "../../botany/canopy";
-import { finishMould } from "../../buildings/kit";
+import { sailboat } from "../../../vehicles/sailboat/hull";
 import { stone } from "../../journeys/studio";
-import { pennant, sails } from "../../../render/cloth";
-const silk = sails(),
-  streamer = pennant(false);
-const sail = finishMould(silk.g, silk.fabric);
-const flag = finishMould(streamer.g, streamer.fabric);
-function sailboat(b: Bricks, accent: number) {
-  for (let i = -6; i <= 6; i++) {
-    const w = 1.6 - 0.032 * i * i;
-    b.box(0xa46334, 0, 0.32, i * 0.47, w, 0.8, 0.51);
-    b.box(accent, 0, 0.73, i * 0.47, w + 0.24, 0.26, 0.5);
-    b.box(marble, 0, 0.88, i * 0.47, w + 0.31, 0.088, 0.5);
-    for (const s of sides)
-      b.stud(gold, s * w * 0.39, 0.94, i * 0.47, 0.09, 0.053);
-  }
-  b.post(walnut, 0, 3.26, 0, 0.079, 5.4);
-  for (const s of sides) {
-    b.at(0, 1.25, s * 0.12, s < 0 ? pi : 0).part(
-      sail,
-      s < 0 ? 0xf7e6c9 : marble,
-      0,
-      0,
-      0,
-      1,
-      s > 0 ? 4.05 : 3.51,
-      2.1,
-    );
-  }
-  b.at(0, 5.7, 0.43, -pi / 2).part(flag, accent, 0, 0, 0, 0.83, 0.34, 1);
-}
 export function tideGarden(scene: T.Scene, r: Region) {
   const {
     root,
@@ -69,13 +39,12 @@ export function tideGarden(scene: T.Scene, r: Region) {
     for (let i = 0; i < 4; i++)
       lamp(b.at(s * 2.7, 0, 2.3 + i * 3.8), 1.54, teal);
     for (let i = 0; i < 2; i++) {
-      const boat = new T.Group();
+      if (s === 1 && i === 1) continue;
+      const boat = sailboat(i % 2 ? 0xab4129 : 0x285971);
+      boat.scale.setScalar(0.79);
       root.add(boat);
-      const k = new Bricks();
-      sailboat(k, i % 2 ? 0xe56844 : 0x4688ab);
-      k.finish(boat);
-      const a = s * (i ? 2.43 : 0.76);
-      boat.position.set(25 * Math.sin(a), -0.65, 25 * Math.cos(a));
+      const a = s * (i ? 1.69 : 0.76);
+      boat.position.set(34 * Math.sin(a), -0.65, 34 * Math.cos(a));
       boat.rotation.y = a + 0.27;
       ticks.push((t) => {
         boat.position.y = -0.88 + 0.09 * Math.cos(t * 1.48 + a);
@@ -123,6 +92,7 @@ export function tideGarden(scene: T.Scene, r: Region) {
       x = Math.sin(a) * d,
       z = Math.cos(a) * d;
     if (
+      (x > 0 && Math.abs(z) < 6) ||
       (x < 0 && Math.abs(z - 0.373 * x) < 5) ||
       (z < 0 && Math.abs(x - 0.257 * z) < 5)
     )

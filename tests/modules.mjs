@@ -40,7 +40,7 @@ export async function checkModules(browser, url) {
       `
  import {createWorld} from "/src/world/regions/world.ts";
  import {passages} from "/src/world/regions/passages.ts";
- const extra={...base.cape,id:"extra",name:"測試島",x:214,z:0};
+ const extra={...base.cape,id:"extra",name:"測試島",x:115,z:20};
  export const world=createWorld([...base.worldRegions,extra],[...base.surface.connections.map(([a,b])=>[a.id,b.id]),["crown","extra"]],passages);
  export const surface=world.layer("surface");
  export const realms={...base.realms,surface};
@@ -87,7 +87,7 @@ export async function checkModules(browser, url) {
     assert(await page.evaluate(() => game.actors[3].velocity.length() <= 1.7));
     await key("Escape");
     assert.equal(await page.locator("#map-pins [data-pin]").count(), 4);
-    assert.equal(await page.locator("#map-captions [data-place]").count(), 10);
+    assert.equal(await page.locator("#map-captions [data-place]").count(), 14);
     await key("Escape");
     await page.evaluate(async () => {
       const { cast, createRoster } = await import("/src/characters/roster.ts");
@@ -126,9 +126,9 @@ export async function checkModules(browser, url) {
         contents(cast[1]).every((item) => item.category === "food"),
         "personal item leaked",
       );
-      const added = regionAt(214, 0);
+      const added = regionAt(115, 20);
       check(
-        added?.id === "extra" && bridges.length === 15 && onLand(184, 0),
+        added?.id === "extra" && bridges.length === 4 && onLand(115, 20),
         "new island or bridge",
       );
       check(drawings(added).landmarks.length === 1, "new sketch");
@@ -205,11 +205,11 @@ export async function checkModules(browser, url) {
       const book = new Exploration(top);
       const old = new Exploration();
       old.visit(0, 0);
-      old.visit(214, 0);
+      old.visit(115, 20);
       book.restore(old.progress, old.gridRadius);
       check(
         book.pages.has(added) &&
-          book.ink(214, 0) === 255 &&
+          book.ink(115, 20) === 255 &&
           book.ink(0, 0) === 255 &&
           ocean.ink(0, 0) === 0,
         "resized world",

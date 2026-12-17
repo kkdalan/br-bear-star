@@ -13,7 +13,7 @@ export function overlook(
   light: SkyUniforms,
 ) {
   const size = 2048,
-    span = 512;
+    span = 1280;
   const survey = new T.WebGLRenderTarget(size, size, {
     depthTexture: new T.DepthTexture(size, size, T.UnsignedIntType),
     generateMipmaps: true,
@@ -27,9 +27,9 @@ export function overlook(
     1,
     140,
   );
-  eye.position.set(0, 100, 0);
+  eye.position.set(-176, 100, -240);
   eye.up.set(0, 0, -1);
-  eye.lookAt(0, 0, 0);
+  eye.lookAt(-176, 0, -240);
   const sun = new T.DirectionalLight(0xffefd9, 2.16);
   sun.position.set(-25, 48, 24);
   const group = new T.Scene();
@@ -46,9 +46,9 @@ export function overlook(
     void main(){
       st=uv;
       float h=99.-139.*texture2D(heightMap,uv).r;
-      p=vec3(position.x,max(-.7,h*.22),-position.y);
-      if(abs(p.x)>255.)p.x*=3.;
-      if(abs(p.z)>255.)p.z*=3.;
+      p=vec3(position.x*.35,max(-.7,h*.16),-position.y*.35);
+      if(abs(p.x)>222.)p.x*=3.;
+      if(abs(p.z)>222.)p.z*=3.;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     }`,
     fragmentShader:
@@ -60,7 +60,7 @@ export function overlook(
       float h=99.-139.*texture2D(heightMap,st).r;
       float sea=1.-smoothstep(-.38,-.14,h);
       vec2 q=p.xz;
-      float edge=smoothstep(182.,248.,max(abs(p.x),abs(p.z)));
+      float edge=smoothstep(197.,222.,max(abs(p.x),abs(p.z)));
       float swell=billow(.057*q+seconds*vec2(.08,.012));
       rgb=mix(rgb,vec3(.03,.215,.33),edge);
       rgb*=1.+sea*.45*(swell-.49);
@@ -104,7 +104,8 @@ export function overlook(
           node instanceof T.Light
         )
           continue;
-        if (node.userData.occluder) node.visible = true;
+        if (node.userData.occluder || node.name.startsWith("terrain-"))
+          node.visible = true;
         group.add(node);
       }
       renderer.setRenderTarget(survey);

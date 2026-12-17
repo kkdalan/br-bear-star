@@ -1,6 +1,6 @@
 import { belowCloud, landing, wayBack, trail } from "./heaven/route";
 import { starGate } from "./stars/chart";
-import { pearlLight } from "./lagoon/basin";
+import { pearlLight, returnPool } from "./lagoon/channels";
 import { inlet } from "./reef/profile";
 import type { Passage } from "./types";
 // The landing is offset from the pad to avoid an immediate return, even with a
@@ -11,7 +11,7 @@ export const starPassage = (p: Passage) =>
   p.via === "starlight" || p.from === "stars";
 export const passages: Passage[] = [
   {
-    from: "lagoon",
+    from: "shoals",
     entrance: pearlLight,
     via: "dive",
     to: "reef",
@@ -21,8 +21,8 @@ export const passages: Passage[] = [
     from: "reef",
     entrance: { x: 3.7, z: inlet + 22.3, r: 1.6 },
     via: "return",
-    to: "lagoon",
-    exit: [0, -4],
+    to: "shoals",
+    exit: returnPool,
   },
   {
     from: "pines",
@@ -40,8 +40,8 @@ export const passages: Passage[] = [
     exit: belowCloud,
   },
   {
-    from: "home",
-    entrance: { x: 9, z: -11, r: 1.45 },
+    from: "summit",
+    entrance: { x: 0, z: -3, r: 1.45 },
     via: "starlight",
     to: "stars",
     exit: [starGate.x, starGate.z - 3],
@@ -50,7 +50,7 @@ export const passages: Passage[] = [
     from: "stars",
     entrance: starGate,
     via: "return",
-    to: "home",
-    exit: [9, -6],
+    to: "summit",
+    exit: [0, 3],
   },
 ];

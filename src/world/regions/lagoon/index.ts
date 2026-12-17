@@ -1,4 +1,5 @@
-import { basin, pearlLight } from "./basin";
+import { centres } from "../../geography/plan";
+import { basin } from "./basin";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 export const palms = [
@@ -16,8 +17,8 @@ export const lagoon: Region = {
   layer: "surface",
   biome: "lagoon",
   elevation: basin,
-  x: 18,
-  z: 70,
+  x: centres.lagoon[0],
+  z: centres.lagoon[1],
   r: 22,
   palette: ["#ffe7ae", "#f5d496", "#f1dbb7"],
   trailColors: ["#efce96", "#f3d39f"],
@@ -34,6 +35,12 @@ export const lagoon: Region = {
     ...palms.map(([x, z]) => ({ x, z, r: 0.51 })),
   ],
   tracks: [
+    [
+      [4, 10],
+      [11, 7],
+      [14, 1],
+      [17, 0],
+    ],
     [
       [0, -9],
       [-11, -6],
@@ -53,7 +60,7 @@ export const lagoon: Region = {
   ],
   notebook: { draw, color: "#e4c596", anchor: [0, -9], reveal: [0, -6] },
   highlights: [
-    { name: "珍珠水光", at: [pearlLight.x, pearlLight.z] },
-    { name: "帆船灣", at: [10, 5] },
+    { name: "帆船灣", at: [0, -7] },
+    { name: "東岸碼頭", at: [17, 0] },
   ],
 };

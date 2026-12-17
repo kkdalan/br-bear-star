@@ -8,7 +8,8 @@ import {
   type Region,
 } from "../../world/archipelago/regions";
 import { woodland, sequence } from "../../world/archipelago/sites";
-import { onPaper } from "./projection";
+import { oceanChart } from "./ocean";
+import { paintSurface } from "./landscape";
 
 export type Page = Region | undefined;
 // Leave room for the coast, pencil labels and the page heading as the world grows.
@@ -24,8 +25,9 @@ export function overview(lands: readonly Region[]) {
     cy: 513 - ((top + bottom) * scale) / 2,
   };
 }
-const atlas = overview(regions);
+import { survey } from "./plates";
 export function sheet(page: Page) {
+  if (!page) return survey;
   // A long climb and an asymmetric constellation need the paper centred
   // on the actual path, not on the bounding circle used by physics.
   const discs = page?.platforms?.islands;
@@ -37,21 +39,20 @@ export function sheet(page: Page) {
         660 / Math.max(...discs.map((p) => Math.abs(p.x) + p.r)),
       )
     : page
-      ? 432 / page.r
-      : atlas.scale;
-  const cx = page ? 768 - page.x * scale : atlas.cx,
-    cy = page ? 526 - (page.z + (top + bottom) / 2) * scale : atlas.cy;
+      ? (page.layer === "surface" ? 382 : 432) / page.r
+      : survey.scale;
+  const cx = page ? 768 - page.x * scale : 768,
+    cy = page ? 526 - (page.z + (top + bottom) / 2) * scale : 526;
   return {
     scale,
     paper: (x: number, z: number) =>
-      page === home
-        ? onPaper(x, z)
-        : new Vector2(cx + x * scale, cy + z * scale),
+      new Vector2(cx + x * scale, cy + z * scale),
     world: (u: number, v: number) =>
       [(u - cx) / scale, (v - cy) / scale] as Point,
   };
 }
 export interface Landmark {
+  royal?: boolean;
   x: number;
   y: number;
   width: number;
@@ -67,6 +68,16 @@ const cache = new Map<
 export function drawings(page: Page) {
   const old = cache.get(page);
   if (old) return old;
+  if (page?.id === "reef") {
+    const result = oceanChart(sheet(page));
+    cache.set(page, result);
+    return result;
+  }
+  if (!page || page.layer === "surface") {
+    const result = paintSurface(page, sheet(page));
+    cache.set(page, result);
+    return result;
+  }
   const canvas = document.createElement("canvas");
   canvas.width = 1536;
   canvas.height = 1024;

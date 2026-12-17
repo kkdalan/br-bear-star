@@ -1,9 +1,9 @@
-import { paintLawn, terrainMaterial } from "./botany/turf";
+import { paintLawn } from "./botany/turf";
 import * as T from "three";
-import { shape } from "../core/shapes";
+
 import { grassEdge, heightAt, radius, street, trail, shops } from "./layout";
 
-export function createGround(scene: T.Scene) {
+export function paintVillage() {
   const rng = T.MathUtils.seededRandom;
   const turf = document.createElement("canvas");
   turf.width = turf.height = 2048;
@@ -84,15 +84,6 @@ export function createGround(scene: T.Scene) {
     );
     c.fill();
   }
-  const tex = new T.CanvasTexture(turf);
-  tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 8;
-  const geometry = new T.RingGeometry(0, radius, 224, 112);
-  const p = geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, heightAt(p.getX(i), -p.getY(i)));
-  geometry.computeVertexNormals();
-  const grass = shape(scene, geometry, terrainMaterial(tex), 0, 0.002, 0);
-  grass.rotation.x = -Math.PI / 2;
   c.resetTransform();
   function isMeadow(x: number, z: number) {
     if (shops.some((s) => Math.abs(x - s.x) < 3.36 && Math.abs(z - s.z) < 2.83))
@@ -116,5 +107,5 @@ export function createGround(scene: T.Scene) {
     c.fillStyle = shadow;
     c.fillRect(u - r, v - r, 2 * r, 2 * r);
   }
-  return { grass, isMeadow, shade };
+  return { turf, isMeadow, shade };
 }

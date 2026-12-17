@@ -1,6 +1,23 @@
-# 蜜灣島地圖插畫
+# 小熊的地圖簿
 
-本版使用內建 imagegen 生成插畫，依原遊戲地標配置製作，最終素材在 [honey-bay.webp](src/ui/atlas/honey-bay.webp)。地名、角色頭像與探索顯色由遊戲即時繪製。下方是製作插畫時依序使用的提示。
+## 從蜜灣到星空
+
+[地標圖集](src/ui/atlas/vignettes.png) 由內建 imagegen 生成透明背景的水彩鉛筆小插圖。遊戲用 Canvas 依地形資料繪製海岸、山脈、林道、橋和航線，再疊上小圖與手繪地名。地圖的灰階與彩色區域由實際探索進度決定。[船隻模型](src/vehicles/sailboat/hull.ts) 由 Three.js 曲面和索具程式建立。
+
+[世界全圖](docs/world-atlas.jpg) · [附近地圖](docs/nearby-map.jpg) · [地區分頁](docs/notebook-detail.jpg)
+
+[蚌殼皇宮和海洋生物](src/ui/atlas/seaInk.ts) 由 Canvas 程式繪製。[海底圖](src/ui/atlas/ocean.ts) 使用 3D 場景的礁石座標、街道曲線和攤位分布。
+
+### 地標圖集的生成提示
+
+Use case: illustration-story. Create a flat 3:2 landscape game sprite sheet on TRUE TRANSPARENT background of twelve small separated antique storybook map illustrations for an original friendly fantasy world. Twelve ink-and-dry-watercolor drawings arranged in FOUR strictly equal columns and THREE equal rows. Invisible grid, one separate standalone illustration centred within each cell and surrounded on ALL sides by substantial empty space so it is easy to use each independently. Keep to the central 75% of each cell in width and height, leave margins. This is a collection of isolated miniature vintage atlas vignettes. Absolutely NO WORDS, NO LETTERS, NO labels, NO ocean or map backdrop. Delightful fine black-brown contour ink lines, graphite crosshatching, hand painted touches of muted terracotta red, warm cream, forest green, indigo, slate blue and antique gold, highly legible at small size with a distinct silhouette and larger shapes. Old naturalist pen and colored pencil sketches with warm playful personality, like endpapers from a classic storybook. No app icons, circles, boxes, lettering, grids or dividers. Row 1 left to right: a beautiful 3-masted merchant sailing ship with full golden cream sails, oxblood red hull and tiny pennants in side view, 3 small ink water lines underneath; an elegant antique 8-point compass rose with long points, faded brass, indigo and a terracotta north point, no letters; a tiny red and cream striped nautical lighthouse on rocks; a little cluster of five Japanese seaside village cottages, red roofs, tiny windmill. Row 2 left to right: a single smoky volcanic mountain with small red lava streams; a tall glittering ice palace with pale blue spires and snow around its feet; a majestic grey stone Gothic hilltop castle with slate spires; a little vermilion Japanese torii gate with a tiny shrine and one red maple behind. Row 3 left to right: a tiny ochre barn, fence and grain sheaves; an alpine wood cottage beside 3 tall dark pines; a brass antique telescope on a wooden tripod pointing up, 3 small gold stars; a small tropical palm and seashell with a luminous pearl inside. Equal size cells and equal visual weight, no cast shadows, no background at all, no cut-offs.
+
+---
+
+## 早期版本的蜜灣島地圖插畫
+
+
+舊版使用內建 imagegen 生成插畫，依原遊戲地標配置製作，最終素材在 [honey-bay.webp](src/ui/atlas/honey-bay.webp)。地名、角色頭像與探索顯色由遊戲即時繪製。下方是製作插畫時依序使用的提示。
 
 ## 地標構圖
 

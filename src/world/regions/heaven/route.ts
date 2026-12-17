@@ -51,7 +51,7 @@ export function bankX(z: number) {
 }
 export function bankHeight(z: number, terrain: number) {
   const d = trail.approachStart - z;
-  const rise = 0.92 + 0.59 * d + 0.17 * Math.max(0, d - 32);
+  const rise = 18.92 + 0.59 * d + 0.17 * Math.max(0, d - 32);
   return lerp(
     terrain,
     Math.max(terrain + 0.12, rise),

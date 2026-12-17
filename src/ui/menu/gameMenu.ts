@@ -255,7 +255,7 @@ export function gameMenu(game: GameActions) {
         game.actors.map((a) => a.mapPosition),
         game.active(),
       );
-    let initial = page === "map" ? game.map.initial() : 0;
+    let initial = 0;
     if (page === "characters") initial = game.active();
     if (page === "bag") initial = initialItem(cast[game.active()], bag);
     focus(initial);

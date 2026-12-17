@@ -30,23 +30,21 @@ async function explorationAlpha(page) {
         1,
       ).data[3];
     // Meadow, beach, windmill.
-    return [alpha(768, 510), alpha(667, 163), alpha(485, 638)];
+    return [alpha(768, 510), alpha(705, 242), alpha(591, 635)];
   });
 }
 
 async function checkShore(page) {
   const maxError = await page.evaluate(async () => {
-    const { onPaper, onIsland } = await import("/src/ui/atlas/projection.ts");
-    const { walkRadius } = await import("/src/world/layout.ts");
+    const { sheet } = await import("/src/ui/atlas/sketchbook.ts");
+    const { regions } = await import("/src/world/regions/index.ts");
     let max = 0;
-    for (let i = 0; i < 3600; i++) {
-      const angle = (i * Math.PI) / 1800;
-      const x = Math.cos(angle) * walkRadius,
-        z = Math.sin(angle) * walkRadius;
-      const paper = onPaper(x, z),
-        point = onIsland(paper.x, paper.y);
-      if (!point) return Infinity;
-      max = Math.max(max, Math.hypot(point.x - x, point.y - z));
+    for (const page of [undefined, ...regions]) {
+      const { paper, world } = sheet(page);
+      for (const r of regions) {
+        const [x, z] = world(...paper(r.x, r.z).toArray());
+        max = Math.max(max, Math.hypot(x - r.x, z - r.z));
+      }
     }
     return max;
   });
@@ -75,10 +73,52 @@ export async function checkIslandMap(page) {
   await key("Escape");
   assert(await panel.isVisible());
   await checkShore(page);
-  assert.equal(await panel.locator("[data-place]").count(), 9);
-  assert.equal(await panel.locator("#map-title").textContent(), "蜜灣群島");
+  assert.equal(await panel.locator("[data-place]").count(), 13);
+  const view = () =>
+    panel.locator("#paper-view").evaluate((g) => {
+      const m = g.transform.baseVal.consolidate().matrix;
+      return [m.a, m.e, m.f];
+    });
+  assert.equal(await panel.locator("#map-title").textContent(), "附近地圖");
+  const before = await view(),
+    saved = await positions();
+  assert(before[0] > 2);
+  const screen = await panel.locator(".island-drawing").boundingBox();
+  const u = screen.x + screen.width * 0.55,
+    v = screen.y + screen.height * 0.51;
+  await page.mouse.move(u, v);
+  await page.mouse.wheel(0, -90);
+  await page.waitForFunction(
+    (zoom) =>
+      document.querySelector("#paper-view").transform.baseVal.consolidate()
+        .matrix.a > zoom,
+    before[0],
+  );
+  const after = await view();
+  for (const [i, c] of [
+    [1, 1536 * 0.55],
+    [2, 1024 * 0.51],
+  ])
+    assert(
+      Math.abs((c - before[i]) / before[0] - (c - after[i]) / after[0]) < 1,
+      "cursor anchor",
+    );
+  await page.mouse.down();
+  await page.mouse.move(u + 61, v - 52, { steps: 5 });
+  await page.mouse.up();
+  const shifted = await view();
+  assert(shifted[1] > after[1] && shifted[2] < after[2]);
+  await panel.getByRole("button", { name: "回到所在位置" }).click();
+  assert.deepEqual(await view(), before);
+  await panel.getByRole("button", { name: "回到全圖" }).click();
+  assert.deepEqual(await view(), [1, 0, 0]);
+  assert.equal(await panel.locator("#map-title").textContent(), "世界全圖");
+  assert.deepEqual(await positions(), saved);
+  console.log(
+    "PASS: local map, zoom at cursor, drag, locate, whole chart, no movement",
+  );
   await panel.getByRole("button", { name: "下一張地圖" }).click();
-  assert.equal(await panel.locator("#map-title").textContent(), "蜜灣島");
+  assert.equal(await panel.locator("#map-title").textContent(), "蜜灣小鎮");
   const [meadow, beach] = await explorationAlpha(page);
   assert.equal(meadow, 255);
   assert.equal(beach, 0);
@@ -184,6 +224,13 @@ export async function checkIslandMap(page) {
       await key("2");
       await key("Tab");
       await page.click("#tab-map");
+      assert.equal(await page.locator("#map-title").textContent(), "世界全圖");
+      assert.equal(
+        await page
+          .locator("#paper-view")
+          .evaluate((g) => g.transform.baseVal.consolidate().matrix.a),
+        1,
+      );
       await key("ArrowDown");
       assert.deepEqual(await explorationAlpha(page), [255, 255, 255]);
       assert.match(

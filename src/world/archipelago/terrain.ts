@@ -13,7 +13,7 @@ import {
 import { bridgeShape } from "./bridges";
 import { sequence, woodland } from "./sites";
 
-function groundTexture(r: Region) {
+export function groundTexture(r: Region) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1536;
   const c = canvas.getContext("2d")!,
@@ -156,7 +156,7 @@ export function makeLand(scene: T.Scene, r: Region) {
     );
   return land;
 }
-function sign(
+export function sign(
   scene: T.Scene,
   x: number,
   y: number,

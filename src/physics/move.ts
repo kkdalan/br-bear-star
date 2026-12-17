@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { touchesRail } from "../world/archipelago/rails";
 import { activeLayer, constrain, onLand } from "../world/archipelago/regions";
-import { activeObstacles } from "../world/layout";
+import { nearObstacles } from "../world/layout";
 
 // Include the cheeks and ears in the footprint. Pathfinding and manual
 // steering must agree, or automatic movement can wedge a head in a door.
@@ -20,7 +20,7 @@ export function free(
       ? walkway(x, z)
       : onLand(x, z) &&
         (activeLayer !== "surface" || !touchesRail(x, z)) &&
-        activeObstacles().every(
+        nearObstacles(x, z).every(
           (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,
         )) &&
     others.every((o) => Math.hypot(x - o.x, z - o.z) >= plushSpacing - 1e-7)
@@ -50,7 +50,7 @@ export function move(
     p.z = z + (d ? dz / d : 0) * r;
   }
   if (!walkway)
-    for (const o of activeObstacles()) push(o.x, o.z, o.r + bodyRadius);
+    for (const o of nearObstacles(p.x, p.z)) push(o.x, o.z, o.r + bodyRadius);
   for (const o of others) push(o.x, o.z, plushSpacing);
   if (free(p.x, p.z, others, walkway)) return;
 

@@ -1,3 +1,4 @@
+import { berth, embark, landingAt } from "../geography/ferries";
 import { MathUtils } from "three";
 import { timeSettings } from "../../config/settings";
 import type { Actor } from "../../characters/controller";
@@ -48,6 +49,11 @@ export function travelManager(
   onStart: (gate?: Passage | "wait") => void,
 ) {
   let trip: Journey | undefined;
+  let ferry: ReturnType<typeof embark> | undefined;
+  function harbour() {
+    const a = current();
+    if (a.layer === "surface" && !a.onCloud) return berth(a.pos.x, a.pos.z);
+  }
   const ui = voyageUI(interact);
   const near = ():
     | { p: Passage; action: "cross" | "midnight" | "dawn" | "resurface" }
@@ -104,7 +110,17 @@ export function travelManager(
     onStart(gate);
   }
   function interact() {
-    if (trip || current().airborne) return;
+    if (trip || ferry || current().airborne) return;
+    const route = harbour();
+    if (route) {
+      stop();
+      onStart();
+      current().ground();
+      ui.hint("");
+      ferry = embark(route);
+      ui.note(route.from.name + "  →  " + route.to.name, "海上航行中");
+      return;
+    }
     const site = near();
     if (!site || site.action === "cross") return;
     const { p, action } = site;
@@ -121,7 +137,33 @@ export function travelManager(
     else ui.note("深夜 00:00", "朝前走進星光，讓它帶你升空");
   }
   function tick(dt: number): number {
+    if (ferry) {
+      const a = current(),
+        done = ferry.update(dt);
+      a.pos.copy(ferry.passenger);
+      a.model.root.rotation.y = ferry.yaw;
+      if (done) {
+        const { from, to } = ferry;
+        ferry = undefined;
+        const end = world.get(to.id),
+          start = world.get(from.id);
+        if (arrive(end, landingAt(to, end)))
+          ui.note(
+            end.name,
+            to.id === "shoals"
+              ? "潮水繞過岩壁，往礁群深處流去"
+              : "沿著小路，開始散步",
+          );
+        else arrive(start, landingAt(from, start));
+      }
+      return 0;
+    }
     if (!trip) {
+      const route = harbour();
+      if (route && !current().airborne) {
+        ui.hint("搭船往" + route.to.name);
+        return 0;
+      }
       const hero = current(),
         site = near();
       if (!site || hero.airborne) {
@@ -175,7 +217,7 @@ export function travelManager(
     if (trip.landed && fade <= 0) {
       const hint =
         to.layer === "underwater"
-          ? "空白鍵上浮　E 下潛　沿海溝游向深海夜市"
+          ? "空白鍵上浮　E 下潛　按 Esc 翻開海底地圖"
           : to.layer === "stars"
             ? "踏上光點逐漸加速，走進星台中央的光圈就能回到地面"
             : to.id === "pines" && !gate
@@ -183,10 +225,13 @@ export function travelManager(
                 ? "循著林間薄霧往前走，沿雲梯前往神殿"
                 : "凌晨 04:30，雲梯會從薄霧中浮現"
               : to.layer === "sky"
-                ? "沿雲梯走向神殿，向下拖曳能俯瞰群島"
+                ? "沿雲梯走向神殿，向下拖曳能俯瞰大陸與遠海"
                 : "";
       ui.fade(-1, "transparent");
-      ui.note(trip.title ?? to.name, hint);
+      ui.note(
+        to.layer === "underwater" ? "珊瑚海溝" : (trip.title ?? to.name),
+        hint,
+      );
       trip = undefined;
       return tick(0);
     }
@@ -203,6 +248,9 @@ export function travelManager(
       if (!trip?.gate || trip.landed || !cloudPassage(trip.gate)) return 0;
       return trip.gate.from === "heaven" ? 1 : -1;
     },
+    get ferry() {
+      return ferry;
+    },
     get boarding() {
       return !!trip?.boarding;
     },
@@ -210,9 +258,10 @@ export function travelManager(
       return trip?.gate?.via === "starlight" && !trip.landed;
     },
     get busy() {
-      return !!trip;
+      return !!trip || !!ferry;
     },
     go(i: number) {
+      if (ferry) return;
       const d = destinations[i];
       if (d) start(d.region, d.at, undefined, d.name);
     },

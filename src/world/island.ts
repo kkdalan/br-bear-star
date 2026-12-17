@@ -1,60 +1,32 @@
+import { seascape } from "./geography/seascape";
+import { terrainTiles } from "./geography/tiles";
+import { backcountry } from "./geography/wildlife";
+import type { embark } from "./geography/ferries";
+import { harbours } from "./geography/harbours";
 import type { SkyUniforms } from "../environment/lighting";
 import { setWindowLights } from "./buildings/kit";
 import { daylight } from "./archipelago/daylight";
 import { sea } from "./archipelago/water";
-import { seaLevel } from "./regions/lagoon/basin";
-import {
-  bridges,
-  regions,
-  home,
-  regionAt,
-  shoreWidth,
-} from "./archipelago/regions";
-import { directions, makeBridge, makeLand } from "./archipelago/terrain";
+import { bridges, regions, home } from "./archipelago/regions";
+import { directions, makeBridge } from "./archipelago/terrain";
 import { woods, landmarksBeyond } from "./archipelago/scenery";
-import { plantTurf } from "./botany/turf";
 import { plantTrees } from "./botany/trees";
 import { plantMeadow } from "./botany/garden";
-import { createGround } from "./ground";
+import { paintVillage } from "./ground";
 import { landmarks } from "./landmarks";
 import * as T from "three";
-import { ball } from "../core/shapes";
-import { boulder } from "../render/stone";
 import { beacon } from "./regions/cape/beacon";
-const lowSphere = boulder();
 
 const rng = T.MathUtils.seededRandom;
 
 export function island(scene: T.Scene, light: SkyUniforms) {
   rng(18);
   const updateSea = sea(scene, light);
-  const { grass, isMeadow, shade } = createGround(scene);
+  const { turf, isMeadow, shade } = paintVillage();
   rng(18);
   const updateSky = daylight(scene, light);
-  for (let i = 0; i < 22; i++) {
-    const a = i * 0.87,
-      d = 119 + rng() * 53;
-    if (Math.sin(a) > 0.52 && Math.abs(Math.cos(a)) < 0.51) continue;
-    if (regionAt(Math.sin(a) * d, Math.cos(a) * d, 14)) continue;
-    const islet = ball(
-      scene,
-      i % 2 ? 0x76baa7 : 0x73adb0,
-      Math.sin(a) * d,
-      -3,
-      Math.cos(a) * d,
-      9 + rng() * 13,
-      4 + rng() * 9,
-      11,
-    );
-    islet.geometry = lowSphere;
-    islet.castShadow = false;
-  }
   plantTrees(scene);
   plantMeadow(scene, isMeadow, shade);
-  grass.userData.tend = plantTurf(
-    scene,
-    (grass.material as T.MeshStandardMaterial).map!.image as HTMLCanvasElement,
-  );
   const obj = new T.Object3D();
   const petals = new T.InstancedMesh(
     new T.SphereGeometry(1, 5, 3),
@@ -69,43 +41,30 @@ export function island(scene: T.Scene, light: SkyUniforms) {
     rng() * 28 - 14,
   ]);
   const updateLandmarks = landmarks(scene);
-  const surfaces: T.Mesh[] = [grass];
-  // Pick the moving sea at mean tide, including the luminous cove. The
-  // underlying terrain still wins the ray test wherever it is above water.
-  const pickWater = new T.MeshBasicMaterial({
-    visible: false,
-    side: T.DoubleSide,
-  });
-  for (const r of regions) {
-    const shelf = new T.Mesh(
-      new T.RingGeometry(
-        r.biome === "lagoon" ? 0 : r.r - 1.2,
-        r.r + shoreWidth,
-        160,
-      ),
-      pickWater,
-    );
-    shelf.name = "tideline-" + r.id;
-    shelf.rotation.x = -Math.PI / 2;
-    shelf.position.set(r.x, seaLevel, r.z);
-    scene.add(shelf);
-    surfaces.push(shelf);
-    if (r !== home) {
-      surfaces.push(makeLand(scene, r));
-      if (!r.biome) woods(scene, r);
-    }
-  }
+  const surfaces = terrainTiles(scene, turf);
+  for (const r of regions)
+    if (r !== home && !r.biome && r.forest.count) woods(scene, r);
+  const tendWilds = backcountry(scene);
+  const sail = harbours(scene),
+    seaLife = seascape(scene);
   for (const b of bridges) surfaces.push(makeBridge(scene, b));
   directions(scene);
   landmarksBeyond(scene);
   const rotate = beacon(scene.getObjectByName("light")!);
-  const animateWorld = (t: number, minutes: number) => {
+  const animateWorld = (
+    t: number,
+    minutes: number,
+    ferry?: ReturnType<typeof embark>,
+  ) => {
     for (const ground of surfaces) ground.userData.tend?.();
+    tendWilds();
+    sail(t, ferry);
+    seaLife(t);
     setWindowLights(light.darkness.value);
     updateLandmarks(t, minutes);
     rotate(t, light.darkness.value);
     updateSky(t);
-    updateSea(t);
+    updateSea(t, ferry);
     starts.forEach(([x, y, z], i) => {
       obj.position.set(
         x + Math.sin(i + t) * 0.8,

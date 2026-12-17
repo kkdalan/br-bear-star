@@ -2,20 +2,47 @@ import * as T from "three";
 import type { SkyUniforms } from "../../environment/lighting";
 import { air, weather, paws } from "../../render/weather";
 import { shoreMirror } from "../../render/shoreMirror";
-import { lagoon } from "../regions";
-import { seaLevel, pearlLight } from "../regions/lagoon/basin";
-import { regions } from "./regions";
+import { lagoon, shoals } from "../regions";
+import {
+  pearlLight,
+  channelDistance,
+  tideway,
+} from "../regions/lagoon/channels";
+import { seaLevel } from "../regions/lagoon/basin";
+import type { embark } from "../geography/ferries";
+import { bounds } from "../geography/plan";
+import { coastGrid, stride, rows } from "../geography/field";
 
 export function sea(scene: T.Scene, sky: SkyUniforms) {
-  const shores = { value: regions.map((r) => new T.Vector3(r.x, r.z, r.r)) };
+  const chart = new T.DataTexture(
+    Uint8Array.from(coastGrid, (d) => Math.round(127.5 - d * 3.98)),
+    stride,
+    rows,
+    T.RedFormat,
+  );
+  for (let z = -40; z <= 40; z++)
+    for (let x = -44; x <= 43; x++) {
+      const d = channelDistance(x, z, tideway);
+      if (d < 7) {
+        const i =
+          (z + shoals.z - bounds.north) * stride + x + shoals.x - bounds.west;
+        chart.image.data![i] = Math.round(127.5 + Math.max(-1, 4.5 - d) * 3.98);
+      }
+    }
+  chart.magFilter = chart.minFilter = T.LinearFilter;
+  chart.needsUpdate = true;
+  const shores = { value: chart };
+  const vessel = { value: new T.Vector4() },
+    way = { value: 0 };
   const surface = new T.MeshStandardMaterial({ roughness: 0.26 });
   // Dense mesh across the playable archipelago, with a continuous skirt out
   // to the horizon. The physics waterline stays at mean sea level.
-  const g = new T.PlaneGeometry(440, 440, 336, 336);
+  const g = new T.PlaneGeometry(1160, 904, 512, 400);
+  g.translate(-176, 240, 0);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    if (Math.abs(p.getX(i)) > 219) p.setX(i, Math.sign(p.getX(i)) * 610);
-    if (Math.abs(p.getY(i)) > 219) p.setY(i, Math.sign(p.getY(i)) * 610);
+    if (Math.abs(p.getX(i) + 176) > 579) p.setX(i, Math.sign(p.getX(i)) * 1400);
+    if (Math.abs(p.getY(i) - 240) > 451) p.setY(i, Math.sign(p.getY(i)) * 1400);
   }
   const mesh = new T.Mesh(g, surface);
   mesh.name = "tidal-water";
@@ -32,7 +59,12 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       +sin(dot(p,vec2(.29,.44))+t*.94)*.029;
   }`;
   surface.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, sky, weather, mirror.uniforms, { shores, paws });
+    Object.assign(s.uniforms, sky, weather, mirror.uniforms, {
+      shores,
+      paws,
+      vessel,
+      way,
+    });
     s.vertexShader =
       varying +
       wave +
@@ -55,7 +87,9 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       uniform float darkness,mirrorReady;
       uniform sampler2D shoreImage;
       uniform mat4 projected;
-      uniform vec3 shores[${regions.length}];
+      uniform sampler2D shores;
+      uniform vec4 vessel;
+      uniform float way;
       float ripples(vec2 q,float t){
         vec2 w=q*vec2(1.82,2.91);
         vec2 distort=texture2D(turbulence,(w*.39-t*.27)/256.).xy;
@@ -74,15 +108,15 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       vec2 p=seaPoint.xz;
       vec3 eye=normalize(cameraPosition-seaPoint);
       float dist=distance(cameraPosition,seaPoint);
-      float d=500.;
-      for(int i=0;i<${regions.length};i++)d=min(d,distance(p,shores[i].xy)-shores[i].z);
+      vec2 shoreUV=(p-vec2(${bounds.west}.0,${bounds.north}.0)+.5)/vec2(${stride}.0,${rows}.0);
+      float d=(texture2D(shores,shoreUV).r-.5)*64.;
       vec2 bay=p-vec2(${lagoon.x.toFixed(1)},${lagoon.z.toFixed(1)});
       // Bioluminescence lives on the same moving surface as the reflections.
       // Its footprint shares the dive coordinates, without an outline or beam.
-      vec2 pool=(bay-vec2(${pearlLight.x.toFixed(2)},${pearlLight.z.toFixed(2)}))/${pearlLight.r.toFixed(2)};
+      vec2 pool=(p-vec2(${shoals.x.toFixed(1)},${shoals.z.toFixed(1)})-vec2(${pearlLight.x.toFixed(2)},${pearlLight.z.toFixed(2)}))/${pearlLight.r.toFixed(2)};
       float cove=length(vec2(bay.x*.87,bay.y+7.))+.38*sin(bay.x*.76)+.37*sin(bay.y*1.13+bay.x*.41);
       float trail=length(vec2(min(bay.x-5.,0.),bay.y+9.+sin(bay.x*.4)*1.1+max(bay.x-8.,0.)*.21));
-      d=max(d,max(7.-cove,2.89-trail));
+      if(abs(bay.x)<25.)d=max(d,max(7.-cove,2.89-trail));
       float h=ripples(p,t),eps=.043+min(dist*.0018,.26);
       vec2 tilt=(vec2(ripples(p+vec2(eps,0),t),ripples(p+vec2(0,eps),t))-h)/eps;
       float wake=0.;
@@ -92,6 +126,25 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
         float front=smoothstep(.18,.51,f)*(1.-smoothstep(.58,2.25,f))*(1.-smoothstep(.55,1.34,abs(paws[i].y-seaPoint.y)));
         tilt+=r/max(f,.001)*front*.12*cos(19.*f-5.1*t);
         wake+=front*max(0.,sin(18.*f-5.1*t+5.6*h+dot(tilt,r)*2.));
+      }
+      // Kelvin wake in hull space. Light catches the shoulders before
+      // the foamy wash trails off astern. A moored boat makes no wake.
+      float churn=0.;
+      if(way>.001){
+        vec2 off=p-vessel.xy,heading=vessel.zw;
+        float aft=3.74-dot(off,heading);
+        vec2 across=vec2(heading.y,-heading.x);
+        float side=dot(off,across);
+        if(aft>0. && aft<26.){
+          float width=.24+1.03*(1.-exp(-aft*.76))+.235*aft;
+          float ridge=abs(side)-width+.13*sin(2.7*aft+t*2.51)+h*1.23;
+          float edge=1.-smoothstep(.045,.43+.036*aft,abs(ridge));
+          float gate=way*smoothstep(0.,1.3,aft)*(1.-smoothstep(6.,25.,aft));
+          float wash=smoothstep(5.8,8.2,aft)*(1.-smoothstep(.24,width,abs(side)));
+          float flecks=eddy(vec2(side*4.,aft*2.4-t*5.));
+          churn=gate*(edge*(.52+flecks)+wash*(.42+.78*flecks));
+          tilt+=across*sign(side)*gate*(edge*.24+.061*sin(8.*ridge)*wash);
+        }
       }
       vec3 N=normalize(vec3(-tilt.x,1.,-tilt.y));
       vec3 R=reflect(-eye,N);
@@ -110,6 +163,7 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       float lace=billow(p*3.1+tilt+t*.22);
       float edge=d+.19+sin(t*1.31+p.y*.62)*.26+h*3.+.53*(value-.51);
       float foam=(1.-smoothstep(.03,.76,abs(edge)))*smoothstep(.26,.64,lace+tilt.y);
+      foam+=churn*smoothstep(.29,.69,lace+.08);
       foam+=.54*max(0.,wake)*smoothstep(.28,.69,lace);
       foam+=.43*smoothstep(.66,.76,lace)*smoothstep(.45,.91,value)*(1.-smoothstep(.6,2.6,abs(d)));
       diffuseColor.rgb=mix(water,vec3(.84,.954,.931),min(1.,foam))*(1.-grazing*.74);
@@ -138,7 +192,15 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
     `,
         );
   };
-  return (time: number) => {
+  return (time: number, ferry?: ReturnType<typeof embark>) => {
+    way.value = ferry?.speed ?? 0;
+    if (ferry)
+      vessel.value.set(
+        ferry.position.x,
+        ferry.position.z,
+        Math.sin(ferry.yaw),
+        Math.cos(ferry.yaw),
+      );
     weather.seconds.value = time;
   };
 }

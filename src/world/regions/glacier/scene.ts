@@ -184,7 +184,7 @@ export function iceCourt(scene: T.Scene, r: Region) {
       b.dome(snow, x + 0.25, height(x, z), z, 0.38, 0.22, 0.4);
     }
   }
-  glowAt(root, 0, 5.45, -4.9, 0xffba52, 6, 0.48);
+  glowAt(root, 0, height(0, -5) + 2.05, -4.9, 0xffba52, 6, 0.48);
   for (const [x, z] of snowPines)
     landmark(
       "snow-fir",
@@ -206,6 +206,9 @@ export function iceCourt(scene: T.Scene, r: Region) {
     k.part(iceFloe, azure, 0, 0.09, 0, 1.17, 0.84, 1.04);
     k.part(iceFloe, 0xf2faff, 0, 0.43, 0, 1.16, 0.53, 0.99);
   }
-  ticks.push(drift(root, rand, 1900, 30, 24, 1.28, 0xffffff, 0.41));
+  const snowCloud = new T.Group();
+  snowCloud.position.y = height(0, 12);
+  root.add(snowCloud);
+  ticks.push(drift(snowCloud, rand, 1900, 30, 24, 1.28, 0xffffff, 0.41));
   return finish();
 }

@@ -8,9 +8,11 @@ export async function checkWelcome(page) {
   const radio = (key, i) =>
     page.locator(`#shortcuts [name="${key}"][value="${i}"]`);
   await ready();
-  assert.equal(await page.title(), "Br. Bear Star · 蜜灣群島");
+  assert.equal(await page.title(), "Br. Bear Star · 從蜜灣到星空");
   assert(
-    await page.getByRole("img", { name: "Br. Bear Star 蜜灣群島" }).isVisible(),
+    await page
+      .getByRole("img", { name: "Br. Bear Star 從蜜灣到星空" })
+      .isVisible(),
   );
   assert.equal(
     await page.locator("header strong").textContent(),

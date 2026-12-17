@@ -1,3 +1,5 @@
+import { reefRocks } from "../lagoon/ledges";
+import { trench } from "./profile";
 import * as T from "three";
 import { Bricks, pi, sides } from "../../buildings/kit";
 import {
@@ -298,8 +300,13 @@ export function pearlReef(scene: T.Scene, r: Region) {
     k.finish(g);
     ticks.push((t) => {
       const a = t * (0.109 + i * 0.006) + i * 2.4;
-      const x = Math.sin(a) * (10 + i * 0.41),
-        z = inlet + 16 - i * 3.4 + Math.cos(a) * 7;
+      const phase =
+        (i * 0.61 + Math.sin(a) * 0.36 + 0.37) % (trench.length - 1);
+      const k = Math.floor(phase),
+        [u, v] = trench[k],
+        [j, l] = trench[k + 1];
+      const x = T.MathUtils.lerp(u, j, phase - k) + Math.sin(a) * 1.35,
+        z = T.MathUtils.lerp(v, l, phase - k) + Math.cos(a) * 1.4;
       if (i < 15)
         g.position.set(
           x,
@@ -350,11 +357,7 @@ export function pearlReef(scene: T.Scene, r: Region) {
     bubbles.instanceMatrix.needsUpdate = true;
   });
   // The sunlit sill narrows to a blue ravine before opening onto the palace.
-  for (const { x, z, r, height: h, yaw } of ledges) {
-    seabed
-      .at(x, height(x, z) - 0.6, z, yaw)
-      .part(stone, h > 5 ? 0x254856 : 0x395761, 0, 0, 0, r, h, r * 0.96);
-  }
+  ticks.push(reefRocks(root, r, ledges, height));
   for (let i = 0; i < 210; i++) {
     const a = rand() * pi * 2,
       d = 151 + rand() * 6;

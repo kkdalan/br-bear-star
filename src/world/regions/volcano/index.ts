@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 
@@ -6,8 +7,8 @@ export const volcano: Region = {
   name: "火焰山",
   layer: "surface",
   biome: "lava",
-  x: -133,
-  z: 16,
+  x: centres.volcano[0],
+  z: centres.volcano[1],
   r: 34,
   palette: ["#694447", "#453d4d", "#996353"],
   trailColors: ["#45343c", "#aa7662"],

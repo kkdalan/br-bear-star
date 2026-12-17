@@ -1,5 +1,7 @@
 import { MathUtils, Vector3 } from "three";
-import { activeObstacles } from "../world/layout";
+import { landmass } from "../world/geography/plan";
+import { activeLayer } from "../world/archipelago/regions";
+import { activeObstacles, nearObstacles } from "../world/layout";
 import { onLand, continuousGround } from "../world/archipelago/regions";
 import { bodyRadius, move, plushSpacing } from "./move";
 
@@ -20,38 +22,44 @@ export function pathTo(
 ): Vector3[] {
   const start = walkable(from, others),
     goal = walkable(to, others);
-  const circles = [
-    ...activeObstacles().map((o) => ({ x: o.x, z: o.z, r: o.r + bodyRadius })),
-    ...others.map(({ x, z }) => ({ x, z, r: plushSpacing })),
-  ];
+  if (
+    !onLand(goal.x, goal.z) ||
+    (activeLayer === "surface" &&
+      landmass(start.x, start.z) !== landmass(goal.x, goal.z))
+  )
+    return [];
   function clear(a: Vector3, b: Vector3, pad = 0) {
     const dx = b.x - a.x,
       dz = b.z - a.z,
       len = dx * dx + dz * dz;
     if (len < 1e-12) return true;
-    for (const o of circles) {
-      const t = MathUtils.clamp(
-        ((o.x - a.x) * dx + (o.z - a.z) * dz) / len,
-        0,
-        1,
-      );
+    const collides = (x: number, z: number, r: number) => {
       if (
-        (a.x + t * dx - o.x) ** 2 + (a.z + t * dz - o.z) ** 2 <
-        (o.r + pad) ** 2 - 1e-7
+        Math.abs(x - a.x) > Math.abs(dx) + r + pad ||
+        Math.abs(z - a.z) > Math.abs(dz) + r + pad
       )
         return false;
-    }
+      const t = MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / len, 0, 1);
+      return (
+        (a.x + t * dx - x) ** 2 + (a.z + t * dz - z) ** 2 <
+        (r + pad) ** 2 - 1e-7
+      );
+    };
+    for (const o of len <= 4 ? nearObstacles(a.x, a.z) : activeObstacles())
+      if (collides(o.x, o.z, o.r + bodyRadius)) return false;
+    for (const o of others) if (collides(o.x, o.z, plushSpacing)) return false;
     return continuousGround(a, b);
   }
   if (clear(start, goal)) return [goal];
-  const step = 0.65;
+  const step =
+    activeLayer === "surface" && start.distanceTo(goal) > 80 ? 1.15 : 0.65;
   const first: Step = { p: start, cost: 0, score: start.distanceTo(goal) };
   const open = [first],
     best = new Map<number, number>();
   const key = (x: number, z: number) =>
     Math.round(x / step) * 65536 + Math.round(z / step);
   const known = new Set<number>();
-  while (open.length) {
+  while (open.length && known.size < 82000) {
     let low = 0;
     for (let i = 1; i < open.length; i++)
       if (open[i].score < open[low].score) low = i;
@@ -61,13 +69,16 @@ export function pathTo(
     const k = key(here.p.x, here.p.z);
     if (known.has(k)) continue;
     known.add(k);
-    if (clear(here.p, goal)) {
+    if (
+      (here.p.distanceToSquared(goal) < 16 || known.size % 65 === 0) &&
+      clear(here.p, goal)
+    ) {
       const chain = [goal];
       for (let node: Step | undefined = here; node; node = node.prev)
         chain.push(node.p);
       const route: Vector3[] = [];
       for (let i = chain.length - 1; i > 0; ) {
-        let j = 0;
+        let j = Math.max(0, i - 64);
         while (
           j < i - 1 &&
           !clear(

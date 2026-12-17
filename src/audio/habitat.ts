@@ -1,3 +1,6 @@
+import { trees as wildTrees } from "../world/geography/groves";
+import { coastAt, roadAt } from "../world/geography/field";
+import { landmass } from "../world/geography/plan";
 import { MathUtils } from "three";
 import { bridgeAt, regionAt } from "../world/archipelago/regions";
 import { woodland, besidePath } from "../world/archipelago/sites";
@@ -21,6 +24,7 @@ import type { Surface } from "./foley";
 const foliage = [
   ...trees.map(([x, z]) => ({ x, z })),
   ...woodland,
+  ...wildTrees,
   ...palms.map(([x, z]) => ({ x: x + lagoon.x, z: z + lagoon.z })),
   ...snowPines.map(([x, z]) => ({ x: x + glacier.x, z: z + glacier.z })),
 ];
@@ -44,11 +48,21 @@ export function surfaceAt(layer: Layer, x: number, z: number): Surface {
   const bridge = bridgeAt(x, z);
   if (bridge) return bridge.to.paving ? "stone" : "wood";
   const r = regionAt(x, z);
-  if (!r) return "sand";
+  if (!r)
+    return landmass(x, z) === "frost"
+      ? "snow"
+      : landmass(x, z) === "ember"
+        ? "stone"
+        : coastAt(x, z) < 2.5
+          ? "sand"
+          : roadAt(x, z) < 1.7
+            ? "dirt"
+            : "grass";
   const a = x - r.x,
     b = z - r.z;
   if (r.biome === "snow") return "snow";
   if (r.biome === "lava") return "stone";
+  if (r.id === "shoals") return "sand";
   if (r.biome === "lagoon")
     return Math.abs(a) < 2.22 && b > 1.76 && b < 9.92 ? "wood" : "sand";
   const d = Math.hypot(a, b);
@@ -59,7 +73,7 @@ export function surfaceAt(layer: Layer, x: number, z: number): Surface {
     return d > 3.7 && pen.isPointInStroke(path, x, z) ? "dirt" : "grass";
   }
   if (besidePath(r, a, b, 1.44)) return r.paving ? "stone" : "dirt";
-  return d > r.r - 2.5 ? "sand" : "grass";
+  return coastAt(x, z) < 2.5 ? "sand" : "grass";
 }
 
 export function wading(x: number, z: number) {
@@ -76,18 +90,24 @@ export function habitat(layer: Layer, x: number, z: number) {
   const snow = r?.biome === "snow",
     lava = r?.biome === "lava";
   const ground = layer === "surface";
-  const coast = r ? near(r.r - Math.hypot(u, v), 1.6, 16) : 1;
+  const coast = near(coastAt(x, z), 1.6, 16);
   const bay =
-    r === lagoon
-      ? Math.max(near(Math.hypot(u, v + 7), 6, 19), near(Math.abs(v + 9), 1, 9))
-      : 0;
+    r?.id === "shoals"
+      ? 1
+      : r === lagoon
+        ? Math.max(
+            near(Math.hypot(u, v + 7), 6, 19),
+            near(Math.abs(v + 9), 1, 9),
+          )
+        : 0;
   const sea = ground ? Math.max(coast, bay) * (inside ? 0.17 : 1) : 0;
   let nearest = Infinity;
-  if (r && !lava && !inside)
+  if (ground && !lava && !inside)
     for (const t of foliage)
       nearest = Math.min(nearest, (x - t.x) ** 2 + (z - t.z) ** 2);
   const leaves = near(Math.sqrt(nearest), 2.8, 12);
-  const meadow = !!r && !inside && !snow && !lava && !bay;
+  const meadow =
+    ground && landmass(x, z) === "main" && !inside && !snow && !lava && !bay;
   const mill =
     r?.id === "home"
       ? near(Math.hypot(x - windmill.x, z - windmill.z), 3, 13)

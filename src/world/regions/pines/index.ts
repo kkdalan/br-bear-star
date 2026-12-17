@@ -1,3 +1,4 @@
+import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 import { bankX, trail } from "../heaven/route";
@@ -7,8 +8,8 @@ export const pines: Region = {
   id: "pines",
   layer: "surface",
   name: "松果高地",
-  x: -64,
-  z: -17,
+  x: centres.pines[0],
+  z: centres.pines[1],
   r: 26,
   mounds: [
     [-5, -4, 7.4, 4, 19],

@@ -53,10 +53,11 @@ export function grassField(
   z: number,
   r: number,
   ground: (x: number, z: number) => number,
+  tile = false,
 ) {
   // Sample the actual painted verge and paths once, and pack heights into
   // two bytes (0.5 mm steps) for stable interpolation on mobile GPUs.
-  const size = 320,
+  const size = tile ? 192 : 320,
     mask = document.createElement("canvas");
   mask.width = mask.height = size;
   const c = mask.getContext("2d")!;
@@ -68,11 +69,14 @@ export function grassField(
       const u = (((i + 0.5) / size) * 2 - 1) * r,
         v = (((j + 0.5) / size) * 2 - 1) * r;
       const k = (j * size + i) * 4;
-      const h = Math.round((ground(u, v) + 5) * 2040);
+      const h = Math.max(
+        0,
+        Math.min(65535, Math.round((ground(u, v) + 5) * (tile ? 680 : 2040))),
+      );
       data[k] = h >> 8;
       data[k + 1] = h & 255;
       data[k + 2] =
-        Math.hypot(u, v) < r - 1
+        tile || Math.hypot(u, v) < r - 1
           ? Math.max(0, Math.min(255, (paint[k + 1] - paint[k] - 2) * 13))
           : 0;
       data[k + 3] = paint[k + 1];
@@ -84,6 +88,7 @@ export function grassField(
     side: T.DoubleSide,
     vertexColors: true,
   });
+  mat.customProgramCacheKey = () => (tile ? "square-verge" : "round-verge");
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       seconds,
@@ -113,7 +118,8 @@ export function grassField(
       vec2 coord=(point-bounds.xy)/(bounds.z*2.)+.5;
       vec4 patchInfo=texture2D(chart,coord);
       float meadow=patchInfo.b*(1.-smoothstep(8.3,12.,distance(point,focus.xz)));
-      float soil=dot(patchInfo.rg,vec2(32.,.125))-5.;
+      float soil=dot(patchInfo.rg,vec2(32.,.125))*${tile ? "3." : "1."}-5.;
+      ${tile ? "if(any(lessThan(coord,vec2(0.)))||any(greaterThanEqual(coord,vec2(1.))))meadow=0.;" : ""}
       vec3 root=vec3(point.x,soil,point.y);
       vec2 lean=vec2(0.);
       float contact=1.;
@@ -147,7 +153,12 @@ export function grassField(
   lawn.frustumCulled = false;
   scene.add(lawn);
   return () => {
-    lawn.visible = Math.hypot(focus.value.x - x, focus.value.z - z) < r + 12;
+    lawn.visible =
+      (tile ? Math.max : Math.hypot)(
+        Math.abs(focus.value.x - x),
+        Math.abs(focus.value.z - z),
+      ) <
+      r + 12;
   };
 }
 export function plantTurf(scene: T.Scene, map: HTMLCanvasElement) {
