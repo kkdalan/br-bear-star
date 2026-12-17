@@ -1,12 +1,17 @@
 import { Vector3 } from "three";
 import { heightAt, walkRadius } from "../world/layout";
 import { free, move } from "../physics/move";
+import type { Exploration } from "../world/exploration";
 import type { Actor } from "../characters/controller";
 
 const key = "BrBearCity.island.v2";
 const oldKey = "BrBearCity.island.v1";
 type Position = [number, number, number];
-type Save = { active: string; points: Record<string, Position> };
+type Save = {
+  active: string;
+  points: Record<string, Position>;
+  explored?: number[];
+};
 function valid(p: unknown): p is Position {
   return (
     Array.isArray(p) &&
@@ -39,21 +44,30 @@ export function hasSave(actors: Actor[]) {
   const data = read();
   return actors.some(({ model }) => valid(data?.points[model.spec.id]));
 }
-export function save(actors: Actor[], active: number) {
+export function save(
+  actors: Actor[],
+  active: number,
+  exploration: Exploration,
+) {
   try {
     const points = { ...read()?.points };
     for (const { pos, model } of actors)
       points[model.spec.id] = [pos.x, pos.z, model.root.rotation.y];
     localStorage.setItem(
       key,
-      JSON.stringify({ active: actors[active].model.spec.id, points }),
+      JSON.stringify({
+        active: actors[active].model.spec.id,
+        points,
+        explored: exploration.progress,
+      }),
     );
   } catch {
     /* The game remains playable without storage. */
   }
 }
-export function restore(actors: Actor[]) {
+export function restore(actors: Actor[], exploration: Exploration) {
   const data = read();
+  exploration.restore(data?.explored);
   const placed: Vector3[] = [];
   // Saved actors take precedence over newly added characters, in any roster order.
   for (const saved of [true, false])
@@ -94,6 +108,7 @@ export function restore(actors: Actor[]) {
       }
       pos.y = heightAt(pos.x, pos.z);
       placed.push(pos);
+      exploration.visit(pos.x, pos.z);
     }
   return Math.max(
     0,

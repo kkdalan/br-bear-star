@@ -230,6 +230,13 @@ try {
   await page.screenshot({ path: "/tmp/keys-offline.png" });
   await press("Escape");
   await page.waitForSelector("#island-map[open]", { timeout: 3000 });
+  const art = await page.locator("#notebook-ink").evaluate(async (el) => {
+    const image = new Image();
+    image.src = el.getAttribute("href");
+    await image.decode();
+    return [image.src.startsWith("data:image/webp"), image.width, image.height];
+  });
+  assert.deepEqual(art, [true, 1536, 1024]);
   await page.screenshot({ path: "/tmp/offline-map.png" });
   await press("Escape");
   assert(await page.locator("#island-map").isHidden());

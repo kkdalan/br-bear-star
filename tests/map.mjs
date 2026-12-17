@@ -1,5 +1,57 @@
 import assert from "node:assert/strict";
 
+// Paper coordinates stay independent of the dialog size, the menu and device scale.
+export async function clickDrawing(page, x, y) {
+  const [u, v] = await page.locator(".island-drawing").evaluate(
+    (svg, [x, y]) => {
+      const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
+      return [p.x, p.y];
+    },
+    [x, y],
+  );
+  await page.mouse.click(u, v);
+}
+async function explorationAlpha(page) {
+  return page.locator("#visited-shape").evaluate(async (mask) => {
+    const image = new Image();
+    image.src = mask.getAttribute("href");
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const alpha = (x, y) =>
+      ctx.getImageData(
+        (x * image.width) / 1536,
+        (y * image.height) / 1024,
+        1,
+        1,
+      ).data[3];
+    // Meadow, beach, windmill.
+    return [alpha(768, 510), alpha(667, 163), alpha(485, 638)];
+  });
+}
+
+async function checkShore(page) {
+  const maxError = await page.evaluate(async () => {
+    const { onPaper, onIsland } = await import("/src/ui/atlas/projection.ts");
+    const { walkRadius } = await import("/src/world/layout.ts");
+    let max = 0;
+    for (let i = 0; i < 3600; i++) {
+      const angle = (i * Math.PI) / 1800;
+      const x = Math.cos(angle) * walkRadius,
+        z = Math.sin(angle) * walkRadius;
+      const paper = onPaper(x, z),
+        point = onIsland(paper.x, paper.y);
+      if (!point) return Infinity;
+      max = Math.max(max, Math.hypot(point.x - x, point.y - z));
+    }
+    return max;
+  });
+  assert(maxError < 1e-6, "round trip at the coast");
+}
+
 export async function checkIslandMap(page) {
   const panel = page.getByRole("dialog", { name: "蜜灣島" });
   const key = (k) => page.keyboard.press(k);
@@ -19,6 +71,12 @@ export async function checkIslandMap(page) {
   await key("1");
   await place(-0.95, 0);
   await key("Escape");
+  assert(await panel.isVisible());
+  await checkShore(page);
+  const [meadow, beach] = await explorationAlpha(page);
+  assert.equal(meadow, 255);
+  assert.equal(beach, 0);
+  await clickDrawing(page, 1390, 300); // The sailboat is offshore.
   assert(await panel.isVisible());
   const frozen = await positions();
   const viewport = page.viewportSize();
@@ -61,11 +119,7 @@ export async function checkIslandMap(page) {
   assert.match(await panel.locator(".map-hint").innerText(), /小貓/);
   await page.click("#map-close");
   await key("Escape");
-  const island = await panel.locator("#map-land").boundingBox();
-  await page.mouse.click(
-    island.x + island.width * 0.75,
-    island.y + island.height * 0.46,
-  );
+  await clickDrawing(page, 1074, 474);
   const target = await page.evaluate(() => game.walk.target?.toArray());
   assert(target && Math.hypot(target[0] - 14, target[2] + 2.24) < 0.2);
   assert(await panel.isHidden());
@@ -100,9 +154,24 @@ export async function checkIslandMap(page) {
     await page.waitForTimeout(350);
     await page.screenshot({ path: "/tmp/spot-" + name + ".png" });
     if (name === "風車山丘") {
+      await key("Escape");
+      assert.deepEqual(await explorationAlpha(page), [255, 255, 255]);
       await page.reload();
       await page.click("#play");
       await page.waitForFunction(() => window.game?.actors[0].pos.y > 3.3);
+      await key("2");
+      await key("Tab");
+      await page.click("#tab-map");
+      assert.deepEqual(await explorationAlpha(page), [255, 255, 255]);
+      assert.match(
+        await page.locator('[data-pin="1"]').getAttribute("aria-label"),
+        /操控中/,
+      );
+      await key("Tab");
+      await key("1");
+      console.log(
+        "PASS: coast projection, sea clicks, exploration colour, shared trail restored in Tab map",
+      );
     }
     console.log("PASS: reached", name, hero);
   }

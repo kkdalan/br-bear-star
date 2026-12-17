@@ -76,7 +76,7 @@ export const puppy: CharacterSpec = {
   outfit: "檸檬黃上衣",
   spawn: [2.1, 0],
   scale: 0.98,
-  portrait: `<path fill="#ffda36" d="M7 39Q7 27 20 27Q33 27 33 39Z"/>
+  portrait: `<path class="portrait-shirt" fill="#ffda36" d="M7 39Q7 27 20 27Q33 27 33 39Z"/>
   <path fill="#8f542d" d="M12 8C3 4-3 26 4 29Q9 32 11 22ZM28 8C37 4 43 26 36 29Q31 32 29 22Z"/>
   <path fill="#e8b567" d="M10 12Q0 35 8 28ZM30 12Q40 35 32 28Z"/>
   <ellipse cx="20" cy="19.6" rx="14.35" ry="14.75" fill="#b77941"/>

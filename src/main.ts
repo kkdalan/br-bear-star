@@ -5,6 +5,7 @@ import { boot } from "./ui/boot";
 import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
+import { Exploration } from "./world/exploration";
 import { heightAt, type Vista } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
 import { AutoWalk } from "./interaction/walk";
@@ -86,8 +87,13 @@ function cameraTarget() {
   return center.multiplyScalar(1 / total);
 }
 const highlight = selectionRing(scene);
-window.addEventListener("pagehide", () => {
-  if (!title.open) save(actors, active);
+const exploration = new Exploration();
+function saveTrip() {
+  if (!title.open) save(actors, active, exploration);
+}
+window.addEventListener("pagehide", saveTrip);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveTrip();
 });
 function selectActor(index: number) {
   walk.cancel();
@@ -106,7 +112,7 @@ function goTo(point: T.Vector3, view?: Vista) {
   orbit.framePlace(view);
   walk.start(actors[active], point, others);
 }
-const map = islandMap(() => action("Escape"), goTo);
+const map = islandMap(() => action("Escape"), goTo, exploration);
 function stopInput() {
   cancelPointer();
   orbit.cancelDrag();
@@ -180,7 +186,7 @@ const pauseMenu = gameMenu({
   stopInput,
 });
 const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
-  active = restore(actors);
+  active = restore(actors, exploration);
   others = stationary();
   select(active);
   orbit.center.copy(cameraTarget());
@@ -257,6 +263,7 @@ function frame(now: number) {
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
+  exploration.visit(hero.pos.x, hero.pos.z);
   highlight(hero.pos.x, hero.pos.z);
   orbit.update(cameraTarget(), dt, hero.sitting, hero.h);
   animateWorld(time);

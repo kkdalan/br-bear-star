@@ -576,33 +576,17 @@ body[data-hud="shown"] #menu-button {
   :is(.showcase, .profile) {
   display: none;
 }
+.menu-map {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
 .menu-map .chart {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 5px solid #fffbeb;
-  box-shadow: var(--depth);
+  width: min(100%, 150cqh);
+  box-shadow: 0 12px 26px #302b2240;
 }
 .menu-map #map-close {
   display: none;
-}
-.menu-map .island-drawing {
-  height: 100%;
-  width: 100%;
-  min-height: 0;
-  position: absolute;
-  inset: 0;
-}
-.menu-map .map-heading {
-  pointer-events: none;
-}
-.menu-map .compass {
-  pointer-events: none;
-}
-.menu-map [data-place].marked .tag {
-  fill: #ffde86;
-  stroke: #de9632;
-  stroke-width: 2px;
 }
 .menu-settings {
   height: auto;
@@ -730,9 +714,6 @@ body[data-hud="shown"] #menu-button {
   }
   .menu-hints > div {
     gap: 0.68em;
-  }
-  .menu-map .map-heading {
-    display: none;
   }
 }
 @media (max-width: 750px), (max-height: 520px) {
@@ -939,9 +920,6 @@ body[data-hud="shown"] #menu-button {
   .menu-map {
     height: 98%;
   }
-  .menu-map .map-heading {
-    display: flex;
-  }
   .menu-settings {
     padding: 22px 18px;
     margin-bottom: 4px;
@@ -967,8 +945,7 @@ body[data-hud="shown"] #menu-button {
   }
 }
 @media (max-width: 540px) and (max-height: 670px) {
-  .side-heading,
-  .menu-map .map-heading {
+  .side-heading {
     display: none;
   }
 }
@@ -982,9 +959,6 @@ body[data-hud="shown"] #menu-button {
     line-height: 1.35;
   }
   #game-menu .profile-fact canvas {
-    display: none;
-  }
-  .menu-map .map-heading {
     display: none;
   }
   .menu-settings {

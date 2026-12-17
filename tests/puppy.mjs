@@ -1,3 +1,4 @@
+import { clickDrawing } from "./map.mjs";
 import assert from "node:assert/strict";
 
 export async function checkPuppy(page) {
@@ -100,12 +101,8 @@ export async function checkPuppy(page) {
   await key("1");
   await key("3");
   await key("Escape");
-  const disc = await page.locator("#map-land").boundingBox();
   // Click beyond two neighbours and track minimum clearance to each one.
-  await page.mouse.click(
-    disc.x + disc.width * (0.5 + 3.8 / 56),
-    disc.y + disc.height * 0.495,
-  );
+  await clickDrawing(page, 852, 505);
   assert(await page.evaluate(() => game.walk.target?.x > 3.45));
   const result = await page.evaluate(async () => {
     const [bear, cat, dog] = game.actors;
