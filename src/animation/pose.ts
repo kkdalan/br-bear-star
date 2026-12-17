@@ -16,21 +16,24 @@ export class Pose {
     seated: boolean,
     waving: boolean,
     height: number,
+    verticalSpeed: number,
   ) {
     const smooth = (a: number, b: number) => MathUtils.damp(a, b, 12, dt);
     this.phase += dt * (6 + speed * 1.37);
     this.stride = smooth(this.stride, Math.min(speed / 3, 1.34));
     this.sit = smooth(this.sit, +seated);
-    this.air = smooth(this.air, Math.min(height * 5, 1));
+    this.air = MathUtils.smoothstep(height, 0, 0.32);
     this.wave = smooth(this.wave, +waving);
-    const { phase: p, stride: k, sit: s, wave: w, air: a } = this;
+    const { phase: p, sit: s, wave: w, air: a } = this;
+    // Tuck on the way up, extend the legs and look down before contact.
+    const tuck = a * MathUtils.smoothstep(verticalSpeed, -3.2, -0.45);
+    const k = this.stride * (1 - a);
     const breath = Math.sin(t * 2.6),
       step = Math.sin(p) * k;
     const { pressure, pitch, roll, pet } = this.stuffing.update(
       dt,
       speed,
       step,
-      height,
     );
     f.body.scale.set(1 + pressure * 0.43, 1 - pressure, 1 + pressure * 0.43);
     f.head.position.y = f.spec.headHeight - pressure * 0.18;
@@ -39,7 +42,7 @@ export class Pose {
     f.body.rotation.z = 0.059 * step + 0.012 * Math.sin(t * 1.7);
     f.body.rotation.x = 0.072 * k - 0.07 * s;
     f.head.rotation.set(
-      pitch - 0.035 + 0.018 * breath - 0.12 * a,
+      pitch - 0.035 + 0.018 * breath - 0.12 * tuck + 0.1 * (a - tuck),
       f.spec.look * (1 - Math.min(1, k)) - 0.042 * Math.sin(t * 1.6),
       roll + 0.037 * Math.sin(t * 1.9) + w * 0.08,
     );
@@ -52,10 +55,11 @@ export class Pose {
       const lift = 0.122 * k * Math.max(0, -side * Math.cos(p));
       f.legs[i].position.y =
         0.482 +
+        0.07 * tuck +
         (1 - s) *
           (1 - a) *
           (lift - 0.216 * (1 - Math.cos(swing)) - 0.032 * k * Math.cos(p * 2));
-      f.legs[i].rotation.x = swing - s * 1.49 - a * (0.27 + 0.34 * side);
+      f.legs[i].rotation.x = swing - s * 1.49 - tuck * (0.34 + 0.3 * side);
       f.arms[i].position.z = 0.17 * raised;
       f.paws[i].rotation.x = raised * (0.76 + 0.3 * s);
       f.paws[i].rotation.y = side * Math.PI * (0.5 + 0.5 * raised);
@@ -65,7 +69,8 @@ export class Pose {
         side *
           (0.29 +
             0.035 * breath +
-            0.8 * a +
+            0.53 * a +
+            0.27 * tuck +
             raised * (1.91 + 0.31 * Math.sin(t * 14))),
         "ZXY",
       );

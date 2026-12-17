@@ -70,7 +70,7 @@ export class Orbit {
     this.vista = undefined;
     this.zoom = T.MathUtils.clamp(this.zoom * f, view.minZoom, view.maxZoom);
   }
-  update(target: T.Vector3, dt: number, sitting: boolean) {
+  update(target: T.Vector3, dt: number, sitting: boolean, clearance: number) {
     const cam = this.camera;
     // At street level keep the plush centred. Frame the skyline on the wide orbit.
     const wide =
@@ -84,14 +84,22 @@ export class Orbit {
           12,
         )) *
       2.28;
+    // Leave room for a small hop without bobbing. On a downhill leap, track
+    // the plush instead of dropping the camera with the ground underneath it.
+    const headroom = 0.55 * (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.6));
+    const rise = Math.max(0, clearance - headroom);
+    const focusY =
+      heightAt(target.x, target.z) +
+      (sitting && !clearance ? 1.17 : 1.49) +
+      skyline +
+      rise;
     this.center.lerp(
-      new T.Vector3(
-        target.x,
-        heightAt(target.x, target.z) + (sitting ? 1.17 : 1.49) + skyline,
-        target.z,
-      ),
+      new T.Vector3(target.x, focusY, target.z),
       1 - Math.exp(-dt * 6),
     );
+    // Catch a fast downhill landing without speeding up horizontal tracking.
+    if (clearance > 0 && this.center.y > focusY)
+      this.center.y = T.MathUtils.damp(this.center.y, focusY, 6, dt);
     this.center.y = Math.max(
       this.center.y,
       heightAt(this.center.x, this.center.z) + 0.92,

@@ -60,6 +60,8 @@
 
 三種配置都可以用滑鼠點地面移動，也能用 J 或 Space 跳躍、E 坐下、Q 揮手。
 
+起跳後會保留水平慣性，放開方向鍵仍會向前滑行一段距離。空中可微調方向，落地後才能再次起跳。上坡時較早碰地，下坡時可在空中停留較久，布偶會依著地力道壓縮回彈。
+
 點布偶、拖曳鏡頭、點天空或海面都不會設定目的地。靠近岸邊、障礙物或其他布偶的落點會調整到可行走範圍。
 
 離開頁面時會依角色 ID 將位置、朝向與選角存入 localStorage 的 BrBearCity.island.v2。首次升級會讀取舊版 BrBearCity.island.v1，保留小熊和小貓的位置與選角，並安排小狗在草地空位。瀏覽器停用儲存或限制本機檔案存取時仍可遊玩，但可能無法保留進度。不同網址與離線檔案的存檔各自獨立。
@@ -96,6 +98,7 @@ npm test
 - src/characters/friends.ts 的 createFriend 回傳角色節點，src/animation/pose.ts 控制動作。日後可在工廠函式改用 GLB 並對應同一組節點。
 - src/characters/groom.ts 與 coat.ts 控制絨毛和花色，textiles.ts 產生衣料織紋與接縫。src/interaction/pointer.ts 區分選角、長按撫摸、點地及拖曳，src/animation/stuffing.ts 模擬壓縮、回彈與慣性。
 - src/interaction/walk.ts 控制自動行走及抵達減速，src/physics/path.ts 依場景障礙物與未選取布偶的碰撞範圍規劃路線，src/ui/destination.ts 繪製腳印標記。
+- src/physics/jump.ts 以世界座標分段計算上升、下墜與坡面接地。src/config/settings.ts 的 jumpSettings 設定重力、起跳初速與空中操控。平地起跳初速為 4 m/s，上升時重力為 9.81 m/s²，通過最高點後下墜加速度調為 2.25 倍。跳高約 0.82 公尺，上升約 0.41 秒，下墜約 0.27 秒。
 - src/characters/controller.ts 維護每隻布偶的獨立動作，src/ui/selection.ts 標示目前選取的布偶。
 - src/world/layout.ts 管理地標座標、地形高度、步道及碰撞資料。src/world/ground.ts 建立坡面與道路，src/world/landmarks.ts 建立小城、風車和沙灘物件。
 - src/world/buildings/ 中的 styles.ts 定義店種和色票，kit.ts 共用積木零件與材質，windows.ts、store.ts、goods.ts、roofs.ts 分別建立窗戶、店面、商品與屋頂。index.ts 組裝每間房屋，按零件種類合併實例繪製。src/camera/occlusion.ts 檢查攝影機到角色之間的遮擋。

@@ -7,3 +7,12 @@ export const view = {
   wideStart: 0.72,
   wideLift: 0.39,
 };
+
+// World units are metres, time is in seconds.
+export const jumpSettings = {
+  gravity: 9.81,
+  takeoffSpeed: 4,
+  fallGravityScale: 2.25,
+  airSteering: 3.5,
+  airDrag: 0.45,
+};

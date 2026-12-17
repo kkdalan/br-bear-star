@@ -1,15 +1,16 @@
 import * as T from "three";
 import { groundNormal, heightAt } from "../world/layout";
 import { Pose } from "../animation/pose";
+import { jumpSettings } from "../config/settings";
+import { JumpMotion } from "../physics/jump";
 import { move } from "../physics/move";
 import type { Friend } from "./friends";
 export class Actor {
   pose = new Pose();
   velocity = new T.Vector3();
-  up = 0;
+  private flight = new JumpMotion();
   wave = 0;
   sitting = false;
-  h = 0;
   shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
@@ -43,11 +44,25 @@ export class Actor {
   get pos() {
     return this.model.root.position;
   }
+  get h() {
+    return this.flight.height;
+  }
+  get up() {
+    return this.flight.speed;
+  }
   jump() {
-    if (this.h === 0) this.up = 5.4;
+    const normal = groundNormal(this.pos.x, this.pos.z);
+    this.flight.launch(-normal.dot(this.velocity) / normal.y);
   }
   tick(t: number, dt: number, dir?: T.Vector3, others?: readonly T.Vector3[]) {
-    if (dir) this.velocity.lerp(dir, 1 - Math.exp(-dt * 11));
+    if (dir) {
+      const response = !this.flight.airborne
+        ? 11
+        : dir.lengthSq() > 0
+          ? jumpSettings.airSteering
+          : jumpSettings.airDrag;
+      this.velocity.lerp(dir, 1 - Math.exp(-dt * response));
+    }
     const speed = this.velocity.length();
     const root = this.model.root;
     if (speed > 0.14) {
@@ -55,27 +70,30 @@ export class Actor {
       root.rotation.y +=
         Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 14));
     }
+    const previousY = this.pos.y;
     if (dir) move(this.pos, this.velocity.clone().multiplyScalar(dt), others);
-    this.up -= dt * 14;
-    this.h = Math.max(0, this.h + this.up * dt);
-    if (!this.h) this.up = 0;
-    this.pos.y = heightAt(this.pos.x, this.pos.z) + this.h;
+    const floor = heightAt(this.pos.x, this.pos.z);
+    const impact = this.flight.step(dt, previousY, floor);
+    this.pos.y = floor + this.h;
+    if (impact > 0) this.pose.stuffing.land(impact);
     const normal = groundNormal(this.pos.x, this.pos.z).applyAxisAngle(
       new T.Vector3(0, 1, 0),
       -root.rotation.y,
     );
     this.shadow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal);
-    this.shadow.position.y = 0.009 - this.h;
-    this.shadow.material.opacity = 0.85 - 0.58 * this.h;
+    const localHeight = this.h / root.scale.y;
+    this.shadow.position.y = 0.009 - localHeight;
+    this.shadow.material.opacity = 0.85 / (1 + 1.35 * this.h);
     this.wave -= dt;
     this.pose.update(
       this.model,
       t,
       dt,
       speed,
-      this.sitting,
+      this.sitting && !this.flight.airborne,
       this.wave > 0,
       this.h,
+      this.up,
     );
     this.model.body.updateMatrix();
     this.model.legs.forEach((leg, i) => {
@@ -92,7 +110,7 @@ export class Actor {
       contact.quaternion.copy(this.shadow.quaternion);
       const { x, z } = contact.position;
       contact.position.y =
-        0.012 - this.h - (normal.x * x + normal.z * z) / normal.y;
+        0.012 - localHeight - (normal.x * x + normal.z * z) / normal.y;
     });
   }
 }

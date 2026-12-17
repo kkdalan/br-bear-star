@@ -1,3 +1,4 @@
+import { checkJump } from "./jump.mjs";
 import { checkBuildings } from "./buildings.mjs";
 import { checkWelcome } from "./welcome.mjs";
 import { checkPuppy } from "./puppy.mjs";
@@ -203,6 +204,7 @@ try {
   await checkMovement(page);
   await checkIslandMap(page);
   await checkBuildings(page);
+  await checkJump(page);
   await checkPuppy(page);
   await page.goto(pathToFileURL("BrBearCity.html").href);
   await page.click("#play");

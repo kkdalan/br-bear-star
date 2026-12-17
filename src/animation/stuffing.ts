@@ -1,4 +1,5 @@
 import { MathUtils } from "three";
+import { jumpSettings } from "../config/settings";
 
 // Spring values are relative to the rest pose. Small substeps keep contact
 // impulses stable even when the browser drops a frame.
@@ -22,7 +23,6 @@ export class Stuffing {
   private compression = new Spring();
   private nod = new Spring();
   private tilt = new Spring();
-  private previousHeight = 0;
   private previousSpeed = 0;
   private stroke = 0;
   private side = 0;
@@ -34,12 +34,16 @@ export class Stuffing {
     this.compression.speed = Math.min(2, this.compression.speed + 1.24);
     this.nod.speed += 1.1;
   }
-  update(dt: number, speed: number, step: number, height: number) {
-    if (this.previousHeight > 0 && height === 0) {
-      this.compression.speed = 3.55;
-      this.nod.speed = 2.1;
-    }
-    this.previousHeight = height;
+  land(impact: number) {
+    // Keep the stronger descent from saturating the spring on every flat jump.
+    const impulse = Math.min(
+      impact / Math.sqrt(jumpSettings.fallGravityScale),
+      5.3,
+    );
+    this.compression.speed = impulse * 0.97;
+    this.nod.speed = impulse * 0.57;
+  }
+  update(dt: number, speed: number, step: number) {
     this.nod.speed += (this.previousSpeed - speed) * 0.39;
     this.previousSpeed = speed;
     this.stroke = this.held ? 0.38 : Math.max(0, this.stroke - dt);

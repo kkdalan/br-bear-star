@@ -60,7 +60,11 @@ function cameraTarget() {
     neighbours = 0;
   const groupWeight = 1 - T.MathUtils.smoothstep(orbit.zoom, 1, 1.62);
   for (const p of others) {
-    const d = Math.hypot(p.x - focus.x, p.z - focus.z);
+    // Keep a running or jumping plush in frame as it approaches the camera.
+    const dx = focus.x - p.x,
+      dz = focus.z - p.z;
+    const depth = dx * Math.sin(orbit.yaw) + dz * Math.cos(orbit.yaw);
+    const d = Math.hypot(dx, dz, Math.max(0, depth) * 1.25);
     const weight = groupWeight * (1 - T.MathUtils.smoothstep(d, 4.25, 6.25));
     center.addScaledVector(p, weight);
     total += weight;
@@ -205,7 +209,7 @@ function frame(now: number) {
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
   highlight(hero.pos.x, hero.pos.z);
-  orbit.update(cameraTarget(), dt, hero.sitting);
+  orbit.update(cameraTarget(), dt, hero.sitting, hero.h);
   animateWorld(time);
   const cam = orbit.camera.position;
   // The base coat has the same markings as the individual fibres at a distance.
