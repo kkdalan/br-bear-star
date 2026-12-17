@@ -35,30 +35,91 @@
         display: block;
         width: 100%;
       }
-      .loading #welcome nav {
-        display: none;
+      body.loading {
+        background: #fff4db;
       }
-      .loading #welcome h1 {
-        top: 45%;
-        transform: translate(-50%, -50%);
-      }
-      .loading #welcome::before {
-        content: "載入中…";
-        position: absolute;
-        left: 50%;
-        top: 63%;
-        transform: translateX(-50%);
-        color: #714630;
-        font:
-          bold 17px "PingFang TC",
-          sans-serif;
-        letter-spacing: 0.1em;
+      .loading #welcome {
+        visibility: hidden;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-DHYzndaF.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B8GO_p_z.css">
+    <script type="module" crossorigin src="./assets/index-B_kJKYvy.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BOYkcFRt.css">
   </head>
   <body class="opening loading">
+    <div
+      id="boot"
+      role="progressbar"
+      aria-label="載入中"
+      aria-valuemin="0"
+      aria-valuemax="8"
+      aria-valuenow="1"
+    >
+      <svg width="0" height="0" aria-hidden="true" class="paw-art">
+        <defs>
+          <linearGradient id="paw-ink" x1="0" y1="0" x2=".3" y2="1">
+            <stop stop-color="#955633" />
+            <stop offset=".55" stop-color="#aa663a" />
+            <stop offset="1" stop-color="#be7a49" />
+          </linearGradient>
+          <g id="paw-pads">
+            <path
+              d="M50 36C39 36 33 43 26 51C19 59 12 64 13 74C14 85 23 91 35 88C45 86 54 86 65 88C77 91 86 85 87 74C88 64 81 59 74 51C67 43 61 36 50 36Z"
+            />
+            <ellipse
+              cx="11.5"
+              cy="41.5"
+              rx="7.8"
+              ry="11.4"
+              transform="rotate(-32 11.5 41.5)"
+            />
+            <ellipse
+              cx="27.5"
+              cy="24"
+              rx="8.8"
+              ry="13.2"
+              transform="rotate(-19 27.5 24)"
+            />
+            <ellipse
+              cx="49.4"
+              cy="17.4"
+              rx="9.5"
+              ry="13.8"
+              transform="rotate(-4 49.4 17.4)"
+            />
+            <ellipse
+              cx="71.6"
+              cy="22.7"
+              rx="9.2"
+              ry="13.4"
+              transform="rotate(15 71.6 22.7)"
+            />
+            <ellipse
+              cx="88.2"
+              cy="39.8"
+              rx="8.1"
+              ry="11.8"
+              transform="rotate(29 88.2 39.8)"
+            />
+          </g>
+          <g id="paw-stamp">
+            <use href="#paw-pads" fill="#fffdf2" transform="translate(2.6 0)" />
+            <use href="#paw-pads" fill="url(#paw-ink)" />
+          </g>
+        </defs>
+      </svg>
+      <div class="paw-trail" aria-hidden="true">
+        <svg class="landed" viewBox="0 0 100 100">
+          <use href="#paw-stamp" />
+        </svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+      </div>
+    </div>
     <canvas
       id="stage"
       aria-label="點布偶或頭像選角，方向鍵移動，右下角可調整鍵盤配置，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"

@@ -2,9 +2,11 @@
 
 在蜜灣島和小熊、灰白小貓與穿黃衣的垂耳小狗散步。一次只操控一隻布偶。選中的布偶腳下有金色圓圈，其餘布偶會留在原地，保留站姿或坐姿。
 
-[遊戲開始畫面](previews/welcome.png) · [拉遠鏡頭](previews/wide-view.png) · [三隻布偶合照](previews/three-friends.png) · [小狗與花店盆景](previews/puppy.png)
+[掌印載入動畫](previews/loading.gif) · [遊戲開始畫面](previews/welcome.png) · [拉遠鏡頭](previews/wide-view.png) · [三隻布偶合照](previews/three-friends.png) · [小狗與花店盆景](previews/puppy.png)
 
 ## 開始遊戲
+
+啟動時，小熊掌印會由左往右交替踏下。焦糖棕色代表已完成的載入階段，淡色代表還沒走到的地方。最後一個掌印會等到第一幀畫面繪製完成才落下。
 
 在主選單點「開始遊戲」，或按 Enter、空白鍵進入。垂直選單可用 ↑ ↓ 選擇項目。上次離開時若有存檔，會顯示「繼續遊戲」，保留每隻布偶的位置、朝向和上次選角。只停留在主選單不會覆寫進度。
 
@@ -90,7 +92,7 @@ npm run build
 npm test
 ```
 
-建置會檢查 TypeScript，產生 dist/ 與單檔 BrBearCity.html。測試涵蓋主選單、系統設定、遠景縮放與回正、桌面與模擬手機視窗的地圖版面、Esc 地圖開關、地圖暫停與點選導航、三區抵達、山丘高度、六間店屋的零件和 18 處店面碰撞、載入、方向鍵與畫面按鈕、點地改道、繞樹、手動接手、點選布偶、按壓回彈、單獨走跑、切換角色、繞過靜止的布偶、跳躍、鏡頭、坐下、揮手、點心盤、三隻布偶的 18 種拿握與進食組合、動作中斷與復原、樹幹碰撞、舊存檔轉換、重載存檔、小狗繞過兩隻同伴、離線入口和 Console 錯誤。開發模式才會提供 window.game 測試介面。實測環境為桌面 Chrome，尚未驗收 Safari、觸控裝置或 1080p 持續幀率。
+建置會檢查 TypeScript，產生 dist/ 與單檔 BrBearCity.html。測試涵蓋掌印載入進度、主選單、系統設定、遠景縮放與回正、桌面與模擬手機視窗的地圖版面、Esc 地圖開關、地圖暫停與點選導航、三區抵達、山丘高度、六間店屋的零件和 18 處店面碰撞、載入、方向鍵與畫面按鈕、點地改道、繞樹、手動接手、點選布偶、按壓回彈、單獨走跑、切換角色、繞過靜止的布偶、跳躍、鏡頭、坐下、揮手、點心盤、三隻布偶的 18 種拿握與進食組合、動作中斷與復原、樹幹碰撞、舊存檔轉換、重載存檔、小狗繞過兩隻同伴、離線入口和 Console 錯誤。開發模式才會提供 window.game 測試介面。實測環境為桌面 Chrome，尚未驗收 Safari、觸控裝置或 1080p 持續幀率。
 
 ## 新增餐點與調整動作
 
@@ -108,7 +110,7 @@ npm test
 
 ## 程式入口
 
-- src/main.ts 負責場景、光源和逐幀更新。src/ui/welcome.ts 負責開場取景與主選單，src/ui/shortcuts.ts 共用鍵盤配置與系統設定，src/config/preferences.ts 管理畫面與滾輪偏好。
+- src/main.ts 負責場景、光源和逐幀更新。src/ui/boot.ts 負責掌印載入進度，src/ui/welcome.ts 負責開場取景與主選單，src/ui/shortcuts.ts 共用鍵盤配置與系統設定，src/config/preferences.ts 管理畫面與滾輪偏好。
 - src/characters/friends.ts 的 createFriend 回傳角色節點，src/animation/pose.ts 控制動作。日後可在工廠函式改用 GLB 並對應同一組節點。
 - src/characters/groom.ts 與 coat.ts 控制絨毛和花色，textiles.ts 產生衣料織紋與接縫。src/interaction/pointer.ts 區分選角、長按撫摸、點地及拖曳，src/animation/stuffing.ts 模擬壓縮、回彈與慣性。
 - src/interaction/walk.ts 控制自動行走及抵達減速，src/physics/path.ts 依場景障礙物與未選取布偶的碰撞範圍規劃路線，src/ui/destination.ts 繪製腳印標記。

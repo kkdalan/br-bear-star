@@ -1,3 +1,4 @@
+import { checkBoot } from "./boot.mjs";
 import { checkEating } from "./eating.mjs";
 import { checkJump } from "./jump.mjs";
 import { checkBuildings } from "./buildings.mjs";
@@ -21,7 +22,7 @@ try {
       console.log(e.text());
     }
   });
-  await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
+  await checkBoot(page, process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.waitForFunction(
     () => window.game?.renderer.info.render.calls > 0,
     null,

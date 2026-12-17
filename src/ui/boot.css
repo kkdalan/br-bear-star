@@ -1,0 +1,81 @@
+/* Loaded with the page so the first footprint doesn't depend on WebGL. */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 43%,
+    #fffcef 12%,
+    #fff4de 67%,
+    #f9e6c5
+  );
+}
+.paw-art {
+  position: absolute;
+}
+.paw-trail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(86vw, 150vh, 740px);
+}
+.paw-trail svg {
+  width: 9.4%;
+  height: auto;
+  overflow: visible;
+  translate: 0 -38%;
+  rotate: 78deg;
+  opacity: 0.15;
+}
+.paw-trail svg:nth-child(even) {
+  translate: 0 38%;
+  rotate: 102deg;
+}
+.paw-trail svg:nth-child(odd) use {
+  transform: translateX(100px) scaleX(-1);
+}
+.paw-trail .landed {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paw-trail .landed {
+    animation: paw-step 148ms ease-out;
+  }
+  @keyframes paw-step {
+    0% {
+      opacity: 0.15;
+      transform: scale(1.23);
+    }
+    52% {
+      opacity: 1;
+      transform: scale(1.02, 0.91);
+    }
+    82% {
+      transform: scale(0.99, 1.025);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  /* A long load can pause the walk. Keep only the latest paw breathing. */
+  .paw-trail .landed:has(+ :not(.landed)) > use {
+    animation: paw-wait 0.8s 0.32s ease-in-out infinite alternate;
+  }
+  @keyframes paw-wait {
+    to {
+      opacity: 0.62;
+    }
+  }
+  body:not(.loading) #boot {
+    pointer-events: none;
+    animation: boot-away 260ms ease-in forwards;
+  }
+  @keyframes boot-away {
+    to {
+      opacity: 0;
+    }
+  }
+}

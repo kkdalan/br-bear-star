@@ -1,4 +1,5 @@
 import { renderScale } from "./config/preferences";
+import { boot } from "./ui/boot";
 import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
@@ -17,6 +18,8 @@ import { setup, input } from "./input/controls";
 import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
+
+await boot.modulesReady();
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -42,10 +45,16 @@ scene.add(sun, new T.HemisphereLight(0xd5e9ff, 0xffead6, 1.46));
 const rim = new T.DirectionalLight(0xffefd9, 0.69);
 rim.position.set(2, 3, -5);
 scene.add(rim);
+await boot.rendererReady();
 const { animateWorld, grass } = island(scene);
+await boot.islandReady();
 const walk = new AutoWalk(scene);
 const scenery = scene.children.filter((o) => o.userData.occluder);
-const actors = cast.map((spec) => new Actor(createFriend(scene, spec)));
+const actors: Actor[] = [];
+for (const spec of cast) {
+  actors.push(new Actor(createFriend(scene, spec)));
+  await boot.friendsReady(actors.length, cast.length);
+}
 let active = 0,
   time = 0,
   last = performance.now();
@@ -195,7 +204,6 @@ function frame(now: number) {
     title.animate(time, dt);
     animateWorld(time);
     renderer.render(scene, title.camera);
-    title.ready();
     requestAnimationFrame(frame);
     return;
   }
@@ -243,7 +251,10 @@ function frame(now: number) {
   renderer.render(scene, orbit.camera);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+requestAnimationFrame((now) => {
+  frame(now);
+  void boot.firstFrameReady(title.ready);
+});
 if (import.meta.env.DEV)
   Object.assign(window, {
     game: {
