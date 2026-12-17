@@ -15,7 +15,7 @@ const wait = (f) => page.waitForFunction(f, undefined, { timeout: 23000 });
 try {
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
-  for (const [index, control] of ["keyboard", "interact", "click"].entries()) {
+  for (const [index, control] of ["angled", "straight", "click"].entries()) {
     await press(String(index + 1));
     await press("t");
     await page
@@ -44,6 +44,7 @@ try {
     assert.deepEqual(selection, { active: index, rings: 0, shadow: true });
     if (index === 0) await press("f");
     await wait(() => game.clock.period === "深夜");
+    await wait(() => document.querySelector("#passage").hidden);
     const pad = await page.evaluate(() => {
       const hero = game.actors[game.active];
       const beam = hero.model.root.parent.getObjectByName("starlight-beam");
@@ -63,15 +64,16 @@ try {
       sample();
       return { x, z };
     });
-    if (control === "keyboard") {
-      await page.keyboard.down("ArrowRight");
-      await wait(() => game.actors[0].pos.x > 9.51);
-      await page.keyboard.up("ArrowRight");
+    if (control !== "click") {
+      if (control === "angled") {
+        await page.keyboard.down("ArrowRight");
+        await wait(() => game.actors[0].pos.x > 9.51);
+        await page.keyboard.up("ArrowRight");
+      }
       await page.keyboard.down("ArrowUp");
       await wait(() => game.travel.soaring);
       await page.keyboard.up("ArrowUp");
-    } else if (control === "interact") await press("f");
-    else {
+    } else {
       // Tilt down so the plush's head doesn't cover the middle of the pad.
       await page.mouse.move(600, 160);
       await page.mouse.down();
@@ -83,6 +85,7 @@ try {
     await wait(
       () => !game.travel.busy && game.actors[game.active].layer === "stars",
     );
+    assert(await page.locator("#passage").isHidden());
     const frames = await page.evaluate(() => window.liftSamples);
     const rising = frames.filter(([, y]) => y > 0.001);
     assert(
@@ -108,6 +111,65 @@ try {
       drift,
     });
   }
+  // All three land outside the same ring, even when the front slot is occupied.
+  const pad = await page.evaluate(async () => {
+    const { stars } = await import("/src/world/regions/stars/index.ts");
+    const first = stars.platforms.islands[0];
+    const frame =
+      game.actors[0].model.root.parent.getObjectByName("gate-stars");
+    const pin = stars.highlights.find((h) => h.name === "回到地面");
+    return {
+      center: [first.x, first.z],
+      ring: [frame.position.x, frame.position.z],
+      pin: pin.at,
+      safe: game.actors.every(
+        (a) =>
+          a.layer === "stars" &&
+          Math.hypot(a.pos.x - first.x, a.pos.z - first.z) > 1.82,
+      ),
+    };
+  });
+  assert.deepEqual(pad.ring, pad.center);
+  assert.deepEqual(pad.pin, pad.center);
+  assert(pad.safe);
+  for (const index of [0, 1, 2]) {
+    await press(String(index + 1));
+    await wait(
+      () => !game.travel.busy && game.actors[game.active].layer === "stars",
+    );
+    assert(await page.locator("#passage").isHidden());
+    await page.evaluate(([x, z]) => {
+      const a = game.actors[game.active];
+      window.returnOffsets = [];
+      function sample() {
+        if (a.layer !== "stars") return;
+        if (+document.querySelector("#passage-fade").style.opacity > 0.01)
+          window.returnOffsets.push(Math.hypot(a.pos.x - x, a.pos.z - z));
+        requestAnimationFrame(sample);
+      }
+      sample();
+    }, pad.center);
+    if (index === 0) {
+      await page.keyboard.down("ArrowDown");
+      await wait(() => game.travel.busy);
+      await page.keyboard.up("ArrowDown");
+    } else {
+      await page.waitForTimeout(450);
+      await clickGround(page, ...pad.center);
+    }
+    await wait(
+      () => !game.travel.busy && game.actors[game.active].layer === "surface",
+    );
+    const offsets = await page.evaluate(() => window.returnOffsets);
+    assert(
+      offsets.length > 0 && Math.max(...offsets) < 1e-5,
+      "return left the centre",
+    );
+    assert(await page.locator("#passage").isHidden());
+  }
+  console.log(
+    "PASS: centered star gate, separate landings, keyboard and click auto-return",
+  );
   assert.deepEqual(errors, []);
 } finally {
   await page.close();

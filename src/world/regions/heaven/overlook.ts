@@ -38,6 +38,7 @@ export function overlook(
     uniforms: {
       ...weather,
       night: light.darkness,
+      haze: light.horizonColor,
       albedo: { value: survey.texture },
       heightMap: { value: survey.depthTexture },
     },
@@ -52,7 +53,7 @@ export function overlook(
     }`,
     fragmentShader:
       air +
-      `varying vec2 st; varying vec3 p; uniform float night;
+      `varying vec2 st; varying vec3 p; uniform float night; uniform vec3 haze;
     uniform sampler2D albedo,heightMap;
     void main(){
       vec3 rgb=texture2D(albedo,st).rgb;
@@ -77,7 +78,11 @@ export function overlook(
       rgb=mix(rgb,vec3(.53,.74,.9),.083+.055*edge);
       rgb=mix(rgb,vec3(.85,.91,1.),.7*smoothstep(.65,.91,clouds));
       rgb*=mix(vec3(1.),vec3(.117,.183,.38),night);
-      gl_FragColor=vec4(rgb,1.);
+      // Blend the sea into the sky before the camera far plane, including
+      // the view down the return path from the first cloud landing.
+      float distanceToEye=1./gl_FragCoord.w;
+      float veil=smoothstep(257.,403.,distanceToEye+19.*(clouds-.5));
+      gl_FragColor=vec4(mix(rgb,haze,veil),1.);
       #include <colorspace_fragment>
     }`,
   });
@@ -93,7 +98,12 @@ export function overlook(
     try {
       renderer.shadowMap.enabled = false;
       for (const node of surface) {
-        if (node.name === "meadow-grass" || node instanceof T.Light) continue;
+        if (
+          node.name === "meadow-grass" ||
+          node.name === "gate-pines" ||
+          node instanceof T.Light
+        )
+          continue;
         if (node.userData.occluder) node.visible = true;
         group.add(node);
       }

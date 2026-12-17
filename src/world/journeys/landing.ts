@@ -9,11 +9,7 @@ import { free, plushSpacing } from "../../physics/move";
 export function padPosition(p: Passage) {
   const r = world.get(p.from);
   const { x, z } = p.entrance;
-  return new Vector3(
-    x + r.x,
-    p.via === "dive" ? -0.66 : elevation(r, x, z),
-    z + r.z,
-  );
+  return new Vector3(x + r.x, elevation(r, x, z), z + r.z);
 }
 
 // Reserve a row across the trail before looking further afield. Friends arriving

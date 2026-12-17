@@ -34,18 +34,18 @@ function paint() {
       for (const i of path.slice(1)) c.lineTo(...points[i]);
     }
     c.strokeStyle = tint;
-    c.lineWidth = 3.6;
-    c.globalAlpha = 0.15;
+    c.lineWidth = 1.8;
+    c.globalAlpha = 0.08;
     c.stroke();
-    c.lineWidth = 1.1;
-    c.globalAlpha = 0.81;
+    c.lineWidth = 0.66;
+    c.globalAlpha = 0.69;
     c.stroke();
     c.globalAlpha = 1;
     points.forEach(([u, v], i) => {
       c.save();
       c.translate(u, v);
       c.rotate(-angle);
-      const r = i === 0 ? 1.31 : 0.77 + 0.24 * Math.cos(i * 4.6);
+      const r = i === 0 ? 0.62 : 0.37 + 0.11 * Math.cos(i * 4.6);
       c.scale(r, r);
       const light = c.createRadialGradient(0, 0, 0, 0, 0, 26);
       light.addColorStop(0, "#ffffff");
@@ -165,7 +165,8 @@ export const starDrawing = `
     if(fade<=0.) return vec3(0.);
     vec2 uv=.5+.75*direction.xz/(1.+direction.y);
     vec3 shape=texture2D(constellations,uv).rgb;
-    float pulse=.96+.10*sin(1.72*time+dot(direction.xz,vec2(31.,47.)));
-    return shape*(.97+shape*.79)*pulse*fade;
+    // Leave headroom for the star field behind the chart.
+    float pulse=.45+.035*sin(1.72*time+dot(direction.xz,vec2(31.,47.)));
+    return shape*pulse*fade;
   }
 `;

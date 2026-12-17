@@ -3,10 +3,9 @@ import { cast } from "../characters/roster";
 import { places } from "../world/layout";
 import type { Journal } from "../world/journal";
 import type { Actor } from "../characters/controller";
-import { realms } from "../world/regions";
 import { chartArt, colourTrail } from "./chart";
 import { sheet, type Page } from "./atlas/sketchbook";
-import { home, regions } from "../world/archipelago/regions";
+import { home, regions, walkerRegion } from "../world/archipelago/regions";
 import { faces } from "./atlas/faces";
 import "./map.css";
 
@@ -84,7 +83,7 @@ export function islandMap(
     positions.forEach(({ x, z }, i) => {
       if (
         actors[i].layer !== layer ||
-        (page && realms[layer].regionAt(x, z) !== page)
+        (page && walkerRegion(layer, x, z) !== page)
       )
         return;
       dots.push(projection.paper(x, z).toArray());
@@ -199,12 +198,15 @@ export function islandMap(
     positions = points;
     active = selected;
     panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
-    const current = realms[actors[active].layer].regionAt(
+    const current = walkerRegion(
+      actors[active].layer,
       points[active].x,
       points[active].z,
     );
     panel.querySelector(".traveller span")!.textContent =
-      cast[active].name + " · " + (current?.name ?? "跨海橋");
+      cast[active].name +
+      " · " +
+      (actors[active].onCloud ? "雲梯" : (current?.name ?? "跨海橋"));
     turn(initial());
   }
   function initial() {

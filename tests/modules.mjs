@@ -167,6 +167,22 @@ export async function checkModules(browser, url) {
       );
       const clock = new GameClock();
       const destination = (x) => mock.passageAt(home.id, [x, 0], clock)?.to;
+      for (const [minute, open] of [
+        [0, false],
+        [269.99, false],
+        [270, true],
+        [359.99, true],
+        [360, false],
+        [990, false],
+      ]) {
+        clock.restore(minute);
+        check(
+          (destination(0) === "sky") === open &&
+            destination(-4) === "underwater",
+          "cloud stairs at " + minute,
+        );
+      }
+      clock.restore(270);
       check(
         destination(-4) === "underwater" && destination(0) === "sky",
         "distinct passages",
@@ -220,7 +236,7 @@ export async function checkModules(browser, url) {
     });
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: extra character, tool, island, bridge, notebook, large map, layer isolation and midnight passages",
+      "PASS: extra character, tool, island, bridge, notebook, large map, layer isolation and midnight and dawn passages",
     );
   } finally {
     await page.close();

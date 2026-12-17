@@ -1,4 +1,6 @@
-import { seaLevel } from "../world/regions/lagoon/basin";
+import { lagoon } from "../world/regions/lagoon";
+import { activeLayer } from "../world/archipelago/regions";
+import { pearlLight, seaLevel } from "../world/regions/lagoon/basin";
 import { heightAt, groundNormal } from "../world/layout";
 import * as T from "three";
 
@@ -53,12 +55,22 @@ export function destination(scene: T.Scene) {
   pin.center.set(0.5, 0.09);
   marker.add(pin);
   return {
-    show(point: T.Vector3) {
-      const y = heightAt(point.x, point.z);
+    show(point: T.Vector3, cloud = false) {
+      if (
+        activeLayer === "surface" &&
+        Math.hypot(
+          point.x - lagoon.x - pearlLight.x,
+          point.z - lagoon.z - pearlLight.z,
+        ) <= pearlLight.r
+      ) {
+        marker.visible = false;
+        return;
+      }
+      const y = heightAt(point.x, point.z, cloud);
       marker.position.set(point.x, Math.max(y, seaLevel), point.z);
       ring.quaternion.setFromUnitVectors(
         new T.Vector3(0, 0, 1),
-        groundNormal(point.x, point.z),
+        groundNormal(point.x, point.z, cloud),
       );
       marker.visible = true;
     },

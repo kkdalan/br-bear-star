@@ -13,6 +13,7 @@ import { caldera } from "../regions/volcano/scene";
 import { tideGarden } from "../regions/lagoon/scene";
 import { pearlReef } from "../regions/reef/scene";
 import { nightGarden } from "../regions/stars/scene";
+import { cloudApproach } from "../regions/heaven/approach";
 import { sanctuary } from "../regions/heaven/scene";
 import { portals } from "./portals";
 
@@ -20,7 +21,7 @@ type Stage = {
   prepare?: (renderer: T.WebGLRenderer) => void;
   nodes: T.Object3D[];
   surfaces: T.Mesh[];
-  tick: (t: number, minutes: number) => void;
+  tick: (t: number, minutes: number, cloudOpen: boolean) => void;
 };
 // Keep the shared renderer, actors, shadows and clock. Build hidden worlds only
 // on first arrival and detach their meshes, lights and ray targets on departure.
@@ -36,17 +37,19 @@ export function stageManager(
     const set = new T.Scene();
     let prepare: Stage["prepare"];
     const hits: T.Mesh[] = [];
-    const gate = portals(set, layer, hits);
-    let update: (t: number, minutes: number) => void;
+    const gate = portals(set, layer);
+    let update: Stage["tick"];
     if (layer === "surface") {
       const town = island(set, light);
+      const clouds = cloudApproach(set, hits, light);
       hits.push(...town.surfaces);
       const weather = [
         caldera(set, volcano),
         iceCourt(set, glacier),
         tideGarden(set, lagoon),
       ];
-      update = (t, m) => {
+      update = (t, m, open) => {
+        clouds(t, open);
         town.animateWorld(t, m);
         for (const f of weather) f(t);
       };
@@ -71,12 +74,12 @@ export function stageManager(
       prepare,
       nodes: [...set.children],
       surfaces: hits,
-      tick(t, m) {
+      tick(t, m, open) {
         if (layer !== "surface")
           setWindowLights(
             layer === "sky" ? 0.13 + light.darkness.value * 0.75 : 0.54,
           );
-        update(t, m);
+        update(t, m, open);
         gate(t, m);
       },
     };
@@ -105,6 +108,7 @@ export function stageManager(
     surfaces,
     scenery,
     show,
-    animateWorld: (t: number, minutes: number) => current!.tick(t, minutes),
+    animateWorld: (t: number, minutes: number, open: boolean) =>
+      current!.tick(t, minutes, open),
   };
 }

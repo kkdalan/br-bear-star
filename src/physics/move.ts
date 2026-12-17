@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
-import { constrain, onLand } from "../world/archipelago/regions";
+import { touchesRail } from "../world/archipelago/rails";
+import { activeLayer, constrain, onLand } from "../world/archipelago/regions";
 import { activeObstacles } from "../world/layout";
 
 // Include the cheeks and ears in the footprint. Pathfinding and manual
@@ -7,12 +8,21 @@ import { activeObstacles } from "../world/layout";
 export const bodyRadius = 0.94;
 export const plushSpacing = 1.94;
 
-export function free(x: number, z: number, others: readonly Vector3[]) {
+type Walkway = (x: number, z: number) => boolean;
+export function free(
+  x: number,
+  z: number,
+  others: readonly Vector3[],
+  walkway?: Walkway,
+) {
   return (
-    onLand(x, z) &&
-    activeObstacles().every(
-      (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,
-    ) &&
+    (walkway
+      ? walkway(x, z)
+      : onLand(x, z) &&
+        (activeLayer !== "surface" || !touchesRail(x, z)) &&
+        activeObstacles().every(
+          (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,
+        )) &&
     others.every((o) => Math.hypot(x - o.x, z - o.z) >= plushSpacing - 1e-7)
   );
 }
@@ -23,13 +33,14 @@ export function move(
   p: Vector3,
   delta: Vector3,
   others: readonly Vector3[] = [],
+  walkway?: Walkway,
 ) {
   const oldX = p.x,
     oldZ = p.z;
   p.add(delta);
   p.y = 0;
   // Avoid rounding in-bounds coordinates when restoring a stationary plush.
-  constrain(p);
+  if (!walkway) constrain(p);
   function push(x: number, z: number, r: number) {
     const dx = p.x - x,
       dz = p.z - z,
@@ -38,9 +49,10 @@ export function move(
     p.x = x + (d ? dx / d : 1) * r;
     p.z = z + (d ? dz / d : 0) * r;
   }
-  for (const o of activeObstacles()) push(o.x, o.z, o.r + bodyRadius);
+  if (!walkway)
+    for (const o of activeObstacles()) push(o.x, o.z, o.r + bodyRadius);
   for (const o of others) push(o.x, o.z, plushSpacing);
-  if (free(p.x, p.z, others)) return;
+  if (free(p.x, p.z, others, walkway)) return;
 
   let best = Infinity,
     bestX = oldX,
@@ -59,7 +71,7 @@ export function move(
         (moving && Math.hypot(oldX - x, oldZ - z) > delta.length() + 0.07)
       )
         continue;
-      if (free(x, z, others)) {
+      if (free(x, z, others, walkway)) {
         best = err;
         bestX = x;
         bestZ = z;

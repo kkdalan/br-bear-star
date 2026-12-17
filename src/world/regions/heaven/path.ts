@@ -1,29 +1,53 @@
 import * as T from "three";
 import { air, focus, weather } from "../../../render/weather";
-import { climb, foot, trail } from "./route";
+import { climb, foot, skyX, trail } from "./route";
 
 // A continuous walking surface sits just below the collision ramp. The last
 // treads condense out of it only as the active walker reaches the high cloud.
-export function cloudWalk(root: T.Group) {
+export function cloudWalk(root: T.Group, targets: T.Mesh[]) {
+  const pick = new T.PlaneGeometry(
+    2 * trail.halfWidth,
+    trail.run + 11,
+    1,
+    trail.run,
+  );
+  const v = pick.attributes.position;
+  for (let i = 0; i < v.count; i++) {
+    const z = foot - trail.run / 2 + 4.5 - v.getY(i);
+    v.setXYZ(i, v.getX(i) + skyX(z), climb(z), z);
+  }
+  const hit = new T.Mesh(
+    pick,
+    new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide }),
+  );
+  root.add(hit);
+  targets.push(hit);
   const geo = new T.PlaneGeometry(1, 1, 38, trail.run * 4);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) * 2,
-      z = foot - trail.run / 2 - p.getY(i) * (trail.run + 3.2);
+      z = (0.5 - p.getY(i)) * (foot + trail.descent);
     p.setXYZ(
       i,
-      u *
-        (3.42 +
-          0.42 * Math.sin(0.24 * z) +
-          0.19 * Math.sin(3 * z) +
-          0.24 * Math.cos(1.6 * z)),
+      skyX(z) +
+        u *
+          (3.42 +
+            1.8 * T.MathUtils.smoothstep(z, foot - 2, foot + 5) +
+            0.42 * Math.sin(0.24 * z) +
+            0.19 * Math.sin(3 * z) +
+            0.24 * Math.cos(1.6 * z)),
       climb(z) - 0.066 - 0.41 * Math.pow(u, 6),
       z,
     );
   }
   geo.computeVertexNormals();
   const vapour = new T.ShaderMaterial({
-    uniforms: { ...weather, focus },
+    uniforms: {
+      ...weather,
+      focus,
+      foot: { value: foot },
+      descent: { value: trail.descent },
+    },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
@@ -36,12 +60,14 @@ export function cloudWalk(root: T.Group) {
     fragmentShader:
       air +
       `
-    varying vec3 p;varying vec2 st;uniform vec3 focus;
+    varying vec3 p;varying vec2 st;uniform vec3 focus; uniform float foot,descent;
     void main(){
       vec2 q=p.xz*.91-vec2(seconds*.23,seconds*.05);
       float shape=billow(q+billow(q*1.43+seconds*.017));
       float edge=smoothstep(.0,.21,min(st.x,1.-st.x)+.16*(shape-.57));
-      vec3 colour=mix(vec3(.43,.57,.79),vec3(1.15,1.08,1.017),smoothstep(.14,.81,shape));
+      float curl=sin(4.6*p.z+shape*5.+2.1*st.x-seconds*.21);
+      vec3 colour=mix(vec3(.32,.49,.76),vec3(1.14,1.08,1.03),smoothstep(.19,.82,shape+.085*curl));
+      edge*=1.-smoothstep(foot+12.,foot+descent-1.,p.z);
       float steps=(1.-smoothstep(4.,11.,focus.z))*(1.-smoothstep(2.,8.1,p.z));
       float contact=1.-smoothstep(.13,1.34,length(focus.xz-p.xz));
       colour*=1.-.43*contact;

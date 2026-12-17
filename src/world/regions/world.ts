@@ -72,10 +72,11 @@ export function createWorld(
   function passageAt(
     from: string,
     position: Point,
-    clock: Pick<GameClock, "period">,
+    clock: Pick<GameClock, "period" | "isDawn">,
   ) {
     return passages.find((p) => {
       if (p.from !== from) return false;
+      if (p.via === "cloud-stairs" && !clock.isDawn) return false;
       const period = p.via === "starlight" ? "深夜" : p.period;
       const { x, z, r } = p.entrance;
       return (

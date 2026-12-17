@@ -1,4 +1,4 @@
-import { basin } from "./basin";
+import { basin, pearlLight } from "./basin";
 import type { Region } from "../types";
 import { draw } from "./sketch";
 export const palms = [
@@ -32,8 +32,6 @@ export const lagoon: Region = {
       })),
     ),
     ...palms.map(([x, z]) => ({ x, z, r: 0.51 })),
-    { x: -2.6, z: -10, r: 0.65 },
-    { x: 2.6, z: -10, r: 0.65 },
   ],
   tracks: [
     [
@@ -55,7 +53,7 @@ export const lagoon: Region = {
   ],
   notebook: { draw, color: "#e4c596", anchor: [0, -9], reveal: [0, -6] },
   highlights: [
-    { name: "潛水貝殼", at: [0, -9] },
+    { name: "珍珠水光", at: [pearlLight.x, pearlLight.z] },
     { name: "帆船灣", at: [10, 5] },
   ],
 };

@@ -1,6 +1,6 @@
 import type { Point, Region } from "../types";
 import { draw } from "./sketch";
-import { nodes, links, starWidth } from "./chart";
+import { nodes, links, starGate, starWidth } from "./chart";
 export const stars: Region = {
   id: "stars",
   name: "星空世界",
@@ -30,6 +30,6 @@ export const stars: Region = {
   highlights: [
     { name: "星軌儀", at: [nodes[4].x, nodes[4].z + 4] },
     { name: "月牙灣", at: [nodes[3].x, nodes[3].z] },
-    { name: "回到地面", at: [2.65, 23.95] },
+    { name: "回到地面", at: [starGate.x, starGate.z] },
   ],
 };

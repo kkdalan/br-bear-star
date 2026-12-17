@@ -15,7 +15,7 @@ export const destinations: {
     at: [0, 4],
     name: "珍珠海域",
     subtitle: "PEARL LAGOON",
-    note: "靠近貝殼按 F 下潛，游過海溝。深海有十二條螺旋夜市街，每條街都通往巨蚌裡的皇宮。",
+    note: "游進水面閃爍的珍珠光裡，就能潛入海溝。深海有十二條螺旋夜市街，每條街都通往巨蚌裡的皇宮。",
   },
   {
     id: "cloud",
@@ -23,7 +23,7 @@ export const destinations: {
     at: [4, 13],
     name: "雲梯入口",
     subtitle: "CLOUD STAIRWAY",
-    note: "從松果高地走入雲霧，沿著長長的雲梯登上神殿。向下拖曳看整片群島，抬頭看星星。",
+    note: "凌晨 04:30 至 05:59，松果高地的薄霧會化成雲梯。其他時段可在入口等到凌晨。跟著飛舞的小天使，登上天上神殿。",
   },
   {
     id: "meadow",
@@ -31,7 +31,7 @@ export const destinations: {
     at: [9, -6],
     name: "星光草地",
     subtitle: "STARLIGHT MEADOW",
-    note: "深夜零點至清晨六點前，走進光圈就會沿著星光升空。向上拖曳鏡頭看星座，或在草地旁按 F 等到深夜。",
+    note: "深夜走進光束就會升空，走回第一座星台中央的光圈就能回到地面。還沒到深夜時，可在草地旁按 F 等到午夜。",
   },
   {
     id: "volcano",

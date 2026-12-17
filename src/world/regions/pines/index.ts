@@ -1,5 +1,6 @@
 import type { Region } from "../types";
 import { draw } from "./sketch";
+import { bankX, trail } from "../heaven/route";
 import { lodge } from "../lodge";
 
 export const pines: Region = {
@@ -21,9 +22,10 @@ export const pines: Region = {
     trees: "fir",
     count: 44,
     seed: 2833,
-    exclude: (x, z) => Math.abs(x - 4) < 4.2 && z > -3 && z < 14,
+    exclude: (x, z) =>
+      z > trail.forestEnd - 5 && z < 15 && Math.abs(x - bankX(z)) < 4.65,
   },
-  highlights: [{ name: "雲梯", at: [4, 8] }],
+  highlights: [{ name: "雲梯", at: [trail.approachX, trail.approachStart] }],
   notebook: { draw, color: "#a3b982", anchor: [-5, -5] },
   tracks: [
     [

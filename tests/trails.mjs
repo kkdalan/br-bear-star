@@ -52,6 +52,37 @@ try {
       () => JSON.parse(localStorage.getItem("BrBearStar.island.v2")).longTrails,
     ),
   );
+  // The earlier 120 m climb was straight. A save on its first bend
+  // should keep its lateral offset and journal ink, even on a second load.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("tested-straight-trail")) return;
+    sessionStorage.setItem("tested-straight-trail", "1");
+    localStorage.setItem(
+      "BrBearStar.island.v2",
+      JSON.stringify({
+        active: "cat",
+        longTrails: true,
+        points: { cat: [0.3, 106, 0] },
+        layers: { cat: "sky" },
+        otherPages: {
+          sky: { radius: 132, progress: [(46 + 132) * 265 + 132] },
+        },
+      }),
+    );
+  });
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await page.click("#play:enabled");
+    const spot = await page.evaluate(() => [
+      game.actors[1].pos.x,
+      game.actors[1].pos.z,
+      game.journal.books.sky.ink(6, 46),
+    ]);
+    assert(
+      Math.abs(spot[0] - 5.9) < 0.01 && spot[1] === 106 && spot[2] === 255,
+      JSON.stringify(spot),
+    );
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS: old sky and star paths, independent sea position and notebook ink survive migration and reload",

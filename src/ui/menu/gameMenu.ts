@@ -252,7 +252,7 @@ export function gameMenu(game: GameActions) {
     if (page === "map")
       detachMap = game.map.embed(
         find(".menu-map"),
-        game.actors.map((a) => a.pos),
+        game.actors.map((a) => a.mapPosition),
         game.active(),
       );
     let initial = page === "map" ? game.map.initial() : 0;

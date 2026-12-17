@@ -15,15 +15,16 @@ import {
   blossom,
   star,
 } from "../../journeys/studio";
-import { deck, strip, dais } from "../../journeys/decks";
+import { deck, dais } from "../../journeys/decks";
 import type { Region } from "../types";
-import { climb, foot, trail } from "./route";
+import { climb, foot, skyX, trail } from "./route";
 
 import { mist } from "../../../render/vapour";
 import { cloudWalk } from "./path";
+import { flyingAngels } from "./angels";
 
 export function clouds(b: Bricks, rand: () => number, w: number) {
-  for (let j = 0; j < 5; j++) {
+  for (let j = 0; j < 3; j++) {
     const a = rand() * pi * 2,
       d = rand() * w * 0.67,
       r = w * (0.38 + rand() * 0.47);
@@ -77,19 +78,9 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
   } = studio(scene, r, 18572);
   for (const { x, z, r: radius } of r.platforms!.islands) {
     const h = climb(z);
+    if (h <= 0) continue;
     deck(scene, targets, x, h, z, radius);
-    if (h > 0) dais(b.at(x, h, z), radius, marble);
-    else
-      for (let i = 0; i < 20; i++)
-        clouds(
-          b.at(
-            x + Math.sin(i) * rand() * 3,
-            h - 1.66,
-            z + Math.cos(i) * rand() * 3,
-          ),
-          rand,
-          2.84,
-        );
+    dais(b.at(x, h, z), radius, marble);
     for (let i = 0; i < 42; i++) {
       const a = (pi * 2 * i) / 42;
       clouds(
@@ -103,42 +94,51 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
       );
     }
   }
-  strip(scene, targets, 0, 0, foot + 0.54, 1.12, 5.15, 0);
-  strip(scene, targets, 0, trail.rise, 0.46, 1.12, 5.15, 0);
-  strip(
-    scene,
-    targets,
-    0,
-    trail.rise / 2,
-    foot - trail.run / 2,
-    trail.run,
-    5.15,
-    0,
-    trail.rise,
-  );
-  ticks.push(cloudWalk(root));
-  for (let i = 0; i < Math.ceil(trail.run / 0.87) + 2; i++) {
+  ticks.push(cloudWalk(root, targets), flyingAngels(root));
+  for (let i = -48; i < Math.ceil(trail.run / 0.87) + 2; i++) {
     const z = foot + 0.82 - 0.87 * i,
+      x = skyX(z),
       y = climb(z);
     for (const s of sides)
       clouds(
         b.at(
-          s * (2.18 + rand() * 0.99 + 0.5 * Math.sin(z * 0.24 + s)),
-          y - 1.24,
+          x +
+            s *
+              (2.14 +
+                1.5 * T.MathUtils.smoothstep(z, foot - 2, foot + 5) +
+                rand() * 0.86 +
+                0.37 * Math.sin(z * 0.24 + s)),
+          y - 1.04,
           z,
         ),
         rand,
-        1.29 + rand() * 0.68,
+        1.16 + rand() * 0.59,
       );
-    clouds(b.at(0, y - 1.58, z), rand, 1.68);
+    clouds(b.at(x, y - 1.32, z), rand, 1.49);
     if (i % 8 === 2) {
       const side = i % 16 === 2 ? 1 : -1;
       clouds(
-        b.at(side * (9 + rand() * 8), y - 3 - rand() * 3, z + 2),
+        b.at(side * (16 + rand() * 12), y - 6 - rand() * 4, z + 2),
         rand,
-        5 + rand() * 4,
+        4.8 + rand() * 2.8,
       );
     }
+  }
+  // A soft skirt hides the flat underside when the dome comes into view
+  // through the last few turns. Keep the near side clear of the stair tops.
+  for (let i = 0; i < 41; i++) {
+    const a = i * 2.39996,
+      extent = Math.sqrt(i / 41);
+    const d = extent * 13.9;
+    clouds(
+      b.at(
+        d * Math.sin(a),
+        trail.rise - 2.43 - 3.52 * (1 - extent),
+        -13.5 + d * Math.cos(a),
+      ),
+      rand,
+      4.46 - extent * 1.36,
+    );
   }
   const temple = b.at(0, trail.rise, -11);
   for (const radius of [2.25, 2.4, 5.95, 6.2, 7.7, 7.9])
@@ -189,7 +189,8 @@ export function sanctuary(scene: T.Scene, r: Region, targets: T.Mesh[]) {
     clouds(
       b.at(
         d * Math.cos(a),
-        Math.min(climb(d * Math.sin(a)) - 9, trail.rise * rand()) - rand() * 20,
+        Math.min(climb(d * Math.sin(a)) - 19, trail.rise * rand()) -
+          rand() * 24,
         d * Math.sin(a),
       ),
       rand,

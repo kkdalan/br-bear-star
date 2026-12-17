@@ -1,11 +1,11 @@
 import { trail } from "../world/regions/heaven/route";
 import { seaCentreZ } from "../world/regions/heaven/overlook";
-import { activeLayer } from "../world/archipelago/regions";
+import { activeLayer, walkerRegion } from "../world/archipelago/regions";
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view } from "../config/settings";
 import { trees, town, heightAt } from "../world/layout";
-import { regions, realms } from "../world/regions";
+import { pines, regions } from "../world/regions";
 const vistas = regions.filter((r) => r.vista);
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
@@ -81,7 +81,14 @@ export class Orbit {
     this.camera.zoom = T.MathUtils.lerp(this.camera.zoom, 0.58, k);
     this.camera.updateProjectionMatrix();
   }
-  update(target: T.Vector3, dt: number, sitting: boolean, clearance: number) {
+  update(
+    target: T.Vector3,
+    dt: number,
+    sitting: boolean,
+    clearance: number,
+    onCloud = false,
+    cloudOpen = false,
+  ) {
     const cam = this.camera;
     // At street level keep the plush centred. Frame the skyline on the wide orbit.
     const wide =
@@ -102,7 +109,7 @@ export class Orbit {
     const headroom = 0.55 * (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.6));
     const rise = Math.max(0, clearance - headroom);
     const focusY =
-      heightAt(target.x, target.z) +
+      heightAt(target.x, target.z, onCloud) +
       (sitting && !clearance ? 1.17 : 1.49) +
       skyline +
       rise;
@@ -115,10 +122,10 @@ export class Orbit {
       this.center.y = T.MathUtils.damp(this.center.y, focusY, 6, dt);
     this.center.y = Math.max(
       this.center.y,
-      heightAt(this.center.x, this.center.z) + 0.92,
+      heightAt(this.center.x, this.center.z, onCloud) + 0.92,
     );
     // Lift the camera over the roofs only beyond the original orbit range.
-    const biome = realms[activeLayer].regionAt(target.x, target.z)?.biome;
+    const biome = walkerRegion(activeLayer, target.x, target.z)?.biome;
     this.lift = T.MathUtils.damp(
       this.lift,
       wide * view.wideLift * (biome ? 0.34 : 1),
@@ -143,22 +150,37 @@ export class Orbit {
     const focus = biome
       ? (1 - ramp(this.zoom, 0.59, 1.08)) * (1 - ramp(this.pitch, 0.43, 0.97))
       : 0;
+    // Look along the cloud bank as it first comes into view. Manual
+    // tilting, turning away or zooming in releases the scenic framing.
+    const toFoot = Math.hypot(
+      target.x - pines.x - trail.approachX,
+      target.z - pines.z - trail.approachStart,
+    );
+    const cloudView =
+      activeLayer === "surface" && (onCloud || cloudOpen)
+        ? (onCloud ? 1 : 1 - ramp(toFoot, 4, 11)) *
+          ramp(Math.cos(this.yaw), 0.25, 0.9) *
+          (1 - ramp(this.pitch, 0.18, 0.68)) *
+          (1 - ramp(this.zoom, 0.97, 1.38))
+        : 0;
     this.openView = T.MathUtils.damp(
       this.openView,
-      focus *
-        (biome === "snow"
-          ? 0.85
-          : biome === "cloud"
-            ? 0.67
-            : biome === "lava"
-              ? 0.56
-              : 0.42),
+      1.07 * cloudView +
+        focus *
+          (biome === "snow"
+            ? 0.85
+            : biome === "cloud"
+              ? 0.67
+              : biome === "lava"
+                ? 0.56
+                : 0.42),
       6,
       dt,
     );
     const tilt =
       biome === "cloud"
-        ? 0.214 + 0.082 * ramp(target.z, 5, 29)
+        ? (0.256 + 0.04 * ramp(target.z, 5, 29)) *
+          ramp(Math.cos(this.yaw), -0.55, 0.72)
         : biome === "cosmos"
           ? 0.099
           : biome === "lagoon"
@@ -168,7 +190,12 @@ export class Orbit {
               : biome === "ocean"
                 ? 0.16
                 : 0.195;
-    this.skylineTilt = T.MathUtils.damp(this.skylineTilt, tilt * focus, 6, dt);
+    this.skylineTilt = T.MathUtils.damp(
+      this.skylineTilt,
+      tilt * focus + 0.329 * cloudView,
+      6,
+      dt,
+    );
     const lookUp = ramp(-this.pitch, 0.035, 1.32);
     const lookDown = ramp(this.pitch, 1.03, 1.58);
     const panorama =

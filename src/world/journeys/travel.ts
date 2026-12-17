@@ -1,10 +1,12 @@
 import { MathUtils } from "three";
+import { timeSettings } from "../../config/settings";
 import type { Actor } from "../../characters/controller";
 import type { GameClock } from "../../environment/clock";
 import { voyageUI } from "../../ui/voyage";
+import { trail } from "../regions/heaven/route";
 import { world } from "../regions";
 import type { Passage, Point, Region } from "../regions/types";
-import { passages } from "../regions/passages";
+import { cloudPassage, passages, starPassage } from "../regions/passages";
 import { landingSpacing, padPosition } from "./landing";
 import { destinations } from "./destinations";
 
@@ -17,8 +19,8 @@ type Journey = {
   elapsed: number;
   landed: boolean;
 };
-// Stop following player input at the edge of the pad. Finish walking into
-// the beam before rising, including when a diagonal step crossed the rim.
+// Both directions finish the step to the beam centre before the transition,
+// including when a diagonal step crossed the rim.
 function boardBeam(actor: Actor, gate: Passage) {
   const from = actor.pos.clone();
   const center = padPosition(gate);
@@ -41,14 +43,15 @@ function boardBeam(actor: Actor, gate: Passage) {
 export function travelManager(
   current: () => Actor,
   clock: GameClock,
-  stop: () => void,
-  arrive: (region: Region, at: Point) => boolean,
-  approach: (p: Passage) => void,
-  onStart: (gate?: Passage | "midnight") => void,
+  stop: (keepDirection?: boolean) => void,
+  arrive: (region: Region, at: Point, passage?: Passage) => boolean,
+  onStart: (gate?: Passage | "wait") => void,
 ) {
   let trip: Journey | undefined;
   const ui = voyageUI(interact);
-  const near = () => {
+  const near = ():
+    | { p: Passage; action: "cross" | "midnight" | "dawn" | "resurface" }
+    | undefined => {
     const hero = current();
     for (const p of passages) {
       const r = world.get(p.from);
@@ -56,30 +59,38 @@ export function travelManager(
       const x = hero.pos.x - r.x,
         z = hero.pos.z - r.z;
       const d = Math.hypot(x - p.entrance.x, z - p.entrance.z);
-      // Keep the return prompt in reach even in the outer landing slots.
-      const reach =
-        p.via === "return"
-          ? 5.15 + landingSpacing
-          : p.via === "cloud-stairs"
-            ? 12.2
-            : p.via === "dive"
-              ? 6.6
-              : 5.65;
-      if (d <= reach)
-        return {
-          p,
-          inside: world.passageAt(r.id, [x, z], clock) === p,
-          wait: p.via === "starlight" && clock.period !== "深夜",
-        };
+      if (cloudPassage(p)) {
+        // Clock changes never strand a walker already on either section.
+        if (p.via === "cloud-stairs") {
+          if (hero.onCloud && z <= trail.approachEnd)
+            return { p, action: "cross" };
+          if (!clock.isDawn && !hero.onCloud && d <= 5.65)
+            return { p, action: "dawn" };
+        } else if (z >= p.entrance.z) return { p, action: "cross" };
+        continue;
+      }
+      if (p.via === "starlight" && clock.period !== "深夜") {
+        if (d <= 5.65) return { p, action: "midnight" };
+        continue;
+      }
+      if (p.from === "reef") {
+        if (d <= 5.15 + landingSpacing) return { p, action: "resurface" };
+        continue;
+      }
+      // Only the luminous patch, not the surrounding swimming cove, submerges
+      // the plush. The same test applies to a keyboard step or mouse route.
+      if (d > p.entrance.r || (p.via === "dive" && !hero.afloat)) continue;
+      if (world.passageAt(r.id, [x, z], clock) === p)
+        return { p, action: "cross" };
     }
   };
   function start(to: string, at: Point, gate?: Passage, title?: string) {
     if (trip) return;
-    stop();
+    stop(gate && cloudPassage(gate));
     current().ground();
     ui.hint("");
     const boarding =
-      gate?.via === "starlight" ? boardBeam(current(), gate) : undefined;
+      gate && starPassage(gate) ? boardBeam(current(), gate) : undefined;
     trip = {
       to: world.get(to),
       at,
@@ -95,20 +106,19 @@ export function travelManager(
   function interact() {
     if (trip || current().airborne) return;
     const site = near();
-    if (!site) return;
-    const { p, inside, wait } = site;
-    if (wait) {
-      stop();
-      clock.restore(0, clock.pinned);
-      onStart("midnight");
-      ui.note("深夜 00:00", "朝前走進星光，讓它帶你升空");
-    } else if (
-      p.via === "return" ||
-      inside ||
-      (p.via === "dive" && current().afloat)
-    )
+    if (!site || site.action === "cross") return;
+    const { p, action } = site;
+    if (action === "resurface") {
       start(p.to, p.exit, p);
-    else approach(p);
+      return;
+    }
+    stop();
+    const dawn = action === "dawn";
+    clock.restore(dawn ? timeSettings.dawnMinutes : 0, clock.pinned);
+    onStart("wait");
+    ui.hint("");
+    if (dawn) ui.note("凌晨 " + clock.display, "沿著薄霧中的雲梯往上走");
+    else ui.note("深夜 00:00", "朝前走進星光，讓它帶你升空");
   }
   function tick(dt: number): number {
     if (!trip) {
@@ -118,23 +128,17 @@ export function travelManager(
         ui.hint("");
         return 0;
       }
-      const { p, inside, wait } = site;
-      if (inside && (p.via === "cloud-stairs" || p.via === "starlight")) {
+      const { p, action } = site;
+      if (action === "cross") {
         start(p.to, p.exit, p);
         return 0;
       }
       ui.hint(
-        wait
-          ? "等到深夜"
-          : p.via === "dive"
-            ? "潛入海底皇宮"
-            : p.from === "reef"
-              ? "浮上海面"
-              : p.via === "return"
-                ? "回到地面"
-                : p.via === "starlight"
-                  ? "走進星光"
-                  : "登上雲梯",
+        action === "dawn"
+          ? "等到凌晨"
+          : action === "midnight"
+            ? "等到深夜"
+            : "浮上海面",
       );
       return 0;
     }
@@ -147,13 +151,13 @@ export function travelManager(
       ? 3.15
       : water
         ? 1.22
-        : gate?.via === "cloud-stairs"
+        : gate && cloudPassage(gate)
           ? 1.58
           : 0.67;
     const elapsed = trip.boarding?.(trip.elapsed) ?? trip.elapsed;
     const t = elapsed / duration;
     if (!trip.landed && t >= 1) {
-      if (!arrive(to, at)) {
+      if (!arrive(to, at, gate)) {
         trip = undefined;
         ui.fade(-1, "transparent");
         ui.note("那裡有點擠", "換個地方散步，稍後再來吧");
@@ -173,11 +177,13 @@ export function travelManager(
         to.layer === "underwater"
           ? "空白鍵上浮　E 下潛　沿海溝游向深海夜市"
           : to.layer === "stars"
-            ? "踏上光點，沿路走就會慢慢加速"
-            : to.layer === "sky"
-              ? "沿雲梯走向神殿，向下拖曳能俯瞰群島"
-              : to.id === "lagoon"
-                ? "走進水灣游泳，靠近貝殼按 F 潛水"
+            ? "踏上光點逐漸加速，走進星台中央的光圈就能回到地面"
+            : to.id === "pines" && !gate
+              ? clock.isDawn
+                ? "循著林間薄霧往前走，沿雲梯前往神殿"
+                : "凌晨 04:30，雲梯會從薄霧中浮現"
+              : to.layer === "sky"
+                ? "沿雲梯走向神殿，向下拖曳能俯瞰群島"
                 : "";
       ui.fade(-1, "transparent");
       ui.note(trip.title ?? to.name, hint);
@@ -188,19 +194,18 @@ export function travelManager(
     return t >= 1
       ? 0
       : MathUtils.smootherstep(t, 0, 1) *
-          (stars
-            ? 31
-            : dive
-              ? -3.6
-              : gate?.from === "reef"
-                ? 3
-                : gate?.via === "cloud-stairs"
-                  ? 6
-                  : 0);
+          (stars ? 31 : dive ? -3.6 : gate?.from === "reef" ? 3 : 0);
   }
   return {
     tick,
     interact,
+    get cloudDirection() {
+      if (!trip?.gate || trip.landed || !cloudPassage(trip.gate)) return 0;
+      return trip.gate.from === "heaven" ? 1 : -1;
+    },
+    get boarding() {
+      return !!trip?.boarding;
+    },
     get soaring() {
       return trip?.gate?.via === "starlight" && !trip.landed;
     },

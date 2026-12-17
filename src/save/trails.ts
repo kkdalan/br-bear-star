@@ -1,5 +1,5 @@
 import { chart, links, nodes } from "../world/regions/stars/chart";
-import { trail, foot } from "../world/regions/heaven/route";
+import { trail, foot, skyX } from "../world/regions/heaven/route";
 import type { Point, Layer } from "../world/regions/types";
 import type { OtherPages } from "../world/journal";
 import { realms } from "../world/regions";
@@ -41,8 +41,16 @@ export function migrateTrails(
   points: Record<string, [number, number, number]>,
   layers?: Record<string, Layer>,
   pages?: OtherPages,
+  alreadyLong = false,
 ) {
+  // Saves from the straight climb retain their height and distance from
+  // the middle of the path. Move the corresponding pencil marks with them.
+  function update(layer: Layer, x: number, z: number): Point {
+    const [u, v] = alreadyLong ? [x, z] : remap(layer, x, z);
+    return [layer === "sky" ? u + skyX(v) : u, v];
+  }
   for (const layer of ["sky", "stars"] as const) {
+    if (alreadyLong && layer !== "sky") continue;
     for (const [id, p] of Object.entries(points)) {
       if (
         layers?.[id] !== layer ||
@@ -51,7 +59,7 @@ export function migrateTrails(
         !p.every(Number.isFinite)
       )
         continue;
-      [p[0], p[1]] = remap(layer, p[0], p[1]);
+      [p[0], p[1]] = update(layer, p[0], p[1]);
     }
     const page = pages?.[layer];
     if (
@@ -66,7 +74,7 @@ export function migrateTrails(
     page.progress = page.progress
       .filter((k) => Number.isInteger(k) && k >= 0 && k < span * span)
       .map((k) => {
-        const [x, z] = remap(layer, (k % span) - r, Math.floor(k / span) - r);
+        const [x, z] = update(layer, (k % span) - r, Math.floor(k / span) - r);
         return (
           (Math.round(z) + radius) * (2 * radius + 1) + Math.round(x) + radius
         );

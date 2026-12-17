@@ -1,8 +1,9 @@
+import { bankContains } from "../physics/clouds";
 import { migrateTrails } from "./trails";
 import { readStored, writeStored } from "./storage";
 import type { GameClock } from "../environment/clock";
 import { Vector3 } from "three";
-import { onLand, useLayer } from "../world/archipelago/regions";
+import { bridgeAt, onLand, useLayer } from "../world/archipelago/regions";
 import { heightAt } from "../world/layout";
 import { free, move } from "../physics/move";
 import { savedLayer, type Journal, type OtherPages } from "../world/journal";
@@ -19,15 +20,33 @@ type Save = {
   watchPinned?: boolean;
   layers?: Record<string, Layer>;
   swimHeight?: Record<string, number>;
+  cloudWalkers?: string[];
   otherPages?: OtherPages;
 };
-function valid(p: unknown, layer: Layer): p is Position {
-  return (
-    Array.isArray(p) &&
-    p.length === 3 &&
-    p.every(Number.isFinite) &&
-    onLand(p[0], p[1], 0.01, layer)
-  );
+// An elevated save may lie over open water. Restore it on the bank only
+// when both the saved flag and the actual winding corridor agree.
+function savedSpot(data: Save | undefined, id: string) {
+  const point = data?.points[id];
+  const layer = savedLayer(data?.layers?.[id]);
+  if (
+    !Array.isArray(point) ||
+    point.length !== 3 ||
+    !point.every(Number.isFinite)
+  )
+    return;
+  const onCloud =
+    layer === "surface" &&
+    Array.isArray(data?.cloudWalkers) &&
+    data.cloudWalkers.includes(id) &&
+    bankContains(point[0], point[1]);
+  // Older saves may lie between the safe walking lane and the edge of
+  // a plank. Keep those coordinates for move() to resolve against the rail.
+  if (
+    onCloud ||
+    onLand(point[0], point[1], 0.01, layer) ||
+    (layer === "surface" && bridgeAt(point[0], point[1]))
+  )
+    return { point, layer, onCloud };
 }
 function read(): Save | undefined {
   try {
@@ -37,8 +56,13 @@ function read(): Save | undefined {
       typeof data.points === "object" &&
       !Array.isArray(data.points)
     ) {
-      if (!data.longTrails)
-        migrateTrails(data.points, data.layers, data.otherPages);
+      if (!data.windingTrail)
+        migrateTrails(
+          data.points,
+          data.layers,
+          data.otherPages,
+          !!data.longTrails,
+        );
       return data;
     }
     const old = JSON.parse(readStored("island.v1") || "null");
@@ -54,12 +78,7 @@ function read(): Save | undefined {
 }
 export function hasSave(actors: Actor[]) {
   const data = read();
-  return actors.some(({ model }) =>
-    valid(
-      data?.points[model.spec.id],
-      savedLayer(data?.layers?.[model.spec.id]),
-    ),
-  );
+  return actors.some(({ model }) => !!savedSpot(data, model.spec.id));
 }
 export function save(
   actors: Actor[],
@@ -81,6 +100,10 @@ export function save(
       "island.v2",
       JSON.stringify({
         longTrails: true,
+        windingTrail: true,
+        cloudWalkers: actors
+          .filter((a) => a.onCloud)
+          .map((a) => a.model.spec.id),
         active: actors[active].model.spec.id,
         points,
         layers,
@@ -110,13 +133,15 @@ export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
   for (const saved of [true, false])
     for (const actor of actors) {
       const { model, pos } = actor;
-      const point = data?.points[model.spec.id];
-      const layer = savedLayer(data?.layers?.[model.spec.id]);
-      if (valid(point, layer) !== saved) continue;
-      actor.layer = saved ? layer : "surface";
+      const spot = savedSpot(data, model.spec.id);
+      if (!!spot !== saved) continue;
+      actor.layer = spot?.layer ?? "surface";
+      actor.onCloud = spot?.onCloud ?? false;
+      const walkway = actor.onCloud ? bankContains : undefined;
       const placed = groups[actor.layer];
       useLayer(actor.layer);
-      if (valid(point, layer)) {
+      if (spot) {
+        const { point } = spot;
         pos.set(point[0], 0, point[1]);
         model.root.rotation.y = point[2];
       }
@@ -134,27 +159,30 @@ export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
             );
         }
       }
-      move(pos, new Vector3(), placed);
-      if (!free(pos.x, pos.z, placed)) {
+      move(pos, new Vector3(), placed, walkway);
+      if (!free(pos.x, pos.z, placed, walkway)) {
         // Multiple plushes or scenery may surround a requested spawn point.
         for (let i = 1; i < 24000; i++) {
           const r = 0.36 * Math.sqrt(i),
             a = i * 2.39996;
           const x = pos.x + r * Math.cos(a),
             z = pos.z + r * Math.sin(a);
-          if (free(x, z, placed)) {
+          if (free(x, z, placed, walkway)) {
             pos.set(x, 0, z);
             break;
           }
         }
       }
-      pos.y = heightAt(pos.x, pos.z);
+      pos.y = heightAt(pos.x, pos.z, actor.onCloud);
       if (actor.submerged) {
         actor.swimming.reset(data?.swimHeight?.[model.spec.id]);
         pos.y += actor.swimming.altitude;
       }
       placed.push(pos);
-      journal.books[actor.layer].visit(pos.x, pos.z);
+      journal.books[actor.layer].visit(
+        actor.mapPosition.x,
+        actor.mapPosition.z,
+      );
     }
   const selected = Math.max(
     0,

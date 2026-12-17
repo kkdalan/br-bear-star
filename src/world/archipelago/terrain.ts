@@ -10,6 +10,7 @@ import {
   deckHeight,
   pathData,
 } from "./regions";
+import { bridgeShape } from "./bridges";
 import { sequence, woodland } from "./sites";
 
 function groundTexture(r: Region) {
@@ -240,7 +241,7 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
       0,
       -0.128,
       0,
-      5.45,
+      bridgeShape.halfWidth * 2,
       0.25,
       step - 0.007,
     );
@@ -252,13 +253,22 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
   for (let i = 0; i <= sections; i++) {
     const d = (i * length) / sections;
     for (const s of [-1, 1]) {
-      const x = s * 2.48;
+      const x = s * bridgeShape.railOffset;
       t.box(rail, x, h(d) - 0.3, d, 0.29, 3.16, 0.31);
       t.box(milk, x, h(d) + 1.27, d, 0.35, 0.11, 0.34);
       t.dome(brass, x, h(d) + 1.39, d, 0.135);
       if (i % 3 === 0) {
         t.post(iron, x, h(d) + 1.58, d, 0.098, 0.52);
-        t.part(lantern, 0xffdb8a, x, h(d) + 1.98, d, 0.2, 0.45, 0.2);
+        t.part(
+          lantern,
+          0xffdb8a,
+          x,
+          h(d) + 1.98,
+          d,
+          bridgeShape.lampRadius,
+          0.45,
+          bridgeShape.lampRadius,
+        );
         t.spire(iron, x, h(d) + 2.31, d, 0.31, 0.26);
         t.dome(brass, x, h(d) + 2.47, d, 0.066);
       }
@@ -298,7 +308,7 @@ export function makeBridge(scene: T.Scene, b: Bridge) {
     );
   }
   // A single low-poly ribbon is sufficient for pointer picking, including plank gaps.
-  const geom = new T.PlaneGeometry(4.8, length, 1, n);
+  const geom = new T.PlaneGeometry(2 * bridgeShape.halfWidth, length, 1, n);
   const pos = geom.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const d = length / 2 - pos.getY(i);

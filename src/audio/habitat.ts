@@ -3,6 +3,7 @@ import { bridgeAt, regionAt } from "../world/archipelago/regions";
 import { woodland, besidePath } from "../world/archipelago/sites";
 import {
   grassRadius,
+  heightAt,
   shops,
   trees,
   town,
@@ -13,7 +14,7 @@ import { shopPlan } from "../world/buildings/plan";
 import { glacier, lagoon } from "../world/regions";
 import { snowPines } from "../world/regions/glacier";
 import { palms } from "../world/regions/lagoon";
-import { seaLevel, basin } from "../world/regions/lagoon/basin";
+import { seaLevel } from "../world/regions/lagoon/basin";
 import type { Layer } from "../world/regions/types";
 import type { Surface } from "./foley";
 
@@ -62,11 +63,7 @@ export function surfaceAt(layer: Layer, x: number, z: number): Surface {
 }
 
 export function wading(x: number, z: number) {
-  const a = x - lagoon.x,
-    b = z - lagoon.z;
-  return (
-    Math.abs(a) < lagoon.r && Math.abs(b) < lagoon.r && basin(a, b) < seaLevel
-  );
+  return heightAt(x, z) < seaLevel;
 }
 
 // The listener follows the selected plush. A camera zoom or a friend on

@@ -1,12 +1,18 @@
-import { landing, wayBack, trail } from "./heaven/route";
+import { belowCloud, landing, wayBack, trail } from "./heaven/route";
+import { starGate } from "./stars/chart";
+import { pearlLight } from "./lagoon/basin";
 import { inlet } from "./reef/profile";
 import type { Passage } from "./types";
 // The landing is offset from the pad to avoid an immediate return, even with a
 // second plush already waiting at the destination. Coordinates are local.
+export const cloudPassage = (p: Passage) =>
+  p.via === "cloud-stairs" || p.from === "heaven";
+export const starPassage = (p: Passage) =>
+  p.via === "starlight" || p.from === "stars";
 export const passages: Passage[] = [
   {
     from: "lagoon",
-    entrance: { x: 0, z: -9, r: 1.55 },
+    entrance: pearlLight,
     via: "dive",
     to: "reef",
     exit: [0, inlet + 19],
@@ -20,7 +26,8 @@ export const passages: Passage[] = [
   },
   {
     from: "pines",
-    entrance: { x: trail.approachX, z: trail.approachEnd, r: 1.25 },
+    // Anchor the entrance on the island. The actual fade is far above the sea.
+    entrance: { x: trail.approachX, z: trail.approachStart, r: 1.55 },
     via: "cloud-stairs",
     to: "heaven",
     exit: landing,
@@ -30,18 +37,18 @@ export const passages: Passage[] = [
     entrance: { x: wayBack[0], z: wayBack[1], r: 1.55 },
     via: "return",
     to: "pines",
-    exit: [3, 12],
+    exit: belowCloud,
   },
   {
     from: "home",
     entrance: { x: 9, z: -11, r: 1.45 },
     via: "starlight",
     to: "stars",
-    exit: [0, 21],
+    exit: [starGate.x, starGate.z - 3],
   },
   {
     from: "stars",
-    entrance: { x: 2.65, z: 23.95, r: 1.45 },
+    entrance: starGate,
     via: "return",
     to: "home",
     exit: [9, -6],

@@ -1,6 +1,5 @@
 import * as T from "three";
 import type { Friend } from "../characters/friends";
-import { seaLevel } from "../world/regions/lagoon/basin";
 
 // All offsets here are local to the plush. The physics root stays at the
 // waterline or the selected height above the reef, so clicks still work.
@@ -12,12 +11,11 @@ export class Swimming {
   private blend = 0;
   private target = 0.78;
   altitude = 0.78;
-  private wake = new T.Group();
   private bubbles = new T.Group();
   constructor(private friend: Friend) {
-    friend.root.add(this.wake, this.bubbles);
-    this.wake.visible = this.bubbles.visible = false;
-    const halo = new T.RingGeometry(0.92, 1, 48);
+    // Surface spray and ripples come from the sea shader at the actual waves.
+    friend.root.add(this.bubbles);
+    this.bubbles.visible = false;
     const bead = new T.SphereGeometry(1, 10, 8);
     const frost = new T.MeshStandardMaterial({
       color: 0xb9faff,
@@ -27,22 +25,8 @@ export class Swimming {
       opacity: 0.52,
       depthWrite: false,
     });
-    for (let i = 0; i < 3; i++) {
-      const ring = new T.Mesh(
-        halo,
-        new T.MeshBasicMaterial({
-          color: 0xc5ffff,
-          transparent: true,
-          depthWrite: false,
-          side: T.DoubleSide,
-        }),
-      );
-      ring.rotation.x = -Math.PI / 2;
-      this.wake.add(ring);
-    }
     for (let i = 0; i < 9; i++) this.bubbles.add(new T.Mesh(bead, frost));
-    for (const fx of [this.wake, this.bubbles])
-      for (const o of fx.children) o.raycast = () => {};
+    for (const o of this.bubbles.children) o.raycast = () => {};
   }
   reset(level = 0.78) {
     this.altitude = this.target =
@@ -50,7 +34,7 @@ export class Swimming {
         ? T.MathUtils.clamp(level, 0.3, 6)
         : 0.78;
     this.blend = 0;
-    this.wake.visible = this.bubbles.visible = false;
+    this.bubbles.visible = false;
   }
   fin(direction: 1 | -1) {
     this.target = T.MathUtils.clamp(this.target + direction * 1.4, 0.3, 6);
@@ -73,7 +57,6 @@ export class Swimming {
   ) {
     const f = this.friend;
     this.blend = T.MathUtils.damp(this.blend, +inWater, 8, dt);
-    this.wake.visible = inWater && !diving;
     this.bubbles.visible = diving;
     if (this.blend < 0.001 && !inWater) return;
     const k = this.blend,
@@ -104,17 +87,6 @@ export class Swimming {
         0.58 + s * 0.43 * Math.sin(2 * p),
         k,
       );
-    }
-    if (this.wake.visible) {
-      this.wake.position.y =
-        (seaLevel - f.root.position.y + 0.028) / f.root.scale.y;
-      this.wake.children.forEach((o, i) => {
-        const u = (t * 0.72 + i / 3) % 1;
-        o.position.z = -u * drive * 1.43;
-        o.scale.set(0.64 + u, 0.54 + u * 0.76, 1);
-        (o as T.Mesh<T.RingGeometry, T.MeshBasicMaterial>).material.opacity =
-          0.52 * (1 - u);
-      });
     }
     if (diving)
       this.bubbles.children.forEach((o, i) => {

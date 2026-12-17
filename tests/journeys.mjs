@@ -23,11 +23,11 @@ export async function checkJourneys(browser, url) {
         !game.travel.busy && game.actors[game.active].layer === expected,
       layer,
     );
-  async function walk(direction, until, run = false) {
+  async function walk(direction, until, run = false, timeout = 55000) {
     if (run) await page.keyboard.down("Shift");
     await page.keyboard.down(direction);
     try {
-      await wait(until);
+      await page.waitForFunction(until, undefined, { timeout });
     } finally {
       await page.keyboard.up(direction);
       if (run) await page.keyboard.up("Shift");
@@ -68,7 +68,10 @@ export async function checkJourneys(browser, url) {
     assert(await page.locator("#passage").isHidden());
     await walk("ArrowUp", () => game.actors[0].pos.z < 66.5);
     assert(await page.evaluate(() => game.actors[0].afloat));
-    await page.locator("#passage").click();
+    assert(await page.locator("#passage").isHidden());
+    await key("f");
+    assert(await page.evaluate(() => !game.travel.busy));
+    await walk("ArrowUp", () => game.travel.busy);
     await at("underwater");
     await mapPage("海底皇宮");
     await key("Space");
@@ -95,14 +98,46 @@ export async function checkJourneys(browser, url) {
       "PASS: lagoon, swimming, dive, buoyancy, independent layers, save and resurface",
     );
     await visit(1);
-    await key("f");
+    assert.match(await page.locator("#passage").innerText(), /等到凌晨/);
+    const pathState = () =>
+      page.evaluate(() => {
+        const scene = game.actors[0].model.root.parent;
+        const bank = scene.getObjectByName("cloud-bank");
+        const pick = scene.getObjectByName("cloud-bank-hit");
+        return [bank.visible, (pick.layers.mask & 1) !== 0];
+      });
+    assert.deepEqual(await pathState(), [false, false]);
+    await page.locator("#passage").click();
+    await wait(
+      () =>
+        game.clock.isDawn &&
+        document.querySelector("#passage").hidden &&
+        game.actors[0].model.root.parent.getObjectByName("cloud-bank").visible,
+    );
+    assert.deepEqual(await pathState(), [true, true]);
+    // Walk through both whiteouts without another keydown, prompt or map click.
+    await walk(
+      "ArrowUp",
+      () => game.actors[0].layer === "sky" && game.actors[0].pos.z < 113,
+      false,
+      110000,
+    );
     await at("sky");
     await mapPage("天上神殿");
-    await walk("ArrowUp", () => game.actors[0].pos.z < 0.7, true);
+    await walk("ArrowUp", () => game.actors[0].pos.z < 0.7, true, 90000);
     assert.equal((await here())[1], 60);
-    await walk("ArrowDown", () => game.actors[0].pos.z > 123, true);
-    await key("f");
-    await at("surface");
+    assert(await page.locator("#passage").isHidden());
+    await walk(
+      "ArrowDown",
+      () => game.actors[0].layer === "surface" && game.actors[0].pos.z > -5,
+      false,
+      105000,
+    );
+    assert(
+      await page.evaluate(() => !game.actors[0].onCloud && !game.travel.busy),
+    );
+    // Start the starlight test in daylight regardless of the machine's frame rate.
+    await page.evaluate(() => game.clock.restore(540));
     await visit(2);
     assert.match(await page.locator("#passage").innerText(), /深夜/);
     await key("f");
@@ -116,8 +151,8 @@ export async function checkJourneys(browser, url) {
     await wait(() => !game.walk.target);
     assert(Math.abs((await here())[2] - 11) < 0.1);
     await page.evaluate(() => game.clock.restore(540));
-    await walk("ArrowDown", () => game.actors[0].pos.z > 20, true);
-    await key("f");
+    await walk("ArrowDown", () => game.travel.busy, true);
+    assert(await page.locator("#passage").isHidden());
     await at("surface");
     console.log(
       "PASS: cloud stairs, starlight ascent, star bridge picking and daytime return",

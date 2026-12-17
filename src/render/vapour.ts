@@ -33,7 +33,7 @@ export function mistMaterial(smoke: boolean) {
         vec2 q=st*1.8+seed*.76-vec2(seconds*.14,seconds*${smoke ? ".44" : ".044"});
         float cloud=billow(q+sin(q.yx*.71+seconds*.29)*.41);
         float len=length(st)+.61*(.52-cloud);
-        float alpha=(1.-smoothstep(.48,1.,len))*(1.-smoothstep(.88,1.,length(st)));
+        float alpha=(1.-smoothstep(.41,1.,len))*(1.-smoothstep(.88,1.,length(st)));
         float light=clamp(.45+.38*st.y-.21*st.x+.94*(cloud-.46),0.,1.);
         ${
           smoke
@@ -45,7 +45,7 @@ export function mistMaterial(smoke: boolean) {
             : `
           vec3 rgb=mix(vec3(.36,.51,.74),vec3(1.11,1.059,.99),smoothstep(.02,.77,light));
           rgb+=vec3(.19,.137,.097)*smoothstep(.48,.89,len);
-          alpha*=.85*smoothstep(.8,3.,dist);
+          alpha*=.79*smoothstep(.8,3.,dist);
           alpha*=1.-.975*smoothstep(27.,58.,focus.z-cameraPosition.z)*smoothstep(.85,1.,viewMatrix[1].z);
           alpha*=1.-.95*(1.-smoothstep(.0,1.4,distance(cameraPosition,focus)-dist))*smoothstep(.0,1.,-st.y+.4);
         `

@@ -49,9 +49,13 @@ export class Motion {
     const moving = speed > 0.35 && speed < actor.abilities.run * 1.5;
     const pitch = 1 / actor.model.spec.scale;
     const rate = pitch * vary(0.92, 1.075);
-    const wet = actor.layer === "surface" && wading(x, z);
+    const wet = actor.layer === "surface" && !actor.onCloud && wading(x, z);
     const contact = () =>
-      wet ? fx.paddle : fx.feet[surfaceAt(actor.layer, x, z)];
+      actor.onCloud
+        ? fx.feet.cloud
+        : wet
+          ? fx.paddle
+          : fx.feet[surfaceAt(actor.layer, x, z)];
     this.cooldown = Math.max(0, this.cooldown - dt);
     if (afloat !== previous.afloat) {
       m.play(fx.splash, "effects", afloat ? 0.74 : 0.56, rate);

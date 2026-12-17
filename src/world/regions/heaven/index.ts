@@ -1,6 +1,6 @@
 import type { Region } from "../types";
 import { draw } from "./sketch";
-import { climb, foot, wayBack } from "./route";
+import { climb, foot, skyBends, trail, wayBack } from "./route";
 export const heaven: Region = {
   id: "heaven",
   name: "天上神殿",
@@ -15,8 +15,8 @@ export const heaven: Region = {
       { x: 0, z: foot + 5, r: 5 },
       { x: 0, z: -13.5, r: 14.5 },
     ],
-    lanes: [[0, 1]],
-    halfWidth: 2.08,
+    lanes: [[0, 1, skyBends]],
+    halfWidth: trail.halfWidth,
   },
   palette: ["#fff5dc", "#ffe9bd", "#b2d0eb"],
   forest: { trees: "broadleaf", count: 0, seed: 940 },
@@ -28,10 +28,7 @@ export const heaven: Region = {
     }),
   ],
   tracks: [
-    [
-      [0, foot + 5],
-      [0, -8],
-    ],
+    [[0, foot + 5], ...skyBends, [0, -8]],
     [
       [0, -1],
       [-10, -3],

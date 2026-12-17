@@ -7,7 +7,6 @@ import {
   marble,
   teal,
   lamp,
-  arch,
   blossom,
 } from "../../journeys/studio";
 import { shell } from "../../journeys/shells";
@@ -67,11 +66,6 @@ export function tideGarden(scene: T.Scene, r: Region) {
       3.7,
     );
   for (const s of sides) {
-    const a = b.at(s * 2.6, -0.64, -10);
-    a.post(teal, 0, 1.23, 0, 0.36, 5.1);
-    for (let j = 0; j <= 6; j++)
-      a.post(j % 2 ? gold : marble, 0, j * 0.54, 0, j % 2 ? 0.38 : 0.47, 0.12);
-    a.dome(gold, 0, 3.68, 0, 0.4);
     for (let i = 0; i < 4; i++)
       lamp(b.at(s * 2.7, 0, 2.3 + i * 3.8), 1.54, teal);
     for (let i = 0; i < 2; i++) {
@@ -122,9 +116,6 @@ export function tideGarden(scene: T.Scene, r: Region) {
     for (const s of sides)
       blossom(patch, s * 0.24, 0.38, 0.09, 0.2, i % 2 ? 0xfc886d : marble);
   }
-  arch(b, 0, 2.91, -10, 2.61, teal, 0.47);
-  arch(b, 0, 2.91, -9.73, 2.62, gold, 0.17);
-  shell(b.at(0, 4.92, -9.55), 1);
   // Low clusters over the water leave all the bridge landings open.
   for (let j = 0; j < 112; j++) {
     const a = rand() * 2 * pi,

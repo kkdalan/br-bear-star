@@ -1,5 +1,6 @@
 import { MathUtils } from "three";
 export const seaLevel = -0.68;
+export const pearlLight = { x: 0, z: -9, r: 1.55 };
 // The sandy shelf slopes smoothly down into the protected swimming cove.
 // Keep both bridge landings at grade, with the same outer rim as the other islands.
 export function basin(x: number, z: number) {

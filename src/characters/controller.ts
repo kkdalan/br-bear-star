@@ -1,3 +1,4 @@
+import { bankPin, followBend, keepOnBank, onBank } from "../physics/clouds";
 import { StarCurrent } from "../physics/starlight";
 import { Swimming } from "../animation/swimming";
 import { seaLevel } from "../world/regions/lagoon/basin";
@@ -13,6 +14,7 @@ import { foot } from "./feet";
 import type { Friend } from "./friends";
 export class Actor {
   layer: import("../world/regions/types").Layer = "surface";
+  onCloud = false;
   swimming: Swimming;
   get submerged() {
     return this.layer === "underwater";
@@ -21,6 +23,7 @@ export class Actor {
     return (
       this.submerged ||
       (this.layer === "surface" &&
+        !this.onCloud &&
         !this.airborne &&
         heightAt(this.pos.x, this.pos.z) < seaLevel - 0.4)
     );
@@ -78,6 +81,9 @@ export class Actor {
   get pos() {
     return this.model.root.position;
   }
+  get mapPosition() {
+    return this.onCloud ? bankPin(this.pos) : this.pos;
+  }
   get h() {
     return this.flight.height;
   }
@@ -89,7 +95,7 @@ export class Actor {
   }
   jump() {
     this.eating.stop();
-    const normal = groundNormal(this.pos.x, this.pos.z);
+    const normal = groundNormal(this.pos.x, this.pos.z, this.onCloud);
     this.flight.launch(
       -normal.dot(this.velocity) / normal.y,
       this.abilities.takeoff,
@@ -101,8 +107,11 @@ export class Actor {
     dir?: T.Vector3,
     others?: readonly T.Vector3[],
     waypoint?: T.Vector3,
+    cloudOpen = false,
   ) {
     if (dir) {
+      if (!waypoint && (this.onCloud || this.layer === "sky"))
+        followBend(this.pos, dir, this.onCloud);
       if (this.afloat) {
         const { walk, run, swim, fastSwim } = this.abilities;
         const pace = T.MathUtils.clamp(
@@ -132,9 +141,14 @@ export class Actor {
       if (this.layer === "stars" && !this.airborne)
         this.current.carry(this.pos, dir, delta, dt, waypoint);
       else this.current.reset();
-      move(this.pos, delta, others);
+      const walkway = this.onCloud ? keepOnBank(this.pos, delta) : undefined;
+      move(this.pos, delta, others, walkway);
+      this.onCloud =
+        this.layer === "surface" &&
+        (this.onCloud || cloudOpen) &&
+        onBank(this.pos, this.onCloud);
     } else this.current.reset();
-    const floor = heightAt(this.pos.x, this.pos.z);
+    const floor = heightAt(this.pos.x, this.pos.z, this.onCloud);
     const impact = this.flight.step(dt, previousY, floor);
     const water = this.afloat;
     if (water) {
@@ -145,10 +159,11 @@ export class Actor {
       floor + this.h + (this.submerged ? this.swimming.float(dt) : 0);
     this.shadow.visible = !water;
     if (impact > 0) this.pose.stuffing.land(impact);
-    const normal = groundNormal(this.pos.x, this.pos.z).applyAxisAngle(
-      new T.Vector3(0, 1, 0),
-      -root.rotation.y,
-    );
+    const normal = groundNormal(
+      this.pos.x,
+      this.pos.z,
+      this.onCloud,
+    ).applyAxisAngle(new T.Vector3(0, 1, 0), -root.rotation.y);
     this.shadow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal);
     const localHeight = this.h / root.scale.y;
     this.shadow.position.y = 0.009 - localHeight;

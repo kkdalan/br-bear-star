@@ -3,10 +3,20 @@ import { clickGround } from "./movement.mjs";
 
 export async function checkArchipelago(page) {
   const failures = await page.evaluate(async () => {
-    const { bridges, regions, onLand, crown } = await import(
-      "/src/world/archipelago/regions.ts"
-    );
+    const {
+      bridges,
+      regions,
+      onLand,
+      crown,
+      shoreWidth,
+      bridgeAt,
+      deckHeight,
+      railLimit,
+      continuousGround,
+      walkerRegion,
+    } = await import("/src/world/archipelago/regions.ts");
     const { heightAt } = await import("/src/world/layout.ts");
+    const { bridgeShape } = await import("/src/world/archipelago/bridges.ts");
     const { free, move } = await import("/src/physics/move.ts");
     const { pathTo } = await import("/src/physics/path.ts");
     const { Exploration } = await import("/src/world/exploration.ts");
@@ -14,6 +24,48 @@ export async function checkArchipelago(page) {
     const issues = [];
     if (bridges.length !== 14 || regions.length !== 9)
       issues.push("world topology");
+    const { seaLevel } = await import("/src/world/regions/lagoon/basin.ts");
+    const { wading } = await import("/src/audio/habitat.ts");
+    for (const r of regions) {
+      let reached = 0;
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI) / 12,
+          u = Math.cos(a),
+          v = Math.sin(a);
+        const at = (offset) =>
+          p(r.x + u * (r.r + offset), r.z + v * (r.r + offset));
+        const start = at(-1.8),
+          edge = at(shoreWidth),
+          outside = at(shoreWidth + 0.6);
+        if (
+          bridgeAt(edge.x, edge.z, 3) ||
+          !free(start.x, start.z, []) ||
+          !free(edge.x, edge.z, [])
+        )
+          continue;
+        if (heightAt(start.x, start.z) < seaLevel) continue; // Lagoon channel
+        const end = start.clone();
+        for (let step = 0; step < 55; step++) move(end, p(u * 0.1, v * 0.1));
+        const depth = seaLevel - heightAt(end.x, end.z);
+        if (
+          end.distanceTo(edge) > 0.01 ||
+          depth < 0.2 ||
+          depth >= 0.4 ||
+          !wading(end.x, end.z) ||
+          walkerRegion("surface", end.x, end.z) !== r ||
+          !continuousGround(start, end) ||
+          onLand(outside.x, outside.z) ||
+          continuousGround(start, outside)
+        ) {
+          issues.push("shelf " + r.id + " " + i + " " + depth);
+        }
+        for (let step = 0; step < 42; step++) move(end, p(-u * 0.1, -v * 0.1));
+        if (end.distanceTo(start) > 0.01)
+          issues.push("return " + r.id + " " + i);
+        reached++;
+      }
+      if (reached < 8) issues.push("too few accessible shores " + r.id);
+    }
     for (const b of bridges) {
       const line = (t) => p(b.x + b.u * t, b.z + b.v * t);
       let prev = 0;
@@ -25,17 +77,59 @@ export async function checkArchipelago(page) {
         prev = y;
       }
       for (const side of [-1, 1]) {
-        const rail = line(b.length / 2);
-        for (let i = 0; i < 60; i++)
-          move(rail, p(b.v * 0.1 * side, -b.u * 0.1 * side));
-        if (
-          !onLand(rail.x, rail.z) ||
-          rail.distanceTo(line(b.length / 2)) > 2.03
-        )
-          issues.push("left the bridge");
+        const cross = (d) => p(b.v * d * side, -b.u * d * side);
+        // At a landing, both sides of the rail are inside the coastal disc.
+        // A centre-of-span check alone missed the original sinking bug.
+        for (const t of [
+          bridgeShape.landingDepth,
+          b.length - bridgeShape.landingDepth,
+          b.length / 2,
+        ]) {
+          const id = b.from.id + "-" + b.to.id + " " + side + " @ " + t;
+          const rail = line(t);
+          for (let i = 0; i < 16; i++) move(rail, cross(0.3));
+          if (
+            !free(rail.x, rail.z, []) ||
+            Math.abs(rail.distanceTo(line(t)) - railLimit) > 0.001 ||
+            Math.abs(heightAt(rail.x, rail.z) - deckHeight(b, rail.x, rail.z)) >
+              0.001
+          )
+            issues.push("rail slide " + id);
+          if (t === b.length / 2) continue;
+          // Restore a plush that had been saved in the floor beside a post.
+          const sunk = line(t).add(cross(2.03));
+          if (
+            free(sunk.x, sunk.z, []) ||
+            Math.abs(heightAt(sunk.x, sunk.z) - deckHeight(b, sunk.x, sunk.z)) >
+              0.001
+          )
+            issues.push("unsupported plank " + id);
+          move(sunk, p(0, 0));
+          if (sunk.distanceTo(rail) > 0.001) issues.push("old save " + id);
+          const outside = line(t).add(cross(4.25));
+          if (!free(outside.x, outside.z, [])) continue;
+          if (continuousGround(line(t), outside))
+            issues.push("shortcut across rail " + id);
+          for (let i = 0; i < 16; i++) move(outside, cross(-0.3));
+          if (
+            outside.distanceTo(line(t)) < bridgeShape.halfWidth + 0.94 ||
+            bridgeAt(outside.x, outside.z) ||
+            !wading(outside.x, outside.z)
+          )
+            issues.push("walked through outside rail " + id);
+        }
       }
     }
     for (const [a, b] of [
+      // Walking to the shallows and back must go around the end post.
+      [
+        [28, 0],
+        [28, -4.6],
+      ],
+      [
+        [28, -4.6],
+        [28, 0],
+      ],
       [
         [-48, 40],
         [136, 0],
@@ -88,7 +182,7 @@ export async function checkArchipelago(page) {
   });
   assert.deepEqual(failures, []);
   console.log(
-    "PASS: fourteen bridge decks and rails, long paths, legacy exploration and all nine surface pages",
+    "PASS: nine wading shelves, fourteen bridges including both sides of every landing, long paths, legacy exploration and all nine surface pages",
   );
   const key = (k) => page.keyboard.press(k);
   await key("1");

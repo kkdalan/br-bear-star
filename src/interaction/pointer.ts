@@ -10,7 +10,7 @@ export function scenePointer(
   surfaces: T.Mesh[],
   scenery: T.Object3D[],
   select: (index: number) => void,
-  walkTo: (point: T.Vector3) => void,
+  walkTo: (point: T.Vector3, cloud: boolean) => void,
 ) {
   const ray = new T.Raycaster(),
     start = new T.Vector2();
@@ -30,6 +30,7 @@ export function scenePointer(
   let id = -1,
     timer = 0;
   let ground: T.Vector3 | undefined;
+  let cloud = false;
   let contact: { index: number; x: number } | undefined;
   function cancel() {
     window.clearTimeout(timer);
@@ -65,6 +66,7 @@ export function scenePointer(
     id = e.pointerId;
     if (!hit) {
       ground = meadow.point;
+      cloud = meadow.object.name === "cloud-bank-hit";
       return;
     }
     const index = targets.findIndex((t) => t.includes(hit.object as T.Mesh));
@@ -86,7 +88,7 @@ export function scenePointer(
   });
   canvas.addEventListener("pointerup", (e) => {
     if (id !== e.pointerId) return;
-    if (ground) walkTo(ground);
+    if (ground) walkTo(ground, cloud);
     if (contact && !actors[contact.index].pose.stuffing.held)
       select(contact.index);
     cancel();

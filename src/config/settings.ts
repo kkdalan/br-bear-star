@@ -32,5 +32,6 @@ export const jumpSettings = {
 
 export const timeSettings = {
   startMinutes: 16 * 60 + 30,
+  dawnMinutes: 4 * 60 + 30,
   minutesPerSecond: 1,
 };

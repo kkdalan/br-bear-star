@@ -15,6 +15,8 @@ export const nodes = chart.map(({ x, z, r }) => ({
   z: chart[0].z + (z - chart[0].z) * spacing,
   r,
 }));
+// One centre for the engraved star, return light, trigger and notebook.
+export const starGate = { x: nodes[0].x, z: nodes[0].z, r: 1.29 };
 export const links: [number, number][] = [
   [0, 1],
   [1, 2],

@@ -40,9 +40,13 @@ try {
     await page.locator(".menu-cta").tap();
     await ready();
     await page.keyboard.down("ArrowUp");
-    await gate.waitFor({ state: "visible" });
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector("#passage-fade"))
+          .pointerEvents === "all",
+    );
     await page.keyboard.up("ArrowUp");
-    await gate.tap();
+    assert(await gate.isHidden());
     await controls
       .getByRole("button", { name: "上浮" })
       .waitFor({ state: "visible" });

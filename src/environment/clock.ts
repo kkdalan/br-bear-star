@@ -15,6 +15,9 @@ export class GameClock {
   get period() {
     return periods[Math.floor(this.minutes / periodLength)];
   }
+  get isDawn() {
+    return this.period === "深夜" && this.minutes >= timeSettings.dawnMinutes;
+  }
   get display() {
     const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
     return pad(this.minutes / 60) + ":" + pad(this.minutes % 60);

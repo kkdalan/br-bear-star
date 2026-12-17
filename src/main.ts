@@ -10,11 +10,13 @@ import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
 import { Journal } from "./world/journal";
-import { useLayer } from "./world/archipelago/regions";
-import { realms, type Region, type Point } from "./world/regions";
+import { useLayer, walkerRegion } from "./world/archipelago/regions";
+import { pines, type Region, type Point } from "./world/regions";
 import { stageManager } from "./world/journeys/scenes";
+import type { Passage } from "./world/regions/types";
+import { cloudPassage } from "./world/regions/passages";
 import { travelManager } from "./world/journeys/travel";
-import { findLanding, padPosition } from "./world/journeys/landing";
+import { findLanding } from "./world/journeys/landing";
 import { heightAt } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
 import { AutoWalk } from "./interaction/walk";
@@ -68,6 +70,10 @@ let others = stationary();
 function cameraTarget() {
   const focus = actors[active].pos,
     center = focus.clone();
+  if (actors[active].onCloud) {
+    orbit.groupWidth = 4.8;
+    return center;
+  }
   let total = 1,
     neighbours = 0;
   const groupWeight = 1 - T.MathUtils.smoothstep(orbit.zoom, 1, 1.62);
@@ -94,17 +100,22 @@ function showLayer(resetCamera = false) {
     actor.model.root.visible = actor.layer === hero.layer;
   others = stationary();
   if (resetCamera) {
-    const region = realms[hero.layer].regionAt(hero.pos.x, hero.pos.z);
+    const region = hero.onCloud
+      ? pines
+      : walkerRegion(hero.layer, hero.pos.x, hero.pos.z);
     orbit.yaw = 0;
     const gate =
       region?.id === "pines" || (region?.id === "home" && hero.pos.z < 0);
-    orbit.pitch = gate
-      ? 0.26
-      : hero.layer === "stars"
-        ? 0.39
-        : region?.biome === "lagoon"
-          ? 0.28
-          : 0.16;
+    orbit.pitch =
+      region?.id === "pines"
+        ? 0.1
+        : gate
+          ? 0.26
+          : hero.layer === "stars"
+            ? 0.39
+            : region?.biome === "lagoon"
+              ? 0.28
+              : 0.16;
     orbit.zoom =
       hero.layer === "stars"
         ? 0.44
@@ -123,10 +134,12 @@ function showLayer(resetCamera = false) {
       1,
       false,
       hero.submerged ? hero.swimming.altitude : 0,
+      hero.onCloud,
+      clock.isDawn,
     );
   }
 }
-function arrive(region: Region, at: Point) {
+function arrive(region: Region, at: Point, passage?: Passage) {
   const hero = actors[active];
   const waiting = actors
     .filter((a) => a !== hero && a.layer === region.layer)
@@ -138,28 +151,39 @@ function arrive(region: Region, at: Point) {
     return false;
   }
   hero.layer = region.layer;
+  hero.onCloud = passage?.from === "heaven";
   hero.ground();
   const [u, v] = landing;
   hero.pos.set(
     u,
-    heightAt(u, v) + (hero.submerged ? hero.swimming.altitude : 0),
+    heightAt(u, v, hero.onCloud) +
+      (hero.submerged ? hero.swimming.altitude : 0),
     v,
   );
-  hero.model.root.rotation.y = Math.PI;
-  journal.books[hero.layer].visit(hero.pos.x, hero.pos.z);
+  hero.model.root.rotation.y = hero.onCloud ? 0 : Math.PI;
+  journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
+  const facingBack =
+    passage && cloudPassage(passage) && Math.cos(orbit.yaw) < 0;
   showLayer(true);
+  if (facingBack) {
+    orbit.yaw = Math.PI;
+    orbit.pitch = 0.54;
+  }
   saveTrip();
   return true;
 }
 const travel = travelManager(
   () => actors[active],
   clock,
-  () => {
+  (keepDirection) => {
     walk.cancel();
-    stopInput();
+    if (!keepDirection) stopInput();
+    else {
+      cancelPointer();
+      orbit.cancelDrag();
+    }
   },
   arrive,
-  (p) => walk.start(actors[active], padPosition(p), others),
   (gate) => audio.journey(gate),
 );
 function saveTrip() {
@@ -217,7 +241,7 @@ function action(k: string) {
       walk.cancel();
       stopInput();
       map.show(
-        actors.map((actor) => actor.pos),
+        actors.map((actor) => actor.mapPosition),
         active,
       );
     }
@@ -286,11 +310,13 @@ const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
   audio.start();
   const a = actors[active];
   showLayer(
-    a.layer !== "surface" || !!realms.surface.regionAt(a.pos.x, a.pos.z)?.biome,
+    a.onCloud ||
+      a.layer !== "surface" ||
+      !!walkerRegion(a.layer, a.pos.x, a.pos.z)?.biome,
   );
   select(active);
   orbit.center.copy(cameraTarget());
-  orbit.center.y = heightAt(orbit.center.x, orbit.center.z) + 1.49;
+  orbit.center.y = heightAt(orbit.center.x, orbit.center.z, a.onCloud) + 1.49;
 });
 const paused = () =>
   title.open || map.open || shortcuts.open || snacks.open || pauseMenu.open;
@@ -302,8 +328,9 @@ const cancelPointer = scenePointer(
   surfaces,
   scenery,
   selectActor,
-  (point) => {
-    walk.start(actors[active], point, others);
+  (point, cloud) => {
+    if (travel.busy || paused()) return;
+    walk.start(actors[active], point, others, cloud);
     if (walk.target) audio.tap();
   },
 );
@@ -316,7 +343,7 @@ function landscape() {
     if (actor && actor.model.root.visible) paw.copy(actor.pos);
     else paw.set(5000, 0, 5000);
   }
-  animateWorld(time, clock.minutes);
+  animateWorld(time, clock.minutes, clock.isDawn || actors[active].onCloud);
 }
 const expose = lens(renderer);
 const sea = scene.getObjectByName("tidal-water")!;
@@ -372,8 +399,12 @@ function frame(now: number) {
   const transit = travel.tick(dt);
   updateWatch();
   const hero = actors[active];
-  const dir = travel.busy ? new T.Vector3() : input(orbit.yaw, hero.abilities);
-  walk.steer(hero, dir, time, orbit.camera);
+  const dir = travel.cloudDirection
+    ? new T.Vector3(0, 0, travel.cloudDirection * hero.abilities.walk)
+    : travel.busy
+      ? new T.Vector3()
+      : input(orbit.yaw, hero.abilities);
+  walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
   if (dir.lengthSq() > 0.001) {
     hero.sitting = false;
     hero.eating.stop();
@@ -387,9 +418,10 @@ function frame(now: number) {
       const impact = actor.tick(
         t,
         dt,
-        travel.soaring ? undefined : dir,
+        travel.boarding ? undefined : dir,
         others,
         walk.waypoint,
+        clock.isDawn,
       );
       if (travel.soaring && transit > 0.01) {
         actor.shadow.visible = false;
@@ -411,7 +443,7 @@ function frame(now: number) {
   select.water(
     hero.submerged ? "underwater" : hero.afloat ? "surface" : "land",
   );
-  journal.books[hero.layer].visit(hero.pos.x, hero.pos.z);
+  journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
   hero.pos.y += transit;
   orbit.update(
     cameraTarget(),
@@ -420,6 +452,8 @@ function frame(now: number) {
     hero.h +
       (hero.submerged ? hero.swimming.altitude + 0.55 : 0) +
       Math.max(0, transit),
+    hero.onCloud,
+    clock.isDawn,
   );
   if (travel.soaring) orbit.followAscent(hero.pos, transit);
   light.update(clock.minutes, hero.pos, hero.layer);

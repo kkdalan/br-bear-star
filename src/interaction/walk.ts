@@ -1,10 +1,12 @@
 import { Camera, Scene, Vector3 } from "three";
 import type { Actor } from "../characters/controller";
 import { pathTo } from "../physics/path";
+import { cloudRoute } from "../physics/clouds";
 import { destination } from "../ui/destination";
 
 export class AutoWalk {
   private route: Vector3[] = [];
+  private toCloud = false;
   private marker: ReturnType<typeof destination>;
   constructor(scene: Scene) {
     this.marker = destination(scene);
@@ -15,18 +17,36 @@ export class AutoWalk {
   get target() {
     return this.route.at(-1);
   }
-  start(actor: Actor, point: Vector3, others: readonly Vector3[]) {
-    this.route = pathTo(actor.pos, point, others);
-    if (this.target) this.marker.show(this.target);
+  start(
+    actor: Actor,
+    point: Vector3,
+    others: readonly Vector3[],
+    cloud = false,
+  ) {
+    this.toCloud = cloud;
+    this.route =
+      actor.onCloud || cloud
+        ? cloudRoute(actor.pos, actor.onCloud, point, cloud, others)
+        : pathTo(actor.pos, point, others);
+    if (this.target) this.marker.show(this.target, cloud);
     else this.cancel();
   }
   cancel() {
     this.route.length = 0;
     this.marker.hide();
   }
-  steer(actor: Actor, dir: Vector3, time: number, camera: Camera) {
+  steer(
+    actor: Actor,
+    dir: Vector3,
+    time: number,
+    camera: Camera,
+    cloudOpen: boolean,
+  ) {
     if (!this.target) return;
-    if (dir.lengthSq() > 0.001) {
+    if (
+      dir.lengthSq() > 0.001 ||
+      (this.toCloud && !actor.onCloud && !cloudOpen)
+    ) {
       this.cancel();
       return;
     }

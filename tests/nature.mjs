@@ -60,7 +60,9 @@ async function forward(z) {
   await wait(() => game.actors[game.active].velocity.length() < 0.03);
 }
 async function enter(layer) {
-  await page.keyboard.press("f");
+  await page.keyboard.down("ArrowUp");
+  await wait(() => game.travel.busy);
+  await page.keyboard.up("ArrowUp");
   await wait(
     (layer) => !game.travel.busy && game.actors[game.active].layer === layer,
     layer,
@@ -87,17 +89,96 @@ try {
   assert((await state()).fire > 1000);
   console.log("PASS: local grass coverage, weather pauses, fire front");
   await travel(1);
+  assert.match(await page.locator("#passage").innerText(), /等到凌晨/);
   await page.keyboard.press("f");
-  await wait(() => game.actors[0].pos.z < -10);
+  await wait(
+    () => game.clock.isDawn && document.querySelector("#passage").hidden,
+  );
+  assert(await page.evaluate(() => !game.walk.target && !game.travel.busy));
+  await page.keyboard.down("ArrowUp");
+  await wait(() => game.actors[0].pos.z < -12);
   const approach = await state();
-  assert(approach.layer === "surface" && approach.y > 2);
+  assert(approach.layer === "surface" && approach.y > 2 && approach.x > -59);
+  // Stop over open water. Reloading must not move the walker to the shore.
+  await wait(() => game.travel.busy || game.actors[0].pos.z < -91);
+  await page.keyboard.up("ArrowUp");
+  await wait(() => game.actors[0].velocity.length() < 0.03);
+  const highBank = await state();
+  assert(highBank.layer === "surface" && highBank.y > 55);
+  await page.reload();
+  await page.click("#play:enabled");
+  const resumed = await state();
+  assert(
+    Math.hypot(
+      resumed.x - highBank.x,
+      resumed.y - highBank.y,
+      resumed.z - highBank.z,
+    ) < 0.04,
+  );
+  await page.keyboard.down("ArrowUp");
+  // The lower climb crosses the coast and half the 212 m
+  // elevation before the first frame of the automatic transition.
+  await wait(() => game.travel.busy || game.actors[0].pos.y >= 106);
+  assert(
+    await page.evaluate(() => {
+      const a = game.actors[0];
+      return (
+        a.layer === "surface" &&
+        a.onCloud &&
+        !a.afloat &&
+        !game.travel.busy &&
+        a.pos.y >= 106 &&
+        a.pos.z < -140 &&
+        !Number(document.querySelector("#passage-fade").style.opacity)
+      );
+    }),
+  );
+  await wait(
+    () =>
+      game.travel.busy &&
+      Number(document.querySelector("#passage-fade").style.opacity) > 0.1,
+  );
+  await page.keyboard.up("ArrowUp");
   await wait(() => !game.travel.busy && game.actors[0].layer === "sky");
   const low = await state();
   assert(low.ramp && low.steps === 0 && low.z >= 120);
   await forward(5.85);
   const high = await state();
   assert(high.y > 55 && high.steps >= 8);
-  console.log("PASS: clouds to visible stair treads", high.steps);
+  const angels = () =>
+    page.evaluate(() => {
+      const scene = game.actors[0].model.root.parent;
+      return scene
+        .getObjectsByProperty("name", "temple-angel")
+        .map((a) => [
+          a.position.x,
+          a.getObjectByName("angel-wing").rotation.z,
+          a.getObjectByName("angel-sparkles").material.uniforms.time.value,
+        ]);
+    });
+  const first = await angels();
+  assert.equal(first.length, 6);
+  assert(
+    await page.evaluate(() =>
+      game.actors[0].model.root.parent
+        .getObjectsByProperty("name", "temple-angel")
+        .every(
+          (a) =>
+            a.scale.x === 0.7 &&
+            a.scale.y === a.scale.x &&
+            a.scale.z === a.scale.x,
+        ),
+    ),
+  );
+  await page.waitForTimeout(240);
+  const next = await angels();
+  assert(
+    first.every((row, i) => row.every((value, k) => value !== next[i][k])),
+  );
+  console.log(
+    "PASS: winding clouds, visible stair treads and flying angels",
+    high.steps,
+  );
   await forward(0.65);
   assert.equal((await state()).y, 60);
   const drag = async (from, to) => {
@@ -125,7 +206,11 @@ try {
   await travel(2);
   await page.keyboard.press("f");
   await wait(() => game.clock.period === "深夜");
-  await enter("stars");
+  await wait(() => document.querySelector("#passage").hidden);
+  await page.keyboard.down("ArrowUp");
+  await wait(() => game.travel.soaring);
+  await page.keyboard.up("ArrowUp");
+  await wait(() => !game.travel.busy && game.actors[0].layer === "stars");
   await page.keyboard.down("ArrowUp");
   await wait(() => game.actors[0].pos.z < 16.95);
   assert((await state()).speed < 1);
@@ -144,6 +229,12 @@ try {
   );
   await travel(0);
   await forward(66.5);
+  assert(await page.locator("#passage").isHidden());
+  assert(
+    await page.evaluate(
+      () => !game.actors[0].model.root.parent.getObjectByName("gate-lagoon"),
+    ),
+  );
   await enter("underwater");
   const shore = await state();
   assert.equal(shore.glow, 0);

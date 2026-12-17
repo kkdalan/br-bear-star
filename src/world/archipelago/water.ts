@@ -3,7 +3,7 @@ import type { SkyUniforms } from "../../environment/lighting";
 import { air, weather, paws } from "../../render/weather";
 import { shoreMirror } from "../../render/shoreMirror";
 import { lagoon } from "../regions";
-import { seaLevel } from "../regions/lagoon/basin";
+import { seaLevel, pearlLight } from "../regions/lagoon/basin";
 import { regions } from "./regions";
 
 export function sea(scene: T.Scene, sky: SkyUniforms) {
@@ -77,6 +77,9 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       float d=500.;
       for(int i=0;i<${regions.length};i++)d=min(d,distance(p,shores[i].xy)-shores[i].z);
       vec2 bay=p-vec2(${lagoon.x.toFixed(1)},${lagoon.z.toFixed(1)});
+      // Bioluminescence lives on the same moving surface as the reflections.
+      // Its footprint shares the dive coordinates, without an outline or beam.
+      vec2 pool=(bay-vec2(${pearlLight.x.toFixed(2)},${pearlLight.z.toFixed(2)}))/${pearlLight.r.toFixed(2)};
       float cove=length(vec2(bay.x*.87,bay.y+7.))+.38*sin(bay.x*.76)+.37*sin(bay.y*1.13+bay.x*.41);
       float trail=length(vec2(min(bay.x-5.,0.),bay.y+9.+sin(bay.x*.4)*1.1+max(bay.x-8.,0.)*.21));
       d=max(d,max(7.-cove,2.89-trail));
@@ -86,9 +89,9 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       for(int i=0;i<3;i++){
         vec2 r=p-paws[i].xz;
         float f=length(r);
-        float front=smoothstep(.18,.51,f)*(1.-smoothstep(.56,2.4,f))*(1.-smoothstep(.12,1.25,abs(paws[i].y-seaPoint.y)));
+        float front=smoothstep(.18,.51,f)*(1.-smoothstep(.58,2.25,f))*(1.-smoothstep(.55,1.34,abs(paws[i].y-seaPoint.y)));
         tilt+=r/max(f,.001)*front*.12*cos(19.*f-5.1*t);
-        wake+=front*max(0.,sin(19.*f-5.1*t));
+        wake+=front*max(0.,sin(18.*f-5.1*t+5.6*h+dot(tilt,r)*2.));
       }
       vec3 N=normalize(vec3(-tilt.x,1.,-tilt.y));
       vec3 R=reflect(-eye,N);
@@ -107,9 +110,21 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       float lace=billow(p*3.1+tilt+t*.22);
       float edge=d+.19+sin(t*1.31+p.y*.62)*.26+h*3.+.53*(value-.51);
       float foam=(1.-smoothstep(.03,.76,abs(edge)))*smoothstep(.26,.64,lace+tilt.y);
-      foam+=.61*max(0.,wake)*smoothstep(.19,.64,lace);
+      foam+=.54*max(0.,wake)*smoothstep(.28,.69,lace);
       foam+=.43*smoothstep(.66,.76,lace)*smoothstep(.45,.91,value)*(1.-smoothstep(.6,2.6,abs(d)));
       diffuseColor.rgb=mix(water,vec3(.84,.954,.931),min(1.,foam))*(1.-grazing*.74);
+      if(dot(pool,pool)<9.){
+        vec2 flow=pool+tilt*.52+.13*vec2(sin(t*.74+pool.y*3.2),cos(t*.57+pool.x*3.7));
+        float fleck=billow(p*5.1+tilt*2.7+vec2(.32,-.64)*t);
+        float wash=exp(-dot(flow,flow)*1.27)*(1.-smoothstep(2.,2.9,length(pool)));
+        float pulse=.87+.13*sin(t*1.48+pool.x+pool.y);
+        float pearl=smoothstep(.55,.82,fleck+.18*lace);
+        float scatter=smoothstep(.54,.82,lace+tilt.y*.6);
+        totalEmissiveRadiance+=wash*pulse*(
+           vec3(.035,1.28,1.53)*(.62+value*.44+scatter*.91)
+          +vec3(1.5,1.72,1.59)*(pearl*pearl*2.38+.27*scatter+.18*wash)
+        );
+      }
       vec3 source=normalize(mix(sunDirection,moonDirection,darkness));
       float glint=pow(max(0.,dot(R,source)),510.);
       totalEmissiveRadiance+=reflected*(.094+.72*grazing)+glint*mix(vec3(2.6,2.1,1.5),vec3(.39,.58,.77),darkness);

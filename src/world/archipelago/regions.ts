@@ -1,8 +1,28 @@
 import type { Layer, Footprint } from "../regions/types";
-import { realms, worldRegions } from "../regions";
 import { MathUtils, type Vector3 } from "three";
-
-import { regions, surface, type Region, type Point } from "../regions";
+import {
+  realms,
+  worldRegions,
+  regions,
+  surface,
+  type Region,
+  type Point,
+} from "../regions";
+import {
+  bridges,
+  bridgeAt,
+  bridgeShape,
+  railLimit,
+  type Bridge,
+} from "./bridges";
+import { crossesRail, resolveRailContact } from "./rails";
+export {
+  bridges,
+  bridgeAt,
+  railLimit,
+  deckHeight,
+  type Bridge,
+} from "./bridges";
 export {
   regions,
   regionAt,
@@ -15,38 +35,16 @@ export {
   type Region,
   type Point,
 } from "../regions";
-export const landInset = 0.65,
-  railLimit = 1.41;
-export const bridges = surface.connections.map(([from, to]) => {
-  const dx = to.x - from.x,
-    dz = to.z - from.z;
-  const span = Math.hypot(dx, dz);
-  const u = dx / span,
-    v = dz / span,
-    entry = from.r - 3.25;
-  return {
-    from,
-    to,
-    u,
-    v,
-    x: from.x + u * entry,
-    z: from.z + v * entry,
-    length: span - entry - to.r + 3.25,
-  };
-});
-export type Bridge = (typeof bridges)[number];
-export function bridgeAt(x: number, z: number, extra = 0) {
-  for (const b of bridges) {
-    const dx = x - b.x,
-      dz = z - b.z;
-    const along = dx * b.u + dz * b.v;
-    if (
-      along >= -extra &&
-      along <= b.length + extra &&
-      Math.abs(dx * b.v - dz * b.u) <= railLimit + extra
-    )
-      return b;
-  }
+// Only the surface islands have a walkable shelf below the tideline.
+export const shoreWidth = 2.4,
+  landInset = 0.65;
+// Reuse the steering tolerance at the very edge, where a projected step
+// can land a few floating-point units beyond the nominal shelf.
+const edgeTolerance = 1e-7;
+export function walkerRegion(layer: Layer, x: number, z: number) {
+  const region = realms[layer].regionAt(x, z);
+  if (region || layer !== "surface" || bridgeAt(x, z)) return region;
+  return surface.regionAt(x, z, shoreWidth + edgeTolerance);
 }
 // The active camera, click targets and navigation all share one layer.
 // Group the walkable discs and connectors once, including the floating islands.
@@ -57,15 +55,21 @@ export function useLayer(layer: Layer) {
 type Deck = Pick<Bridge, "u" | "v" | "x" | "z" | "length">;
 type Ground = {
   discs: readonly Footprint[];
+  inset: number;
   decks: readonly Deck[];
   width: number;
 };
 function network(layer: Layer): Ground {
   if (layer === "surface")
-    return { discs: regions, decks: bridges, width: railLimit };
+    return {
+      discs: regions,
+      inset: -shoreWidth,
+      decks: bridges,
+      width: railLimit,
+    };
   const discs: Footprint[] = [],
     decks: Deck[] = [];
-  let width = railLimit;
+  let width = 0;
   for (const r of realms[layer].regions) {
     const plan = r.platforms;
     if (!plan) {
@@ -75,22 +79,29 @@ function network(layer: Layer): Ground {
     width = plan.halfWidth;
     for (const disc of plan.islands)
       discs.push({ ...disc, x: r.x + disc.x, z: r.z + disc.z });
-    for (const [a, b] of plan.lanes) {
-      const from = plan.islands[a],
-        to = plan.islands[b];
-      const dx = to.x - from.x,
-        dz = to.z - from.z,
-        length = Math.hypot(dx, dz);
-      decks.push({
-        x: r.x + from.x,
-        z: r.z + from.z,
-        u: dx / length,
-        v: dz / length,
-        length,
-      });
+    for (const [a, b, bends = []] of plan.lanes) {
+      let from = plan.islands[a];
+      // Round joints cover the small wedge between successive deck rectangles.
+      const joints = bends.map(([x, z]) => ({ x, z, r: width + landInset }));
+      for (const joint of joints)
+        discs.push({ ...joint, x: r.x + joint.x, z: r.z + joint.z });
+      for (const to of [...joints, plan.islands[b]]) {
+        const dx = to.x - from.x,
+          dz = to.z - from.z,
+          length = Math.hypot(dx, dz);
+        if (length > 0)
+          decks.push({
+            x: r.x + from.x,
+            z: r.z + from.z,
+            u: dx / length,
+            v: dz / length,
+            length,
+          });
+        from = to;
+      }
     }
   }
-  return { discs, decks, width };
+  return { discs, inset: landInset, decks, width };
 }
 const grounds = {
   surface: network("surface"),
@@ -100,13 +111,13 @@ const grounds = {
 };
 function discAt(g: Ground, x: number, z: number, slack = 0) {
   return g.discs.find(
-    (r) => (x - r.x) ** 2 + (z - r.z) ** 2 <= (r.r - landInset + slack) ** 2,
+    (r) => (x - r.x) ** 2 + (z - r.z) ** 2 <= (r.r - g.inset + slack) ** 2,
   );
 }
 export function onLand(
   x: number,
   z: number,
-  slack = 1e-7,
+  slack = edgeTolerance,
   layer = activeLayer,
 ) {
   const g = grounds[layer];
@@ -125,9 +136,10 @@ export function onLand(
   return false;
 }
 // Project a step onto the nearest bank or deck. This also lets the player
-// slide along a rail and step sideways onto the beach at either end.
+// slide along a rail and step around the post onto the beach at either end.
 export function constrain(p: Vector3) {
   const ground = grounds[activeLayer];
+  if (activeLayer === "surface") resolveRailContact(p);
   if (onLand(p.x, p.z)) return;
   let dist = Infinity,
     x = 0,
@@ -143,7 +155,7 @@ export function constrain(p: Vector3) {
   for (const r of ground.discs) {
     const dx = p.x - r.x,
       dz = p.z - r.z;
-    const k = (r.r - landInset) / Math.hypot(dx, dz);
+    const k = (r.r - ground.inset) / Math.hypot(dx, dz);
     offer(r.x + k * dx, r.z + k * dz);
   }
   for (const b of ground.decks) {
@@ -159,14 +171,6 @@ export function constrain(p: Vector3) {
   }
   p.set(x, 0, z);
 }
-export function deckHeight(b: Bridge, x: number, z: number) {
-  const t = MathUtils.clamp(
-    ((x - b.x) * b.u + (z - b.z) * b.v) / b.length,
-    0,
-    1,
-  );
-  return 0.04 + Math.sin(Math.PI * t) * Math.min(0.85, b.length * 0.043);
-}
 const fade = MathUtils.smoothstep;
 export function elevation(r: Region, x: number, z: number) {
   if (r.elevation) return r.elevation(x, z);
@@ -177,7 +181,9 @@ export function elevation(r: Region, x: number, z: number) {
   let ground = 0;
   for (const [u, v, height, top, base] of r.mounds ?? [])
     ground += height * mound(u, v, top, base);
-  return ground * (1 - fade(d, r.r - 6, r.r - 3.25)) + shore;
+  return (
+    ground * (1 - fade(d, r.r - 6, r.r - bridgeShape.landingDepth)) + shore
+  );
 }
 // Local control points define routes on both the 3D terrain and the notebook.
 export const tracks: Record<string, Point[][]> = Object.fromEntries(
@@ -218,6 +224,7 @@ export function pathData(r: Region) {
 // sampling can miss narrow wedges of water next to a bridge landing.
 export function continuousGround(a: Vector3, b: Vector3) {
   const ground = grounds[activeLayer];
+  if (activeLayer === "surface" && crossesRail(a, b)) return false;
   const first = discAt(ground, a.x, a.z);
   if (first && first === discAt(ground, b.x, b.z)) return true;
   const dx = b.x - a.x,
@@ -229,7 +236,7 @@ export function continuousGround(a: Vector3, b: Vector3) {
     const x = r.x - a.x,
       z = r.z - a.z;
     const dot = x * dx + z * dz;
-    const det = (r.r - landInset) ** 2 * length2 - (dx * z - dz * x) ** 2;
+    const det = (r.r - ground.inset) ** 2 * length2 - (dx * z - dz * x) ** 2;
     if (det < 0) continue;
     const root = Math.sqrt(det);
     spans.push([(dot - root) / length2, (dot + root) / length2]);

@@ -1,15 +1,14 @@
 import * as T from "three";
+import { focus } from "../../render/weather";
 import { group } from "../../core/shapes";
 import { Bricks, pi, sides } from "../buildings/kit";
 import { world } from "../regions";
-import { passages } from "../regions/passages";
+import { cloudPassage, passages } from "../regions/passages";
 import type { Layer } from "../regions/types";
-import { elevation } from "../archipelago/regions";
 import {
   gold,
   teal,
   marble,
-  star,
   ribbon,
   gem,
   lightGem,
@@ -17,71 +16,28 @@ import {
   glowAt,
   shaft,
 } from "./studio";
-import { bankHeight, trail } from "../regions/heaven/route";
-import { clouds } from "../regions/heaven/scene";
-import { sequence } from "../archipelago/sites";
 import { padPosition } from "./landing";
 
-export function portals(scene: T.Scene, layer: Layer, hits: T.Mesh[]) {
+export function portals(scene: T.Scene, layer: Layer) {
   const pads = passages
-    .filter((p) => world.get(p.from).layer === layer)
+    .filter(
+      (p) =>
+        world.get(p.from).layer === layer &&
+        !cloudPassage(p) &&
+        p.via !== "dive",
+    )
     .map((p) => {
       const center = padPosition(p);
       const frame = group(scene, center.x, center.y + 0.065, center.z);
       frame.name = "gate-" + p.from;
       const starlight = p.via === "starlight",
         back = p.via === "return";
-      const accent =
-        p.via === "dive" || layer === "underwater" ? 0x73faff : 0xffdb78;
+      const accent = 0xffdb78;
       const base = new Bricks(),
         k = new Bricks();
-      const rand = sequence(836);
-      if (p.via === "cloud-stairs") {
-        // The first metres are on the pine hillside. Let the player walk
-        // back out of the cloud until their paws reach the upper threshold.
-        const hill = world.get(p.from);
-        const height = (x: number, z: number) =>
-          elevation(hill, x, z) + bankHeight(x, z) - center.y;
-        const run = trail.approachStart - trail.approachEnd;
-        const ramp = new T.PlaneGeometry(1, 1, 18, 48);
-        const points = ramp.attributes.position;
-        for (let i = 0; i < points.count; i++) {
-          const dx = points.getX(i) * 5.4,
-            dz = run / 2 - points.getY(i) * (run + 2.6);
-          points.setXYZ(
-            i,
-            dx,
-            height(trail.approachX + dx, trail.approachEnd + dz),
-            dz,
-          );
-        }
-        const pick = new T.Mesh(
-          ramp,
-          new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide }),
-        );
-        frame.add(pick);
-        hits.push(pick);
-        for (let i = 0; i <= 22; i++) {
-          const dz = run - i * 0.53,
-            y = height(trail.approachX, trail.approachEnd + dz);
-          clouds(base.at(0, y - 0.91, dz), rand, 1.54);
-          for (const side of sides)
-            clouds(
-              base.at(side * (1.45 + 0.35 * rand()), y - 0.73, dz),
-              rand,
-              1.28,
-            );
-        }
-        for (let i = 0; i < 6; i++)
-          clouds(base.at(0, 4.6 + i * 0.46, -1.2 - i * 0.61), rand, 2.18);
-        base.finish(frame);
-        return () => {};
-      }
       const disc = base.at(0, -0.06, 0);
-      if (p.via !== "dive") {
-        disc.post(teal, 0, -0.088, 0, 1.82, 0.223);
-        disc.post(starlight ? 0x34536c : marble, 0, 0.036, 0, 1.66, 0.071);
-      }
+      disc.post(teal, 0, -0.088, 0, 1.82, 0.223);
+      disc.post(starlight ? 0x34536c : marble, 0, 0.036, 0, 1.66, 0.071);
       ribbon(disc, gold, 1.72, 0.046, 0.076, 56);
       for (let j = 0; j < 16; j++) {
         const a = disc.at(0, 0, 0, (pi * j) / 8);
@@ -103,6 +59,7 @@ export function portals(scene: T.Scene, layer: Layer, hits: T.Mesh[]) {
         return () => {};
       }
       const shine = group(frame);
+      const guide = back ? group(shine, 0, 0.12, 0) : undefined;
       for (const d of [1.14, 1.29])
         ribbon(k, accent, d, 0.117, 0.051, 56, pi * 2, true);
       for (let j = 0; j < 6; j++) {
@@ -160,15 +117,17 @@ export function portals(scene: T.Scene, layer: Layer, hits: T.Mesh[]) {
         spot.position.y = 1.6;
         shine.add(spot);
       } else {
-        shaft(shine, 0, 2.28, 0, 5, 1.29, accent, back ? 0.039 : 0.078);
-        if (back) {
-          const arrow = k.at(0, 2.33, 0, 0, 0, 0);
+        shaft(guide ?? shine, 0, 2.28, 0, 5, 1.29, accent, 0.039);
+        if (guide) {
+          const pointer = new Bricks();
+          const arrow = pointer.at(0, 2.1, 0);
           arrow.part(lightTile, accent, 0, 0.37, 0, 0.145, 0.96, 0.15);
           for (const s of sides)
             arrow
               .at(s * 0.242, 0.21, 0, 0, (-s * pi) / 4)
               .part(lightTile, accent, 0, 0, 0, 0.15, 0.77, 0.145);
-        } else star(k, 0, 1.32, 0, 0.44, accent);
+          pointer.finish(guide);
+        }
       }
       k.finish(shine);
       const halo = glowAt(shine, 0, 0.28, 0, accent, 4.4);
@@ -180,12 +139,31 @@ export function portals(scene: T.Scene, layer: Layer, hits: T.Mesh[]) {
       return (time: number, minutes: number) => {
         shine.visible = !starlight || minutes < 360;
         if (!shine.visible) return;
+        // Keep the compass full size. Lower the guide as the plush approaches
+        // so it never covers the character in the default arrival view.
+        if (guide) {
+          const distance = Math.hypot(
+            focus.value.x - center.x,
+            focus.value.z - center.z,
+          );
+          const scale = T.MathUtils.smoothstep(
+            distance,
+            p.entrance.r + 0.3,
+            6.2,
+          );
+          guide.visible = scale > 0.01;
+          guide.scale.setScalar(scale);
+        }
         halo.material.opacity = 0.74 + 0.19 * Math.sin(time * 2.6);
         sparkles.forEach((s, i) => {
           const a = time * 0.68 + i * 2.4,
             u = (i / 21 + time * 0.28) % 1;
           s.scale.setScalar(0.47 * Math.sin(u * pi));
-          s.position.set(Math.sin(a) * 1.1, 0.2 + u * 3.7, Math.cos(a) * 1.1);
+          s.position.set(
+            Math.sin(a) * 1.1,
+            0.2 + u * (guide ? 0.65 + 3.05 * guide.scale.y : 3.7),
+            Math.cos(a) * 1.1,
+          );
         });
       };
     });

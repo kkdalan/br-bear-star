@@ -221,7 +221,9 @@ async function actions(url) {
   const swim = await cues();
   for (const name of ["wood", "splash", "paddle"])
     assert(swim.includes(name), swim.join());
-  await key("f");
+  await page.keyboard.down("ArrowUp");
+  await wait(() => game.travel.busy);
+  await page.keyboard.up("ArrowUp");
   await wait(() => !game.travel.busy && game.actors[1].submerged);
   await key("Space");
   await wait(() => heard.some((v) => v.name === "fin"));

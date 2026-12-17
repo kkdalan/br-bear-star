@@ -2,7 +2,14 @@ import type { SkyUniforms } from "../environment/lighting";
 import { setWindowLights } from "./buildings/kit";
 import { daylight } from "./archipelago/daylight";
 import { sea } from "./archipelago/water";
-import { bridges, regions, home, regionAt } from "./archipelago/regions";
+import { seaLevel } from "./regions/lagoon/basin";
+import {
+  bridges,
+  regions,
+  home,
+  regionAt,
+  shoreWidth,
+} from "./archipelago/regions";
 import { directions, makeBridge, makeLand } from "./archipelago/terrain";
 import { woods, landmarksBeyond } from "./archipelago/scenery";
 import { plantTurf } from "./botany/turf";
@@ -63,11 +70,31 @@ export function island(scene: T.Scene, light: SkyUniforms) {
   ]);
   const updateLandmarks = landmarks(scene);
   const surfaces: T.Mesh[] = [grass];
-  for (const r of regions)
+  // Pick the moving sea at mean tide, including the luminous cove. The
+  // underlying terrain still wins the ray test wherever it is above water.
+  const pickWater = new T.MeshBasicMaterial({
+    visible: false,
+    side: T.DoubleSide,
+  });
+  for (const r of regions) {
+    const shelf = new T.Mesh(
+      new T.RingGeometry(
+        r.biome === "lagoon" ? 0 : r.r - 1.2,
+        r.r + shoreWidth,
+        160,
+      ),
+      pickWater,
+    );
+    shelf.name = "tideline-" + r.id;
+    shelf.rotation.x = -Math.PI / 2;
+    shelf.position.set(r.x, seaLevel, r.z);
+    scene.add(shelf);
+    surfaces.push(shelf);
     if (r !== home) {
       surfaces.push(makeLand(scene, r));
       if (!r.biome) woods(scene, r);
     }
+  }
   for (const b of bridges) surfaces.push(makeBridge(scene, b));
   directions(scene);
   landmarksBeyond(scene);

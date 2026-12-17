@@ -43,7 +43,7 @@ export interface Region extends Footprint {
   // Some worlds are made of actual platforms with gaps, not a whole shore.
   platforms?: {
     islands: Footprint[];
-    lanes: [a: number, b: number][];
+    lanes: [a: number, b: number, bends?: Point[]][];
     halfWidth: number;
   };
   trailColors?: [edge: string, inside: string];

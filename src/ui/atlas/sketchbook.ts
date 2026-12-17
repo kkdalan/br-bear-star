@@ -241,7 +241,7 @@ export function drawings(page: Page) {
   function platforms(r: Region, draft: boolean) {
     const plan = r.platforms!;
     const shadow = draft ? "#cdc7bc" : r.notebook.color;
-    for (const [i, j] of plan.lanes) {
+    for (const [i, j, bends] of plan.lanes) {
       const ends = [i, j].map(
         (id) =>
           paper(
@@ -263,6 +263,12 @@ export function drawings(page: Page) {
           );
         continue;
       }
+      if (bends)
+        ends.splice(
+          1,
+          0,
+          ...bends.map(([x, z]) => paper(x + r.x, z + r.z).toArray() as Point),
+        );
       stroke(ends, shadow, plan.halfWidth * scale * 2);
       stroke(ends, draft ? "#f0ece4" : "#ffdea1", plan.halfWidth * scale * 1.5);
     }

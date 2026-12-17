@@ -100,10 +100,10 @@ class GameAudio {
   start() {
     this.mix?.play(sparkle, "ui", 0.77, 0.75);
   }
-  journey(gate?: Passage | "midnight") {
+  journey(gate?: Passage | "wait") {
     const mix = this.mix;
     if (!mix) return;
-    if (gate === "midnight") {
+    if (gate === "wait") {
       mix.play(bell, "effects", 1, 0.5);
       return;
     }
@@ -124,7 +124,12 @@ class GameAudio {
     mix.pause(paused);
     mix.underwater(hero.submerged);
     if (levels.muted || mix.ctx.state !== "running") return;
-    this.nature?.update(hero.layer, hero.pos.x, hero.pos.z, minutes);
+    this.nature?.update(
+      hero.onCloud && hero.pos.y > 12 ? "sky" : hero.layer,
+      hero.pos.x,
+      hero.pos.z,
+      minutes,
+    );
     this.music?.update(hero.layer, minutes);
   }
   follow(hero: Actor, dt: number, impact: number, travelling: boolean) {
