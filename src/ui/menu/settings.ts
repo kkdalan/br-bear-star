@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "../../save/storage";
 import {
   choosePreference,
   options,
@@ -19,11 +20,10 @@ export const categories = [
   ["mouse", "滾輪縮放", "speed"],
   ["menu", "畫面按鈕", "hud"],
 ] as const;
-const hudKey = "BrBearCity.hud";
 const modes = ["自動", "顯示", "隱藏"];
 function readMode() {
   try {
-    const index = Number(localStorage.getItem(hudKey));
+    const index = Number(readStored("hud"));
     return modes[index] ? index : 0;
   } catch {
     return 0;
@@ -93,7 +93,7 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
           mode = value;
           applyMode();
           try {
-            localStorage.setItem(hudKey, String(mode));
+            writeStored("hud", String(mode));
           } catch {
             /* Current session only. */
           }

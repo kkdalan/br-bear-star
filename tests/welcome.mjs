@@ -8,6 +8,14 @@ export async function checkWelcome(page) {
   const radio = (key, i) =>
     page.locator(`#shortcuts [name="${key}"][value="${i}"]`);
   await ready();
+  assert.equal(await page.title(), "Br. Bear Star · 蜜灣群島");
+  assert(
+    await page.getByRole("img", { name: "Br. Bear Star 蜜灣群島" }).isVisible(),
+  );
+  assert.equal(
+    await page.locator("header strong").textContent(),
+    "Br. Bear Star",
+  );
   assert.equal(await title.textContent(), "開始遊戲");
   assert(await page.locator("header").isHidden());
   assert(await page.locator("footer").isHidden());
@@ -56,7 +64,7 @@ export async function checkWelcome(page) {
   await ready();
   assert.equal(await title.textContent(), "開始遊戲");
   assert.equal(
-    await page.evaluate(() => localStorage.getItem("BrBearCity.island.v2")),
+    await page.evaluate(() => localStorage.getItem("BrBearStar.island.v2")),
     null,
   );
   await page.setViewportSize({ width: 390, height: 844 });

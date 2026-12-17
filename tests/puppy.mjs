@@ -17,7 +17,7 @@ export async function checkPuppy(page) {
     )
       return;
     sessionStorage.setItem("playedLegacyFixture", "1");
-    localStorage.removeItem("BrBearCity.island.v2");
+    localStorage.removeItem("BrBearStar.island.v2");
     localStorage.setItem(
       "BrBearCity.island.v1",
       JSON.stringify({
@@ -67,12 +67,12 @@ export async function checkPuppy(page) {
   await page.reload();
   await page.waitForSelector("#play:enabled");
   const before = await page.evaluate(() =>
-    localStorage.getItem("BrBearCity.island.v2"),
+    localStorage.getItem("BrBearStar.island.v2"),
   );
   await page.reload();
   await page.waitForSelector("#play:enabled");
   assert.equal(
-    await page.evaluate(() => localStorage.getItem("BrBearCity.island.v2")),
+    await page.evaluate(() => localStorage.getItem("BrBearStar.island.v2")),
     before,
   );
   await page.click("#play");
@@ -83,7 +83,7 @@ export async function checkPuppy(page) {
   );
   assert.equal(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("BrBearCity.island.v2")).active,
+      () => JSON.parse(localStorage.getItem("BrBearStar.island.v2")).active,
     ),
     "dog",
   );

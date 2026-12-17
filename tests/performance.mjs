@@ -66,8 +66,9 @@ try {
       }),
     );
   }
-  await page.goto(pathToFileURL("BrBearCity.html").href);
+  await page.goto(pathToFileURL("BrBearStar.html").href);
   await page.waitForSelector("#play:enabled");
+  assert.equal(await page.title(), "Br. Bear Star · 蜜灣群島");
   await page.evaluate(() => {
     localStorage.setItem(
       "BrBearCity.island.v2",

@@ -1,5 +1,5 @@
+import { readStored, writeStored } from "../save/storage";
 // Normal quality and wheel speed preserve the original desktop defaults.
-const storageKey = "BrBearCity.preferences";
 export const options = {
   quality: { label: "畫面品質", choices: ["省電", "標準", "精細"] },
   speed: { label: "滾輪縮放", choices: ["慢速", "標準", "快速"] },
@@ -8,7 +8,7 @@ export type Preference = keyof typeof options;
 const values = { quality: 1, speed: 1 };
 export const preferences = Object.keys(options) as Preference[];
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+  const saved = JSON.parse(readStored("preferences") || "null");
   for (const key of preferences) {
     const value = saved?.[key];
     if (Number.isInteger(value) && options[key].choices[value] !== undefined)
@@ -21,7 +21,7 @@ try {
 export function choosePreference(key: Preference, index: number) {
   values[key] = index;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(values));
+    writeStored("preferences", JSON.stringify(values));
   } catch {
     // Settings still apply for this session.
   }

@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "./storage";
 import type { GameClock } from "../environment/clock";
 import { Vector3 } from "three";
 import { onLand } from "../world/archipelago/regions";
@@ -6,8 +7,6 @@ import { free, move } from "../physics/move";
 import type { Exploration } from "../world/exploration";
 import type { Actor } from "../characters/controller";
 
-const key = "BrBearCity.island.v2";
-const oldKey = "BrBearCity.island.v1";
 type Position = [number, number, number];
 type Save = {
   active: string;
@@ -27,14 +26,14 @@ function valid(p: unknown): p is Position {
 }
 function read(): Save | undefined {
   try {
-    const data = JSON.parse(localStorage.getItem(key) || "null");
+    const data = JSON.parse(readStored("island.v2") || "null");
     if (
       data?.points &&
       typeof data.points === "object" &&
       !Array.isArray(data.points)
     )
       return data;
-    const old = JSON.parse(localStorage.getItem(oldKey) || "null");
+    const old = JSON.parse(readStored("island.v1") || "null");
     if (Array.isArray(old?.points)) {
       return {
         active: old.active === 1 ? "cat" : "bear",
@@ -59,8 +58,8 @@ export function save(
     const points = { ...read()?.points };
     for (const { pos, model } of actors)
       points[model.spec.id] = [pos.x, pos.z, model.root.rotation.y];
-    localStorage.setItem(
-      key,
+    writeStored(
+      "island.v2",
       JSON.stringify({
         active: actors[active].model.spec.id,
         points,

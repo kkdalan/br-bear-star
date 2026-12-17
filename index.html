@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no"
     />
-    <title>Br. Bear City · 蜜灣群島</title>
+    <title>Br. Bear Star · 蜜灣群島</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/ui/boot.css" />
     <style>
@@ -123,12 +123,12 @@
       id="stage"
       aria-label="點布偶或頭像選角，方向鍵移動，Tab 遊戲選單與操作說明，Esc 地圖，點地面自動走過去，拖曳旋轉，滾輪縮放"
     ></canvas>
-    <main id="welcome" aria-label="Br. Bear City 蜜灣群島">
+    <main id="welcome" aria-label="Br. Bear Star 蜜灣群島">
       <h1>
         <svg
           viewBox="0 0 860 260"
           role="img"
-          aria-label="Br. Bear City 蜜灣群島"
+          aria-label="Br. Bear Star 蜜灣群島"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
@@ -159,13 +159,20 @@
               </g>
               <use href="#letter-r" transform="translate(500 126) rotate(4)" />
             </g>
-            <g id="city-type" fill="none">
-              <path d="M642 66C624 36 571 48 570 97C568 132 601 149 629 128" />
-              <path d="M671 91L661 145" />
-              <path d="M723 78L710 133Q703 162 730 156M696 103L738 112" />
+            <g id="star-type" fill="none">
               <path
-                d="M768 118C756 151 749 175 772 175Q797 177 808 129L790 184Q777 223 741 197"
+                transform="translate(565 135) rotate(7)"
+                d="M54-79C41-96 4-91 4-69C4-45 56-53 56-26C56 1 18 6 1-12"
               />
+              <path
+                transform="translate(655 145) rotate(10)"
+                d="M4-81V-17Q4 5 24-2M-10-52H21"
+              />
+              <path
+                transform="translate(744 159) rotate(13)"
+                d="M0-56V0 M-1-36C-9-71-54-60-51-24C-48 10-7 8-1-23"
+              />
+              <use href="#letter-r" transform="translate(773 169) rotate(16)" />
             </g>
             <path
               id="letter-e"
@@ -175,7 +182,7 @@
             <g id="lettering">
               <use href="#letter-e" />
               <use href="#bear-type" />
-              <use href="#city-type" />
+              <use href="#star-type" />
             </g>
             <g id="daisy">
               <path
@@ -201,9 +208,9 @@
             />
             <use
               href="#glow"
-              transform="translate(791 70) rotate(9) scale(1.15)"
+              transform="translate(800 68) rotate(9) scale(.92)"
             />
-            <use href="#glow" transform="translate(839 118) scale(.56)" />
+            <use href="#glow" transform="translate(849 97) scale(.54)" />
           </g>
           <use
             href="#lettering"
@@ -233,15 +240,16 @@
           <use href="#letter-e" stroke="#794530" stroke-width="18" />
           <use href="#bear-type" stroke="#794530" stroke-width="22" />
           <use
-            href="#city-type"
+            href="#star-type"
             stroke="#22605b"
             stroke-width="22"
             transform="translate(0 4)"
           />
-          <use href="#city-type" stroke="#309d95" stroke-width="22" />
+          <use href="#star-type" stroke="#309d95" stroke-width="22" />
           <path
-            d="M678 69C668 58 654 44 667 35Q678 28 684 41Q697 30 705 42C711 53 693 64 678 69Z"
-            fill="#ff8479"
+            transform="translate(730 59) rotate(12)"
+            d="M-6-23Q0-36 6-23L12-12L25-10Q38-8 28 2L19 11L21 24Q23 36 11 30L0 24L-12 30Q-24 35-21 23L-19 11L-28 2Q-38-8-25-10L-12-12Z"
+            fill="#ffb733"
             stroke="#fffae8"
             stroke-width="8"
           />
@@ -364,7 +372,7 @@
       </dialog>
     </main>
     <header>
-      <strong>Br. Bear City</strong>
+      <strong>Br. Bear Star</strong>
       <nav id="views" aria-label="角色選擇"></nav>
       <aside>
         <time id="watch-time" hidden></time>

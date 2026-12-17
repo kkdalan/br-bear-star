@@ -15,4 +15,4 @@ const inline = html
     /<link rel="stylesheet" [^>]*href="([^"]+)"[^>]*>/,
     (_, file) => "<style>" + readFileSync("dist/" + file, "utf8") + "</style>",
   );
-writeFileSync("BrBearCity.html", inline);
+writeFileSync("BrBearStar.html", inline);

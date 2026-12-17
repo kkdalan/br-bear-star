@@ -83,7 +83,7 @@ export async function checkMenu(page) {
   await key("ArrowDown");
   await key("ArrowRight");
   assert.equal(
-    await page.evaluate(() => localStorage.getItem("BrBearCity.keyboard")),
+    await page.evaluate(() => localStorage.getItem("BrBearStar.keyboard")),
     "wasd",
   );
   await key("ArrowDown");
@@ -94,7 +94,7 @@ export async function checkMenu(page) {
   await key("ArrowRight");
   assert.equal(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("BrBearCity.preferences")).speed,
+      () => JSON.parse(localStorage.getItem("BrBearStar.preferences")).speed,
     ),
     2,
   );

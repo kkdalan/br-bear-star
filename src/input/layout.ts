@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "../save/storage";
 export const layouts = [
   {
     id: "wasd",
@@ -25,10 +26,9 @@ export const layouts = [
   },
 ] as const;
 type Layout = (typeof layouts)[number];
-const preference = "BrBearCity.keyboard";
 function readLayout(): Layout {
   try {
-    const id = localStorage.getItem(preference);
+    const id = readStored("keyboard");
     return layouts.find((layout) => layout.id === id) ?? layouts[0];
   } catch {
     return layouts[0];
@@ -38,7 +38,7 @@ export let currentLayout = readLayout();
 export function chooseLayout(layout: Layout) {
   currentLayout = layout;
   try {
-    localStorage.setItem(preference, layout.id);
+    writeStored("keyboard", layout.id);
   } catch {
     // The chosen layout still works for this session without storage.
   }

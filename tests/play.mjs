@@ -216,7 +216,8 @@ try {
   await checkMenu(page);
   await checkArchipelago(page);
   await checkClock(page);
-  await page.goto(pathToFileURL("BrBearCity.html").href);
+  await page.goto(pathToFileURL("BrBearStar.html").href);
+  assert.equal(await page.title(), "Br. Bear Star · 蜜灣群島");
   await page.click("#play");
   await showButtons(page);
   await checkOfflineWatch(page);
