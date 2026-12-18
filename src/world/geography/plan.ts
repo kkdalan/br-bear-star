@@ -330,21 +330,29 @@ export interface Port {
   name: string;
   id: string;
 }
-export const seaRoutes: { from: Port; to: Port; seconds: number }[] = [
+export const seaRoutes: {
+  from: Port;
+  to: Port;
+  seconds: number;
+  current: number;
+}[] = [
   {
     from: { id: "west", at: [-294, -105], sea: [-304, -105], name: "暮潮港" },
     to: { id: "cinder", at: [-571, -105], sea: [-561, -105], name: "火焰山" },
     seconds: 14,
+    current: 19,
   },
   {
     from: { id: "north", at: [35, -344], sea: [35, -354], name: "北風港" },
     to: { id: "ice", at: [35, -476], sea: [35, -466], name: "冰雪王國" },
     seconds: 10,
+    current: -14,
   },
   {
     from: { id: "lagoon", at: [73, 139], sea: [83, 139], name: "珍珠海域" },
     to: { id: "shoals", at: [279, 139], sea: [269, 139], name: "月牙礁" },
     seconds: 12,
+    current: 16,
   },
 ];
 // Unoccupied stopping places. Keep the sight line across the path open for

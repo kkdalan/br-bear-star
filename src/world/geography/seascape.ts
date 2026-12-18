@@ -5,7 +5,7 @@ import { sequence } from "../archipelago/sites";
 import { boulder } from "../../render/stone";
 import { focus } from "../../render/weather";
 import { coastAt } from "./field";
-import { seaRoutes } from "./plan";
+import { seaCourses } from "./seaCourse";
 
 function gull() {
   const bird = new T.Group();
@@ -71,17 +71,9 @@ export function seascape(scene: T.Scene) {
         v = z + Math.sin(a) * d * 0.7;
       if (coastAt(u, v) > -w - 4) continue;
       if (
-        seaRoutes.some(({ from, to }) => {
-          const [p, q] = from.sea,
-            [s, t] = to.sea;
-          return (
-            Math.hypot(
-              u - T.MathUtils.clamp(u, Math.min(p, s), Math.max(p, s)),
-              v - T.MathUtils.clamp(v, Math.min(t, q), Math.max(t, q)),
-            ) <
-            w + 9
-          );
-        })
+        seaCourses.some(({ trace }) =>
+          trace.some(([x, z]) => Math.hypot(u - x, v - z) < w + 9),
+        )
       )
         continue;
       stone.position.set(u, seaLevel - 0.15, v);

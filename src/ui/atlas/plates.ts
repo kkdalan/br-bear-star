@@ -13,6 +13,7 @@ function project(x: number, z: number) {
   const { cx, cy, scale } = plates[landmass(x, z)];
   return new Vector2(cx + x * scale, cy + z * scale);
 }
+const straitWidth = 18;
 const sails = seaRoutes.map(({ from, to }) => {
   const a = project(...from.sea),
     b = project(...to.sea);
@@ -26,7 +27,7 @@ export function paper(x: number, z: number) {
   for (const r of sails) {
     const t = r.horizontal ? (x - r.x) / r.dx : (z - r.z) / r.dz;
     const offset = r.horizontal ? z - r.z : x - r.x;
-    if (t > 0 && t < 1 && Math.abs(offset) < 9) {
+    if (t > 0 && t < 1 && Math.abs(offset) < straitWidth) {
       const p = r.a.clone().lerp(r.b, t);
       if (r.horizontal) p.y += offset;
       else p.x += offset;
@@ -42,7 +43,7 @@ export function world(u: number, v: number): Point {
     const offset = horizontal
       ? v - a.y - (b.y - a.y) * t
       : u - a.x - (b.x - a.x) * t;
-    if (Math.abs(offset) < 9)
+    if (Math.abs(offset) < straitWidth)
       return [
         x + dx * t + (horizontal ? 0 : offset),
         z + dz * t + (horizontal ? offset : 0),

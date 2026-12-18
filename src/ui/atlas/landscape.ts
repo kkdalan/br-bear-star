@@ -2,6 +2,7 @@ import { palaceMark } from "./seaInk";
 import { heads } from "../../world/regions/lagoon/shoals";
 import { tideway } from "../../world/regions/lagoon/channels";
 import { reefs } from "../../world/geography/seaMarks";
+import { seaCourses } from "../../world/geography/seaCourse";
 import artURL from "./vignettes.png";
 import {
   roads,
@@ -452,12 +453,13 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
     }
     c.lineCap = "round";
   }
-  for (const { from, to } of seaRoutes) {
-    if (to.id === "shoals") continue;
-    const [x, z] = from.sea,
-      [u, v] = to.sea;
-    c.setLineDash([1, 6]);
-    line([xy(x, z), xy(u, v)], "#573f30", 2.5);
+  for (const { from, to, trace } of seaCourses) {
+    c.setLineDash([5, 5]);
+    line(
+      trace.map(([x, z]) => xy(x, z)),
+      "#284c60",
+      2.5,
+    );
     c.setLineDash([]);
     for (const p of [from, to]) {
       const [a, b] = xy(...p.at);

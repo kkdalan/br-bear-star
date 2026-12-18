@@ -499,14 +499,19 @@ function frame(now: number) {
   if (travel.ferry) {
     const { yaw, position } = travel.ferry;
     const cam = orbit.camera;
-    const a = yaw + 1.12;
+    const forwardX = Math.sin(yaw),
+      forwardZ = Math.cos(yaw);
     const distance = 14.7 * Math.max(1, 1.18 / cam.aspect);
     cam.position.set(
-      position.x - distance * Math.sin(a),
+      position.x - distance * forwardX,
       position.y + 5.65,
-      position.z - distance * Math.cos(a),
+      position.z - distance * forwardZ,
     );
-    cam.lookAt(position.x, position.y + 2.85, position.z);
+    cam.lookAt(
+      position.x + 4 * forwardX,
+      position.y + 2.85,
+      position.z + 4 * forwardZ,
+    );
     cam.zoom = 0.78;
     cam.updateProjectionMatrix();
   }
