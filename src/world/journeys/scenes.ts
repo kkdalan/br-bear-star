@@ -14,7 +14,8 @@ import { iceCourt } from "../regions/glacier/scene";
 import { caldera } from "../regions/volcano/scene";
 import { crescent } from "../regions/lagoon/crescent";
 import { tideGarden } from "../regions/lagoon/scene";
-import { outerSeabed, pearlReef } from "../regions/reef/scene";
+import { outerSeabed } from "../regions/reef/shelf";
+import { pearlReef } from "../regions/reef/scene";
 import { nightGarden } from "../regions/stars/scene";
 import { cloudApproach } from "../regions/heaven/approach";
 import { sanctuary } from "../regions/heaven/scene";
@@ -70,10 +71,12 @@ export function stageManager(
         for (const f of weather) f(t);
       };
     } else if (layer === "underwater") {
-      hits.push(makeLand(set, reef), outerSeabed(set, reef));
+      const shelf = outerSeabed(set);
+      hits.push(makeLand(set, reef), shelf.floor);
       const water = canopy(set),
         swim = pearlReef(set, reef);
       update = (t) => {
+        shelf.update();
         water(t);
         swim(t);
       };

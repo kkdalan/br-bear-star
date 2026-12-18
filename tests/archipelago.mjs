@@ -47,6 +47,32 @@ export async function checkArchipelago(page) {
     }
     // Cross the river beside the lighthouse bridge, then check a lake and open sea.
     const { seaLevel } = await import("/src/world/regions/lagoon/basin.ts");
+    // The river, lake and open sea need distinct beds. All three plus
+    // the inset lagoon and reef channel must allow a direct dive.
+    const { below } = await import("/src/world/geography/waterCoordinates.ts");
+    const { seafloor, reefWaterline, inlet } = await import(
+      "/src/world/regions/reef/profile.ts"
+    );
+    const soundings = [
+      [10, -35],
+      [-67, -162],
+      [35, -403],
+      [56, 132],
+      [292, 143],
+      [356, 103],
+    ];
+    const [riverDepth, lakeDepth, seaDepth] = soundings.map(([x, z]) => {
+      const [u, v] = below(x, z);
+      const depth = seaLevel - heightAt(x, z);
+      const column = reefWaterline - seafloor(u, v + inlet);
+      if (!(depth > 0.4 && column > 2.5)) issues.push("water column " + [x, z]);
+      return depth;
+    });
+    if (!(riverDepth < lakeDepth && lakeDepth < seaDepth))
+      issues.push("flat seabed");
+    const rock = p(229, -67);
+    for (let i = 0; i < 100; i++) move(rock, p(0, -0.1));
+    if (heightAt(rock.x, rock.z) <= seaLevel) issues.push("rocky landing");
     const river = p(10, -25);
     for (let i = 0; i < 100; i++) move(river, p(0, -0.1));
     for (const spot of [river, p(-64, -154), p(35, -403)]) {

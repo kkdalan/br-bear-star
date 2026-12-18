@@ -1,8 +1,11 @@
 import * as T from "three";
+import { shores } from "./plan";
+import { rockCoast, inlandWater } from "./bathymetry";
+import { surfaceHeight } from "./relief";
 import { offshoreRocks } from "./seaMarks";
 import { seaLevel } from "../regions/lagoon/basin";
 import { sequence } from "../archipelago/sites";
-import { boulder } from "../../render/stone";
+import { boulder, masonry } from "../../render/stone";
 import { focus } from "../../render/weather";
 
 function gull() {
@@ -45,11 +48,73 @@ function gull() {
   }
   return bird;
 }
+// Loose fragments left by eroding headlands. Keep the stones low so the
+// continuous shelf, including the gaps between clusters, remains walkable.
+function strand(scene: T.Scene) {
+  const rand = sequence(50329);
+  const fragments = [];
+  const frame = new T.Object3D();
+  for (const bank of shores)
+    for (let i = 0; i < bank.length; i++) {
+      const [x, z] = bank[i],
+        [a, b] = bank[(i + 1) % bank.length];
+      const stone = rockCoast(x, z);
+      const gravel = inlandWater(x, z);
+      if (stone < 0.26 && gravel < 0.6) continue;
+      const direction = Math.atan2(x - a, b - z);
+      const tint = new T.Color(
+        x < -440
+          ? 0x50515a
+          : z < -418
+            ? 0x9aa9af
+            : gravel > 0.6
+              ? 0x948068
+              : 0x847d73,
+      );
+      for (let k = 0; k < 13; k++) {
+        const t = rand(),
+          u = x + (a - x) * t + rand() * 2 - 1,
+          v = z + (b - z) * t + rand() * 2 - 1;
+        const y = surfaceHeight(u, v);
+        if (y < seaLevel - 0.24 || y > seaLevel + 1.1) continue;
+        const w = 0.08 + (0.19 + stone * 0.65) * rand() ** 3;
+        frame.position.set(u, y - w * 0.11, v);
+        frame.rotation.set(
+          (rand() - 0.5) * 0.4,
+          direction + rand() * 0.75,
+          (rand() - 0.5) * 0.4,
+        );
+        frame.scale.set(
+          w * (0.47 + rand() * 0.29),
+          w * (0.25 + 0.18 * rand()),
+          w,
+        );
+        frame.updateMatrix();
+        fragments.push({
+          matrix: frame.matrix.clone(),
+          color: tint.clone().multiplyScalar(0.56 + 0.82 * rand()),
+        });
+      }
+    }
+  const scatter = new T.InstancedMesh(
+    new T.DodecahedronGeometry(1),
+    masonry(true),
+    fragments.length,
+  );
+  scatter.receiveShadow = true;
+  fragments.forEach(({ matrix, color }, i) => {
+    scatter.setMatrixAt(i, matrix);
+    scatter.setColorAt(i, color);
+  });
+  scatter.name = "strand-gravel";
+  scene.add(scatter);
+}
 export function seascape(scene: T.Scene) {
+  strand(scene);
   const rand = sequence(889);
   const rock = new T.InstancedMesh(
     boulder(),
-    new T.MeshStandardMaterial({ roughness: 0.83 }),
+    masonry(true),
     offshoreRocks.length,
   );
   rock.receiveShadow = true;

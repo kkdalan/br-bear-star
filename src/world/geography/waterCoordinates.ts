@@ -1,7 +1,7 @@
 import { bounds, centres } from "./plan";
 import { pearlLight, ravine } from "../regions/lagoon/channels";
 import type { Point } from "../regions/types";
-import { inlet } from "../regions/reef/profile";
+export const inlet = 110;
 
 // Keep the existing reef survey and saves in their local coordinates.
 // The luminous pool sits directly over the first bend in the trench.

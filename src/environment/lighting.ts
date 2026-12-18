@@ -122,7 +122,7 @@ export function lighting(scene: T.Scene) {
     axis.normalize();
     fog.density = 0.0068;
     if (layer === "underwater") {
-      const depth = deepWater(focus.z, focus.y);
+      const depth = deepWater(focus.y);
       const radius = Math.hypot(focus.x, focus.z + inlet - palaceZ);
       const market =
         T.MathUtils.smoothstep(radius, 23, 46) *

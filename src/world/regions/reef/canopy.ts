@@ -38,6 +38,6 @@ export function canopy(scene: T.Scene) {
   scene.add(dome);
   return (t: number) => {
     clock.value = t;
-    water.uniforms.depth.value = deepWater(focus.value.z, focus.value.y);
+    water.uniforms.depth.value = deepWater(focus.value.y);
   };
 }

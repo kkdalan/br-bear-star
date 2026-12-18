@@ -33,20 +33,20 @@ export const mapsReady = Promise.all(pending);
 export function terrainMaterial(
   map: T.Texture,
   biome = "green",
-  hasSandbars = false,
+  coastal = false,
 ) {
   const volcanic = biome === "lava",
     reef = biome === "ocean",
     snow = biome === "snow",
-    dunes = hasSandbars && biome === "green";
+    dunes = coastal && biome === "green";
   const mat = new T.MeshStandardMaterial({
     map,
     roughness: snow ? 0.79 : 0.97,
   });
-  mat.customProgramCacheKey = () =>
-    "soil-" + biome + (dunes ? "-sandbars" : "");
+  mat.customProgramCacheKey = () => "soil-" + biome + (coastal ? "-coast" : "");
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, weather, {
+      bedrock: { value: textures.rock },
       fertile: {
         value: snow
           ? textures.snow
@@ -59,22 +59,22 @@ export function terrainMaterial(
       dry: { value: volcanic ? textures.scree : textures.beach },
       grains: { value: textures.scree },
     });
-    const v = "varying vec3 soil;\n" + (dunes ? "varying float bank;\n" : "");
+    const v = "varying vec3 soil;\n" + (coastal ? "varying vec2 shore;\n" : "");
     s.vertexShader =
-      (dunes ? "attribute float dune;\n" : "") +
+      (coastal ? "attribute vec2 coast;\n" : "") +
       v +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `
       #include <begin_vertex>
-      ${dunes ? "bank=dune;" : ""}
+      ${coastal ? "shore=coast;" : ""}
       soil=position.xzy*vec3(1.,1.,-1.);
     `,
       );
     s.fragmentShader =
       v +
       air +
-      "uniform sampler2D fertile, dry, grains;\n" +
+      "uniform sampler2D fertile, dry, grains, bedrock;\n" +
       s.fragmentShader
         .replace(
           "#include <map_fragment>",
@@ -126,6 +126,7 @@ export function terrainMaterial(
       ${
         dunes
           ? `
+      float bank=shore.x;
       float drift=eddy(xz*.52);
       float drySand=smoothstep(.055,.42,soil.y-(${seaLevel})+.14*(drift-.5)+.07*distortion.x);
       float wind=dot(xz,vec2(19.,8.))+2.2*sin(.87*xz.y+.26*xz.x)+drift*5.+distortion.y*.85;
@@ -139,12 +140,34 @@ export function terrainMaterial(
       }
       `
       }
+      ${
+        coastal
+          ? `
+      float tide=soil.y-(${seaLevel})+.09*(mottling-.5)+.075*distortion.y;
+      float wet=1.-smoothstep(.04,.52,tide);
+      vec3 facing=abs(normalize(cross(dFdx(soil),dFdy(soil))));
+      vec3 weights=pow(facing,vec3(4.));
+      weights/=max(.001,dot(weights,vec3(1.)));
+      vec3 stone=texture2D(bedrock,soil.zy*.25).rgb*weights.x+
+                 texture2D(bedrock,soil.xz*.25).rgb*weights.y+
+                 texture2D(bedrock,soil.xy*.25).rgb*weights.z;
+      float strataPhase=soil.y*6.4+.51*xz.x+.24*xz.y+1.9*mottling+.46*distortion.x;
+      float strata=smoothstep(-.99,-.69,sin(strataPhase));
+      float outcrop=smoothstep(.08,.81,shore.y+.24*(mottling-.5));
+      vec3 strataTint=${volcanic ? "vec3(.35,.39,.44)" : snow ? "vec3(.65,.84,1.15)" : "vec3(.86,.9,.94)"};
+      vec3 cliff=(stone+.053)*strataTint*(.63+.37*strata);
+      cliff*=mix(vec3(1.),vec3(.44,.56,.52),wet);
+      diffuseColor.rgb=mix(diffuseColor.rgb,cliff,outcrop);
+      relief=mix(relief,stone.g*3.1+.21*strata,outcrop);
+      `
+          : ""
+      }
     `,
         )
         .replace(
           "#include <roughnessmap_fragment>",
           `#include <roughnessmap_fragment>
-          ${dunes ? "roughnessFactor=mix(roughnessFactor,.52,bank*(1.-drySand));" : ""}`,
+          ${coastal ? "roughnessFactor=mix(roughnessFactor,.5,wet*max(outcrop,shore.x));" : ""}`,
         )
         .replace(
           "#include <normal_fragment_maps>",

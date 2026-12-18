@@ -2,34 +2,52 @@ import * as T from "three";
 import type { SkyUniforms } from "../../environment/lighting";
 import { air, weather, paws } from "../../render/weather";
 import { shoreMirror } from "../../render/shoreMirror";
-import { lagoon, shoals } from "../regions";
-import {
-  pearlLight,
-  channelDistance,
-  tideway,
-} from "../regions/lagoon/channels";
+import { shoals } from "../regions";
+import { pearlLight } from "../regions/lagoon/channels";
 import { seaLevel } from "../regions/lagoon/basin";
 import type { embark } from "../geography/ferries";
 import { bounds } from "../geography/plan";
-import { shoreGrid } from "../geography/seaMarks";
+import { surfaceHeight } from "../geography/relief";
+import { inlandWater, poolAt, rockCoast } from "../geography/bathymetry";
+import { shoreGrid, offshoreRocks } from "../geography/seaMarks";
 import { stride, rows } from "../geography/field";
 
 export function sea(scene: T.Scene, sky: SkyUniforms) {
-  const chart = new T.DataTexture(
-    Uint8Array.from(shoreGrid, (d) => Math.round(127.5 - d * 3.98)),
-    stride,
-    rows,
-    T.RedFormat,
-  );
-  for (let z = -40; z <= 40; z++)
-    for (let x = -44; x <= 43; x++) {
-      const d = channelDistance(x, z, tideway);
-      if (d < 7) {
-        const i =
-          (z + shoals.z - bounds.north) * stride + x + shoals.x - bounds.west;
-        chart.image.data![i] = Math.round(127.5 + Math.max(-1, 4.5 - d) * 3.98);
+  // Store surf distance, square-root depth, estuary mix and breaker
+  // exposure together. Depth comes from the terrain, including inland pools.
+  const data = new Uint8Array(stride * rows * 4);
+  for (let i = 0; i < shoreGrid.length; i++) {
+    const x = bounds.west + (i % stride),
+      z = bounds.north + Math.floor(i / stride);
+    const depth = seaLevel - surfaceHeight(x, z);
+    const d = -Math.min(shoreGrid[i], poolAt(x, z)?.bank ?? Infinity);
+    data[4 * i] = Math.round(127.5 + d * 3.98);
+    data[4 * i + 1] = Math.round(255 * Math.sqrt(Math.max(0, depth) / 64));
+    data[4 * i + 2] = Math.round(255 * inlandWater(x, z));
+    data[4 * i + 3] = Math.abs(d) < 8 ? Math.round(255 * rockCoast(x, z)) : 0;
+  }
+  for (const { x, z, r, angle } of offshoreRocks) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    for (let v = Math.floor(z - r - 3); v <= z + r + 3; v++)
+      for (let u = Math.floor(x - r - 3); u <= x + r + 3; u++) {
+        if (
+          u < bounds.west ||
+          v < bounds.north ||
+          u > bounds.east ||
+          v > bounds.south
+        )
+          continue;
+        const a = (u - x) * c - (v - z) * s,
+          b = (u - x) * s + (v - z) * c;
+        const edge = Math.hypot(a, b / 0.81) - r;
+        if (edge > 3) continue;
+        const j = 4 * ((v - bounds.north) * stride + u - bounds.west);
+        data[j] = Math.min(data[j], Math.round(127.5 + edge * 3.98));
+        data[j + 3] = 255;
       }
-    }
+  }
+  const chart = new T.DataTexture(data, stride, rows, T.RGBAFormat);
   chart.magFilter = chart.minFilter = T.LinearFilter;
   chart.needsUpdate = true;
   const shores = { value: chart };
@@ -110,21 +128,26 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       vec3 eye=normalize(cameraPosition-seaPoint);
       float dist=distance(cameraPosition,seaPoint);
       vec2 shoreUV=(p-vec2(${bounds.west}.0,${bounds.north}.0)+.5)/vec2(${stride}.0,${rows}.0);
-      float d=(texture2D(shores,shoreUV).r-.5)*64.;
-      vec2 bay=p-vec2(${lagoon.x.toFixed(1)},${lagoon.z.toFixed(1)});
+      vec4 survey=texture2D(shores,shoreUV);
+      float d=(survey.r-.5)*64.;
+      float depth=64.*survey.g*survey.g;
+      float river=survey.b;
+      float breakers=survey.a;
+      float outside=length(max(abs(shoreUV-.5)-.5,vec2(0.))*vec2(${stride}.0,${rows}.0));
+      depth=mix(depth,34.,smoothstep(0.,70.,outside));
+      d+=outside;
+      breakers*=1.-smoothstep(0.,12.,outside);
       // Bioluminescence lives on the same moving surface as the reflections.
       // Its footprint shares the dive coordinates, without an outline or beam.
       vec2 pool=(p-vec2(${shoals.x.toFixed(1)},${shoals.z.toFixed(1)})-vec2(${pearlLight.x.toFixed(2)},${pearlLight.z.toFixed(2)}))/${pearlLight.r.toFixed(2)};
-      float cove=length(vec2(bay.x*.87,bay.y+7.))+.38*sin(bay.x*.76)+.37*sin(bay.y*1.13+bay.x*.41);
-      float trail=length(vec2(min(bay.x-5.,0.),bay.y+9.+sin(bay.x*.4)*1.1+max(bay.x-8.,0.)*.21));
-      if(abs(bay.x)<25.)d=max(d,max(7.-cove,2.89-trail));
       float h=ripples(p,t),eps=.043+min(dist*.0018,.26);
       vec2 tilt=(vec2(ripples(p+vec2(eps,0),t),ripples(p+vec2(0,eps),t))-h)/eps;
+      tilt*=1.-.4*river;
       float wake=0.;
       for(int i=0;i<3;i++){
         vec2 r=p-paws[i].xz;
         float f=length(r);
-        float front=smoothstep(.18,.51,f)*(1.-smoothstep(.58,2.25,f))*(1.-smoothstep(.55,1.34,abs(paws[i].y-seaPoint.y)));
+        float front=smoothstep(.18,.51,f)*(1.-smoothstep(.58,2.25,f))*(1.-smoothstep(.55,1.34,abs(paws[i].y+.65-seaPoint.y)));
         tilt+=r/max(f,.001)*front*.12*cos(19.*f-5.1*t);
         wake+=front*max(0.,sin(18.*f-5.1*t+5.6*h+dot(tilt,r)*2.));
       }
@@ -151,8 +174,17 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       vec3 R=reflect(-eye,N);
       float grazing=pow(1.-clamp(dot(eye,N),0.,1.),3.4);
       float value=eddy(p*.74-t*.23);
-      float reef=1.-smoothstep(-.74,10.,d+value*.62+h*3.);
-      vec3 water=mix(vec3(.007,.096,.173),vec3(.069,.495,.416),reef);
+      float bedNoise=eddy(p*.39+tilt);
+      float shallows=exp(-.45*max(.0,depth+.36*(bedNoise-.5)+h));
+      float cold=smoothstep(330.,465.,-p.y);
+      vec3 shelf=mix(vec3(.076,.55,.486),vec3(.13,.48,.58),cold);
+      vec3 deep=mix(vec3(.013,.18,.245),vec3(.003,.042,.105),smoothstep(1.,26.,depth));
+      vec3 water=mix(deep,shelf,shallows);
+      vec3 stream=mix(vec3(.026,.11,.14),vec3(.165,.36,.235),exp(-.38*depth));
+      water=mix(water,stream,river);
+      float bottom=exp(-1.32*depth)*(1.-grazing);
+      vec3 silt=mix(vec3(.49,.39,.24),vec3(.14,.17,.16),max(breakers,river*.68));
+      water=mix(water,silt*(.58+.65*bedNoise),.61*bottom);
       water*=.86+.21*value+.83*h;
       float aspect=max(R.y,0.);
       vec3 reflected=mix(horizonColor,skyColor,smoothstep(0.,.82,aspect));
@@ -164,6 +196,8 @@ export function sea(scene: T.Scene, sky: SkyUniforms) {
       float lace=billow(p*3.1+tilt+t*.22);
       float edge=d+.19+sin(t*1.31+p.y*.62)*.26+h*3.+.53*(value-.51);
       float foam=(1.-smoothstep(.03,.76,abs(edge)))*smoothstep(.26,.64,lace+tilt.y);
+      float wash=(1.-smoothstep(.18,2.65,abs(edge)))*breakers;
+      foam=(foam+.89*wash*smoothstep(.28,.71,lace+.16*sin(d*4.+t*3.2)))*(1.-river*.64);
       foam+=churn*smoothstep(.29,.69,lace+.08);
       foam+=.54*max(0.,wake)*smoothstep(.28,.69,lace);
       foam+=.43*smoothstep(.66,.76,lace)*smoothstep(.45,.91,value)*(1.-smoothstep(.6,2.6,abs(d)));

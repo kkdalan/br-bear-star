@@ -5,8 +5,9 @@ import { roadAt, coastGrid, index } from "./field";
 import { shoreGrid } from "./seaMarks";
 import { bounds, landmass, peaks, clearings } from "./plan";
 import { seaLevel } from "../regions/lagoon/basin";
+import { shoreWidth, waterDepth, ledgeRise } from "./bathymetry";
+export { shoreWidth };
 const { smoothstep: fade, lerp } = MathUtils;
-export const shoreWidth = 2.4;
 const levels: Record<string, number> = {
   pines: 18,
   forest: 3,
@@ -16,15 +17,10 @@ const levels: Record<string, number> = {
   glacier: 13,
   farm: 2,
 };
-const openWater = seaLevel - 1.5;
-const slopeEnd = 7;
-const height = new Float32Array(coastGrid.length).fill(openWater);
+const height = new Float32Array(coastGrid.length);
 const { west, east, north, south } = bounds;
 function relief(x: number, z: number, d: number) {
-  if (d <= 0) {
-    const shelf = seaLevel - 0.34 * fade(-d, 0, shoreWidth);
-    return lerp(shelf, openWater, fade(-d, shoreWidth, slopeEnd));
-  }
+  if (d <= 0) return seaLevel - waterDepth(x, z);
   if (d > coastGrid[index(x, z)]) {
     // Low wind-shaped crests, with a gentle grade right through the surf.
     const ridge = Math.sin(0.57 * x + 0.28 * z + Math.sin(0.44 * z));
@@ -82,11 +78,16 @@ function relief(x: number, z: number, d: number) {
     );
   }
   const water = seaLevel * (1 - fade(d, 0, 2.65));
-  return Math.min(0, h) + Math.max(0, h) * fade(d, 2, shelfWidth) + water;
+  return (
+    Math.min(0, h) +
+    Math.max(0, h) * fade(d, 2, shelfWidth) +
+    water +
+    ledgeRise(x, z, d)
+  );
 }
 for (let z = north; z <= south; z++)
   for (let x = west, k = index(west, z); x <= east; x++, k++)
-    if (shoreGrid[k] > -slopeEnd) height[k] = relief(x, z, shoreGrid[k]);
+    height[k] = relief(x, z, shoreGrid[k]);
 
 // Grade the approaches to the passes, while leaving the natural relief off
 // the paths. Two bidirectional sweeps propagate the low end of each slope.
@@ -116,7 +117,8 @@ for (const sign of [1, -1, 1, -1]) {
 export function surfaceHeight(x: number, z: number) {
   const a = Math.floor(x),
     b = Math.floor(z);
-  if (a < west || a >= east || b < north || b >= south) return openWater;
+  if (a < west || a >= east || b < north || b >= south)
+    return seaLevel - waterDepth(x, z);
   const i = index(a, b),
     n = east - west + 1,
     u = x - a,

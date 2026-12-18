@@ -37,7 +37,7 @@ export const tideway: Point[] = [
 ];
 export const pearlLight = { x: 32, z: -9, r: 1.86 };
 export const returnPool: Point = [27, -14];
-export function reefBed(x: number, z: number) {
+export function channelProfile(x: number, z: number) {
   const d = channelDistance(x, z, tideway);
   const rough =
     0.43 * Math.sin(x * 0.77 - z * 0.21) + 0.38 * Math.sin(z * 0.51 + x * 0.38);
@@ -46,10 +46,14 @@ export function reefBed(x: number, z: number) {
     0.75 * Math.cos(z * 0.53) +
     rough +
     Math.max(0, 1 - Math.hypot(x - pearlLight.x, z - pearlLight.z) / 11) * 2.4;
-  return (
-    -1.94 +
-    MathUtils.smoothstep(d, width - 2.5, width + 1.8) * (2.1 + rough * 0.21)
-  );
+  const floor =
+    -1.94 -
+    (1.12 + 0.36 * rough) * (1 - MathUtils.smoothstep(d, 0, width - 1.5)) +
+    MathUtils.smoothstep(d, width - 2.5, width + 1.8) * (2.1 + rough * 0.21);
+  return { floor, bank: d - width };
+}
+export function reefBed(x: number, z: number) {
+  return channelProfile(x, z).floor;
 }
 export const ravine: Point[] = [
   [0, 19],

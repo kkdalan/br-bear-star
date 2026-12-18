@@ -1,6 +1,8 @@
 import * as T from "three";
 import { terrainMaterial, grassField } from "../botany/turf";
 import { coastAt } from "./field";
+import { rockCoast } from "./bathymetry";
+import { seaLevel } from "../regions/lagoon/basin";
 import { shoreAt } from "./seaMarks";
 import { surfaceHeight, snowCover } from "./relief";
 import { bounds, roads, landmass, centres, seaRoutes } from "./plan";
@@ -169,14 +171,26 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
       const p = geom.attributes.position,
         normal = geom.attributes.normal;
       const n = new T.Vector3();
-      let dune: Float32Array | undefined;
+      let coast: Float32Array | undefined;
       for (let i = 0; i < p.count; i++) {
         const u = x + side / 2 + p.getX(i),
           v = z + side / 2 - p.getY(i);
-        p.setXYZ(i, u, -v, surfaceHeight(u, v));
-        if (shoreAt(u, v) > -2 && coastAt(u, v) < -3) {
-          dune ??= new Float32Array(p.count);
-          dune[i] = 1;
+        const height = surfaceHeight(u, v);
+        p.setXYZ(i, u, -v, height);
+        const d = coastAt(u, v);
+        if (height > seaLevel - 1.5 && (d < 15 || height < -0.05)) {
+          const stone =
+            d < -2
+              ? 0
+              : rockCoast(u, v) * (1 - T.MathUtils.smoothstep(d, 6, 15));
+          const sand =
+            (1 - stone) *
+            (1 - T.MathUtils.smoothstep(height, seaLevel + 0.4, 0));
+          if (sand || stone) {
+            coast ??= new Float32Array(p.count * 2);
+            coast[2 * i] = sand;
+            coast[2 * i + 1] = stone;
+          }
         }
         n.set(
           surfaceHeight(u - 1, v) - surfaceHeight(u + 1, v),
@@ -185,7 +199,7 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
         ).normalize();
         normal.setXYZ(i, n.x, n.y, n.z);
       }
-      if (dune) geom.setAttribute("dune", new T.BufferAttribute(dune, 1));
+      if (coast) geom.setAttribute("coast", new T.BufferAttribute(coast, 2));
       const cx = x + side / 2,
         cz = z + side / 2;
       const central = cx === 0 && cz === 0;
@@ -209,7 +223,7 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
         terrainMaterial(
           tex,
           biome === "ember" ? "lava" : biome === "frost" ? "snow" : "green",
-          !!dune,
+          !!coast,
         ),
       );
       mesh.receiveShadow = true;
