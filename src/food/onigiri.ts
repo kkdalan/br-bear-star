@@ -1,3 +1,4 @@
+import { texture } from "../render/grain";
 import * as T from "three";
 import { box, shape } from "../core/shapes";
 
@@ -6,7 +7,7 @@ import { box, shape } from "../core/shapes";
 function riceGrains(parent: T.Group) {
   const grains = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
-    new T.MeshStandardMaterial({ roughness: 0.64 }),
+    texture(0xffffff, 0.39, 0.076, 0.13),
     512,
   );
   grains.name = "rice";
@@ -57,10 +58,10 @@ export function onigiri(food: T.Group) {
     bevelSize: 0.052,
     bevelSegments: 6,
   });
-  shape(food, mound, 0xfff6e5, 0, 0, -0.08);
+  shape(food, mound, texture(0xf4e8d2, 0.76, 0.15, 1.45), 0, 0, -0.08);
   riceGrains(food);
   // Fold the nori over the bottom and slightly up the back.
-  const nori = new T.MeshStandardMaterial({ color: 0x223931, roughness: 0.48 });
+  const nori = texture(0x172621, 0.43, 0.81, 1.26);
   box(food, nori, 0, -0.139, 0, 0.238, 0.228, 0.299, 0.013);
   return { width: 0.294, height: 0.303 };
 }

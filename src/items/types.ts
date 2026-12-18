@@ -1,3 +1,5 @@
+import type { Wearable } from "./gear";
+import type { wardrobe } from "./wardrobe";
 import type { Group } from "three";
 import type { CharacterSpec } from "../characters/friends";
 import type { GameClock } from "../environment/clock";
@@ -10,6 +12,8 @@ export type Category =
   | "clothing"
   | "collectible";
 export interface ItemContext {
+  wardrobe: ReturnType<typeof wardrobe>;
+  openDoor: () => void;
   owner: CharacterSpec;
   clock: GameClock;
   airborne: boolean;
@@ -20,6 +24,7 @@ export interface ItemPreview {
   shadow?: number;
   yaw?: number;
   bob?: number;
+  tick?: (time: number) => void;
   dispose?: () => void;
 }
 export interface BagItem {
@@ -28,7 +33,11 @@ export interface BagItem {
   readonly name: string;
   readonly subtitle: string;
   readonly description?: string;
-  readonly icon: { svg: string } | { snack: SnackKind };
+  readonly wear?: Wearable;
+  readonly icon:
+    | { svg: string }
+    | { snack: SnackKind }
+    | { model: () => Group };
   preview(clock: GameClock): ItemPreview;
   action(context: ItemContext): { label: string; use?: () => void };
   // Optional readout in the profile, e.g. a digital clock.

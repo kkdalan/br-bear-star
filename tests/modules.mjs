@@ -123,7 +123,7 @@ export async function checkModules(browser, url) {
         "duplicate item",
       );
       check(
-        contents(cast[1]).every((item) => item.category === "food"),
+        !contents(cast[1]).some((item) => item.id === "watch"),
         "personal item leaked",
       );
       const added = regionAt(115, 20);

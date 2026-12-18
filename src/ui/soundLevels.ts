@@ -10,7 +10,7 @@ export function soundLevels(host: HTMLElement, inMenu: boolean) {
   box.className = "sound-levels";
   box.innerHTML =
     '<div class="sound-bar"><span>' +
-    (inMenu ? "音量" : icon("sound") + "聲音") +
+    (inMenu ? "音量" : icon("sound") + "聲音控制") +
     '</span><button type="button" class="mute-sound"></button></div>' +
     channels
       .map(

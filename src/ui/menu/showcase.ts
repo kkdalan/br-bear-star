@@ -1,3 +1,4 @@
+import { wardrobe } from "../../items/wardrobe";
 import * as T from "three";
 import type { Friend } from "../../characters/friends";
 import { Pose } from "../../animation/pose";
@@ -18,7 +19,12 @@ export function displayRig(source: Friend): Friend {
   root.add(body);
   pair(source.body, body);
   const copy = <U extends T.Object3D>(obj: U) => nodes.get(obj)! as U;
+  const torso = copy(source.torso),
+    arms = source.arms.map(copy),
+    paws = source.paws.map(copy);
   return {
+    torso,
+    wardrobe: wardrobe(torso, arms, paws),
     spec: source.spec,
     root,
     body,
@@ -26,8 +32,8 @@ export function displayRig(source: Friend): Friend {
     tail: copy(source.tail),
     restingMouth: source.restingMouth && copy(source.restingMouth),
     legs: source.legs.map(copy),
-    arms: source.arms.map(copy),
-    paws: source.paws.map(copy),
+    arms,
+    paws,
     eyes: source.eyes.map(copy),
     lids: source.lids.map(copy),
     ears: source.ears.map(copy),
@@ -227,6 +233,7 @@ export function showcase(canvas: HTMLCanvasElement) {
         0,
         0,
       );
+    model?.tick?.(t);
     pivot.position.y = Math.sin(t * 2.4) * (model?.bob ?? 0);
     angle = reduced.matches ? yaw : T.MathUtils.damp(angle, yaw, 18, dt);
     scale = reduced.matches ? zoom : T.MathUtils.damp(scale, zoom, 15, dt);

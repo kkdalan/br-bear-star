@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 export async function checkEating(page) {
   const key = (code) => page.keyboard.press(code);
-  const wait = (test) => page.waitForFunction(test, null, { timeout: 6000 });
+  const wait = (test) => page.waitForFunction(test, null, { timeout: 16000 });
   const open = () =>
     page.getByRole("button", { name: "吃東西", exact: true }).click();
   const tray = page.locator("#snack-tray");
@@ -90,27 +90,29 @@ export async function checkEating(page) {
         const mouth = f.head.getObjectByName("eating-mouth");
         const chewingPeaks = [];
         let biting = false,
-          bites = 0,
-          chewing = false;
+          bites = 0;
         let crumbsSeen = false,
           heartSeen = false;
-        for (let frame = 1; frame <= 280; frame++) {
+        for (let frame = 1; frame <= 360; frame++) {
           a.tick(frame / 60, 1 / 60);
           const props = f.body.getObjectByName("snack-props");
           if (menu[kind].motion === "bite") {
             const opening = mouth.visible ? mouth.scale.y : 0;
             if (!biting && opening > 0.8) bites++;
             biting = opening > 0.8;
-            if (frame >= 80 && !chewing && opening > 0.4) {
+            if (a.eating.cue === "chew") {
               chewingPeaks.push(frame);
             }
-            chewing = opening > 0.4;
-            if (
-              frame >= 100 &&
-              frame <= 200 &&
-              (!meal.visible || meal.position.y > 0.86)
-            )
-              issues.push(label + " raised food again at " + frame);
+
+            if ([90, 170, 250].includes(frame)) {
+              const count = (frame - 10) / 80;
+              if (
+                !meal.visible ||
+                meal.userData.bites !== count ||
+                !meal.getObjectByName("crumb-interior")
+              )
+                issues.push(label + " bite " + count);
+            }
           }
           if (frame === 30 || frame === 64 || frame === 133) {
             for (const [i, paw] of f.paws.entries()) {
@@ -134,19 +136,14 @@ export async function checkEating(page) {
             );
             if (mouth.distanceTo(straw) > 0.015) issues.push(label + " straw");
           }
-          if (
-            frame === 90 &&
-            (menu[kind].motion === "sip"
-              ? meal.scale.x !== 1
-              : meal.scale.x >= 0.9)
-          )
-            issues.push(label + " portion");
+          if (meal.visible && meal.scale.toArray().some((k) => k !== 1))
+            issues.push(label + " shrank at " + frame);
           crumbsSeen ||= props.getObjectByName("crumb").visible;
           heartSeen ||= props.getObjectByName("heart").visible;
         }
         if (
           menu[kind].motion === "bite" &&
-          (bites !== 1 ||
+          (bites !== 3 ||
             chewingPeaks.length !== 3 ||
             chewingPeaks.some(
               (frame, i) => i > 0 && frame - chewingPeaks[i - 1] < 38,
@@ -171,6 +168,6 @@ export async function checkEating(page) {
   });
   assert.deepEqual(issues, []);
   console.log(
-    "PASS: snack tray, keyboard, pause, one bite and three slow chews, interruptions, paw contact, straws, recovery for all 18 meals",
+    "PASS: snack tray, keyboard, pause, three bites with distinct cut edges, steady scale and chewing, interruptions, paw contact, straws, recovery for all 18 meals",
   );
 }

@@ -1,3 +1,4 @@
+import { placePortal } from "./animation/portal";
 import { audio } from "./audio/gameAudio";
 import { GameClock } from "./environment/clock";
 import { lighting } from "./environment/lighting";
@@ -177,7 +178,7 @@ function arrive(
   const [u, v] = landing;
   const floor = heightAt(u, v, hero.onCloud);
   hero.pos.set(u, floor, v);
-  if (swimming) {
+  if (swimming || hero.afloat) {
     if (fromWaterline) hero.swimming.reset(true, reefWaterline - floor - 3);
     hero.pos.y = hero.swimming.float(0, 0, floor, hero.submerged);
   }
@@ -264,7 +265,15 @@ function offerSnack(kind: SnackKind) {
   hero.eating.start(kind, orbit.yaw);
 }
 const snacks = snackTray(renderer, offerSnack);
+let entrance: ReturnType<typeof placePortal> | undefined;
 function action(k: string) {
+  if (entrance) {
+    if (k === "Escape") {
+      entrance.dispose();
+      entrance = undefined;
+    }
+    return;
+  }
   if (travel.busy) return;
   if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
   if (k === "Escape") {
@@ -283,6 +292,7 @@ function action(k: string) {
   }
   if (map.open) return;
   if (k === "KeyF") return travel.interact();
+  if (k === "KeyP") return pauseMenu.openDoor();
   if (k === "KeyT") return pauseMenu.show("travel");
   if (k === "Tab") {
     pauseMenu.show();
@@ -337,6 +347,12 @@ const pauseMenu = gameMenu({
   resize,
   refreshKeys: shortcuts.refresh,
   travel: travel.go,
+  teleport: travel.teleport,
+  placeDoor() {
+    stopInput();
+    walk.cancel();
+    entrance = placePortal(scene, renderer, actors[active], actors, orbit.yaw);
+  },
   stopInput,
 });
 const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
@@ -353,7 +369,12 @@ const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
   orbit.center.y = heightAt(orbit.center.x, orbit.center.z, a.onCloud) + 1.49;
 });
 const paused = () =>
-  title.open || map.open || shortcuts.open || snacks.open || pauseMenu.open;
+  !!entrance ||
+  title.open ||
+  map.open ||
+  shortcuts.open ||
+  snacks.open ||
+  pauseMenu.open;
 const clearInput = setup(
   action,
   () => paused() || travel.busy,
@@ -372,10 +393,10 @@ const cancelPointer = scenePointer(
     if (walk.target) audio.tap();
   },
 );
-function landscape() {
+function landscape(camera = orbit.camera) {
   seconds.value = time;
   focus.value.copy(actors[active].pos);
-  viewpoint.copy(orbit.camera.position);
+  viewpoint.copy(camera.position);
   for (const [index, paw] of paws.value.entries()) {
     const actor = actors[index];
     if (actor && actor.model.root.visible) paw.copy(actor.pos);
@@ -429,6 +450,23 @@ function frame(now: number) {
     title.animate(time, dt);
     landscape();
     draw(title.camera);
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (entrance && !document.hidden) {
+    time += dt;
+    const done = entrance.render(dt, time, (camera, target) => {
+      const actor = actors[active];
+      light.update(clock.minutes, actor.pos, actor.layer);
+      landscape(camera);
+      updateOcclusion(scenery, camera.position, target, actor.pos);
+      draw(camera);
+    });
+    if (done) {
+      entrance.dispose();
+      entrance = undefined;
+      pauseMenu.openDoor();
+    }
     requestAnimationFrame(frame);
     return;
   }

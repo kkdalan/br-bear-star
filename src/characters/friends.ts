@@ -1,3 +1,4 @@
+import { wardrobe } from "../items/wardrobe";
 import type { BagItem } from "../items/types";
 import type { Abilities } from "./abilities";
 import * as T from "three";
@@ -144,6 +145,8 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   });
   return {
     spec,
+    torso,
+    wardrobe: wardrobe(torso, arms, paws),
     restingMouth,
     root,
     body,

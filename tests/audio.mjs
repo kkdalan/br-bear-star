@@ -53,7 +53,7 @@ async function offline() {
     assert(await page.evaluate(() => !window.rms || rms() < 0.00001));
   };
   const menu = page.locator("#game-menu");
-  const sound = menu.locator(".menu-row").filter({ hasText: "聲音" });
+  const sound = menu.locator(".menu-row").filter({ hasText: "聲音控制" });
   const start = page.locator("#shortcuts");
   const bar = (panel, key) => panel.locator("input[name=" + key + "]");
   await page.locator("#system-settings").tap();
@@ -203,7 +203,7 @@ async function actions(url) {
       await cues(),
       kind === "drink"
         ? ["sip", "sip", "sip", "gulp", "sparkle"]
-        : [kind, "chew", "chew", "chew", "sparkle"],
+        : [kind, "chew", kind, "chew", kind, "chew", "sparkle"],
     );
   }
   await key("b");

@@ -1,3 +1,4 @@
+import { atmosphere } from "../../food/finish";
 import { Box3, Group, Vector3 } from "three";
 import { choices, makeFood, releaseFood, menu } from "../../food/menu";
 import type { BagItem } from "../types";
@@ -13,12 +14,13 @@ export const foodItems: readonly BagItem[] = choices.map((kind): BagItem => {
     description,
     icon: { snack: kind },
     preview() {
-      const food = makeFood(kind).food;
+      const { food, height } = makeFood(kind);
       const box = new Box3().setFromObject(food),
         size = box.getSize(new Vector3());
       const unit = Math.min(2 / size.x, 2.16 / size.y, 2 / size.z);
       food.scale.setScalar(unit);
       food.position.copy(box.getCenter(new Vector3())).multiplyScalar(-unit);
+      const effect = atmosphere(food, recipe.temperature, height);
       const plate = new Group();
       plate.add(food);
       plate.position.y = 1.22;
@@ -28,7 +30,11 @@ export const foodItems: readonly BagItem[] = choices.map((kind): BagItem => {
         shadow: 0.4,
         yaw: -0.26,
         bob: 0.038,
-        dispose: () => releaseFood(food),
+        tick: effect.tick,
+        dispose: () => {
+          effect.dispose();
+          releaseFood(food);
+        },
       };
     },
     action({ owner, airborne, offerSnack }) {

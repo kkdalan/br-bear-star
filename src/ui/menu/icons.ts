@@ -1,4 +1,8 @@
 const paths = {
+  quests: '<rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="currentColor" stroke="none"/><path d="m8 12 1.5 1.5 3-3M15 12h1.5M8 17h8"/>',
+  watch: '<circle cx="12" cy="12" r="7"/><path d="m8 6 1-4h6l1 4M8 18l1 4h6l1-4M12 8v4l2 1"/>',
+  food: '<path d="M4 3v5a4 4 0 0 0 8 0V3M8 3v18M20 21V3q-5 2-5 10h5"/>',
+  tools: '<path d="M3 8h18v11q0 2-2 2H5q-2 0-2-2zM8 8V5q0-2 2-2h4q2 0 2 2v3M3 13h7m4 0h7"/><rect x="10" y="12" width="4" height="4" rx="1"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5.6q6 6.4 0 12.8"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
   travel:

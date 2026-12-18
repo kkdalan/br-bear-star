@@ -1,3 +1,4 @@
+import type { PortalStop } from "./portal";
 import { berth, embark, landingAt } from "../geography/ferries";
 import { MathUtils } from "three";
 import { timeSettings } from "../../config/settings";
@@ -308,6 +309,18 @@ export function travelManager(
     },
     get busy() {
       return !!trip || !!ferry;
+    },
+    teleport({ region, at, name }: PortalStop) {
+      if (trip || ferry) return;
+      stop();
+      ui.hint("");
+      if (!arrive(region, at)) {
+        ui.note("這裡沒有空位", "請再選一個地點");
+        return;
+      }
+      clearOfLight.delete(current());
+      onStart();
+      ui.note(name);
     },
     go(i: number) {
       if (ferry) return;

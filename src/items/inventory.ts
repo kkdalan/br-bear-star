@@ -1,11 +1,13 @@
+import { gear } from "./gear";
 import type { CharacterSpec } from "../characters/friends";
 import type { BagItem } from "./types";
 import { foodItems } from "./food";
 
+const sharedItems = [...foodItems, ...gear];
 // Personal items precede the shared shelf. Neither list is modified by the menu.
 export function contents(
   owner: CharacterSpec,
-  shared: readonly BagItem[] = foodItems,
+  shared: readonly BagItem[] = sharedItems,
 ) {
   const bag = [...(owner.personalItems ?? []), ...shared];
   const ids = new Set<string>();

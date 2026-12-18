@@ -1,3 +1,4 @@
+import type { Loadout } from "../items/wardrobe";
 import { bankContains } from "../physics/clouds";
 import { migrateCoasts } from "./continent";
 import { migrateTrails } from "./trails";
@@ -15,6 +16,7 @@ type Position = [number, number, number];
 type Save = {
   active: string;
   points: Record<string, Position>;
+  outfits?: Record<string, Loadout>;
   explored?: number[];
   gridRadius?: number;
   minutes?: number;
@@ -89,9 +91,11 @@ export function save(
     const prior = read(),
       points = { ...prior?.points },
       layers = { ...prior?.layers };
+    const outfits = { ...prior?.outfits };
     const swimHeight = { ...prior?.swimHeight };
     const waterReturns = { ...prior?.waterReturns };
     for (const { pos, model, layer, swimming, waterReturn } of actors) {
+      outfits[model.spec.id] = model.wardrobe.current;
       waterReturns[model.spec.id] = waterReturn;
       swimHeight[model.spec.id] = swimming.altitude;
       layers[model.spec.id] = layer;
@@ -108,6 +112,7 @@ export function save(
           .map((a) => a.model.spec.id),
         active: actors[active].model.spec.id,
         points,
+        outfits,
         layers,
         swimHeight,
         waterReturns,
@@ -138,6 +143,7 @@ export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
       const { model, pos } = actor;
       const spot = savedSpot(data, model.spec.id);
       if (!!spot !== saved) continue;
+      model.wardrobe.set(data?.outfits?.[model.spec.id] ?? {});
       actor.layer = spot?.layer ?? "surface";
       actor.onCloud = spot?.onCloud ?? false;
       const walkway = actor.onCloud ? bankContains : undefined;

@@ -132,6 +132,7 @@ export class Pose {
       f.lids[i].visible = closed;
       f.eyes[i].scale.y = openness;
     }
+    f.wardrobe.pose(atRest, step);
     f.spec.animate?.(f, {
       time: t,
       phase: p,

@@ -37,7 +37,14 @@ export async function checkMenu(page) {
   await key("1");
   await key("Tab");
   await pageIs("characters");
-  assert.equal(await menu.getByRole("tab").count(), 5);
+  assert.deepEqual(await menu.getByRole("tab").allTextContents(), [
+    "角色",
+    "任務",
+    "行李",
+    "旅行",
+    "地圖",
+    "設定",
+  ]);
   const before = await frozen();
   await key("ArrowDown");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "小貓");
@@ -63,7 +70,104 @@ export async function checkMenu(page) {
   assert.equal(await active(), 2);
   await key("Tab");
   await key("e");
+  await pageIs("quests");
+  assert.equal(await menu.getByRole("status").textContent(), "目前沒有任務");
+  await key("Enter");
+  await key("e");
   await pageIs("bag");
+  assert.deepEqual(
+    await menu.locator(".bag-sections button").allTextContents(),
+    ["裝備", "食物", "道具", "服飾"],
+  );
+  await key("ArrowRight");
+  assert.equal(await menu.locator(".profile-name h2").textContent(), "任意門");
+  await key("ArrowRight");
+  assert.equal(await menu.locator(".menu-row").count(), 9);
+  const worn = () => page.evaluate(() => game.actors[2].model.wardrobe.current);
+  await menu.getByRole("button", { name: "森林斗篷" }).click();
+  assert.equal((await worn()).body, undefined);
+  await key("Enter");
+  assert.equal((await worn()).body, "ranger");
+  async function openSection(name) {
+    await key("Tab");
+    await menu.locator("#tab-bag").click();
+    await menu.getByRole("button", { name, exact: true }).click();
+  }
+  await openSection("裝備");
+  assert.deepEqual(await menu.locator(".menu-row").allTextContents(), [
+    "長劍",
+    "盔甲",
+    "魔法杖",
+    "弓箭",
+    "手槍",
+    "長槍",
+    "火箭筒",
+    "狙擊槍",
+  ]);
+  await key("Enter");
+  assert.deepEqual(await worn(), { body: "ranger", hand: "sword" });
+  await openSection("裝備");
+  await key("Enter");
+  assert.equal((await worn()).hand, undefined);
+  await openSection("服飾");
+  await menu.getByRole("button", { name: "森林斗篷" }).click();
+  await key("Enter");
+  assert.equal((await worn()).body, undefined);
+  const positions = () =>
+    page.evaluate(() => game.actors.map((a) => [a.layer, a.pos.x, a.pos.z]));
+  const origin = await positions();
+  await openSection("道具");
+  await key("Enter");
+  const door = page.getByRole("dialog", { name: "任意門" });
+  assert(await menu.isHidden());
+  assert(await page.locator("body.placing-door").count());
+  const doorway = () =>
+    page.evaluate(() => {
+      const leaf =
+        game.actors[game.active].model.root.parent.getObjectByName("door-leaf");
+      if (!leaf) return null;
+      const door = leaf.parent;
+      return {
+        y: door.position.y,
+        scale: door.scale.toArray(),
+        open: Math.abs(leaf.rotation.y),
+      };
+    });
+  const buried = await doorway();
+  assert(buried && !buried.open);
+  await page.waitForFunction(() => {
+    const leaf =
+      game.actors[game.active].model.root.parent.getObjectByName("door-leaf");
+    return leaf && Math.abs(leaf.rotation.y) > 0.1;
+  });
+  const raised = await doorway();
+  assert(raised && raised.y > buried.y + 4);
+  assert.deepEqual(raised.scale, buried.scale);
+  await door.waitFor({ state: "visible", timeout: 20000 });
+  assert.equal(await doorway(), null);
+  const bubbles = door.locator(".portal-places img");
+  assert.equal(await bubbles.count(), 24);
+  await bubbles.evaluateAll((images) =>
+    Promise.all(images.map((img) => img.decode())),
+  );
+  assert(await menu.isHidden());
+  assert.equal(await door.locator(".portal-places button").count(), 24);
+  const ring = door.locator(".portal-places button:visible");
+  assert.equal(await ring.count(), 8);
+  await door.getByRole("button", { name: "海底與星空" }).click();
+  assert.equal(await ring.count(), 8);
+  await door.getByRole("button", { name: "海底皇宮" }).click();
+  assert(await page.locator("#portal-menu.pulling").isVisible());
+  await key("Escape");
+  assert(await door.isHidden());
+  assert.deepEqual(await positions(), origin);
+  await key("p");
+  assert(await door.isVisible());
+  await door.getByRole("button", { name: "城鎮與山林" }).click();
+  await key("ArrowRight");
+  assert.equal(await door.locator("button:focus").innerText(), "白帆燈塔");
+  await key("Escape");
+  await openSection("食物");
   assert.equal(await menu.locator(".menu-row").count(), 6);
   assert.equal(await menu.locator(".profile-name h2").textContent(), "炸雞");
   assert.match(await menu.locator(".profile-text").innerText(), /小狗的最愛/);

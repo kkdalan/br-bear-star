@@ -1,3 +1,4 @@
+import { texture } from "../render/grain";
 import * as T from "three";
 import { ball, group, shape } from "../core/shapes";
 
@@ -42,9 +43,32 @@ export function drink(food: T.Group) {
   const cup = shape(
     food,
     new T.CylinderGeometry(0.21, 0.158, 0.456, 48),
-    0xff9fb0,
+    texture(0xf4a5ad, 0.19, 0.033, 0.87),
   );
   cup.name = "cup";
+  const dew = new T.InstancedMesh(
+    new T.SphereGeometry(1, 8, 6),
+    new T.MeshPhysicalMaterial({
+      color: 0xffd1dc,
+      roughness: 0.095,
+      clearcoat: 1,
+      transparent: true,
+      opacity: 0.6,
+    }),
+    96,
+  );
+  const drop = new T.Object3D();
+  for (let i = 0; i < dew.count; i++) {
+    const a = i * 2.4,
+      y = 0.175 * Math.sin(i * 9.18) - 0.036,
+      r = 0.184 + 0.114 * y;
+    drop.position.set(r * Math.sin(a), y, r * Math.cos(a));
+    const scale = 0.003 + 0.002 * Math.cos(i * 4.18);
+    drop.scale.set(scale, 1.5 * scale, scale);
+    drop.updateMatrix();
+    dew.setMatrixAt(i, drop.matrix);
+  }
+  food.add(dew);
   for (const [radius, y, color] of [
     [0.21, 0.154, 0xfff0df],
     [0.215, 0.208, 0xfff0df],

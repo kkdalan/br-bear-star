@@ -1,0 +1,377 @@
+body.placing-door :is(header, footer, #views, #arrival, #passage) {
+  visibility: hidden;
+}
+body.placing-door:after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--portal-flash, 0);
+  background: radial-gradient(
+      ellipse at center,
+      #fff 5%,
+      #fffcfaed 55%,
+      #ffeffa99
+    ),
+    linear-gradient(45deg, #ff95d4, #ffea95, #64ffe1, #b797ff);
+}
+body.placing-door #stage {
+  pointer-events: none;
+}
+#portal-menu {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  color: white;
+  text-align: center;
+  font:
+    750 clamp(15px, 1.28vw, 22px) / 1.4 ui-rounded,
+    "PingFang TC",
+    sans-serif;
+  text-shadow: 0 2px 5px #281253;
+  background: radial-gradient(ellipse at 106% 97%, #ffbbe3, transparent 34%),
+    radial-gradient(ellipse at -9% 77%, #55daeeb5, transparent 41%),
+    radial-gradient(ellipse at 88% -12%, #677cff, transparent 52%),
+    linear-gradient(156deg, #152956, #553293 46%, #3647a0 75%, #9764cd);
+}
+#portal-menu[open] {
+  display: flex;
+  flex-direction: column;
+  animation: portal-enter 0.48s ease-out;
+}
+#portal-menu::backdrop {
+  background: #fffbfb;
+}
+
+#portal-menu canvas,
+.portal-dust,
+#portal-menu:after,
+.portal-places {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portal-dust {
+  background-image: radial-gradient(1.5px 1.5px at 15% 23%, white, transparent),
+    radial-gradient(2.4px 2.4px at 64% 15%, #fff, transparent),
+    radial-gradient(1.7px 1.7px at 30% 60%, #e1fffc, transparent),
+    radial-gradient(1.2px 1.2px at 10% 11%, #ffeadd, transparent);
+  background-size:
+    143px 137px,
+    237px 183px,
+    173px 129px,
+    69px 96px;
+  animation: portal-dust 18s linear infinite;
+}
+#portal-menu:after {
+  content: "";
+  background: white;
+  opacity: var(--flash, 0);
+}
+.portal-heading {
+  position: relative;
+  padding-top: 1.4dvh;
+  z-index: 2;
+  pointer-events: none;
+}
+.portal-heading button {
+  pointer-events: auto;
+}
+.portal-heading h2 {
+  font-size: clamp(25px, 4.2dvh, 55px);
+  letter-spacing: 0.15em;
+  margin: 0 0 0.05em 0.15em;
+  text-shadow:
+    0 3px 4px #300e73,
+    0 0 17px #ffbdff;
+}
+.portal-heading h2:before,
+.portal-heading h2:after {
+  content: "✦";
+  display: inline-block;
+  color: #fff6b0;
+  font-size: 0.65em;
+  margin: 0 0.68em;
+  vertical-align: 15%;
+}
+#portal-menu button {
+  appearance: none;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-shadow: inherit;
+}
+#portal-menu .portal-heading button {
+  position: absolute;
+  top: 2.5dvh;
+  right: 2.5vw;
+  border: 1.5px solid #fffd;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: #1d19514a;
+}
+#portal-menu .portal-heading button:hover {
+  background: #fff4;
+}
+.portal-heading svg {
+  width: 24px;
+  height: 24px;
+}
+
+.portal-places {
+  --rx: min(37vw, 61dvh);
+  --ry: 32.1dvh;
+  --orb: min(16vw, 16dvh);
+}
+#portal-menu .portal-places button {
+  position: absolute;
+  width: var(--diameter);
+  height: var(--diameter);
+  --diameter: calc(var(--orb) * var(--size));
+  left: calc(50% + var(--x) * var(--rx));
+  top: calc(46% + var(--y) * var(--ry));
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border-radius: 50%;
+  outline: none;
+  transition: opacity 0.3s ease;
+}
+#portal-menu .portal-places button[hidden] {
+  display: none;
+}
+.portal-places span {
+  position: absolute;
+  inset: 0;
+  animation: portal-float var(--period) ease-in-out var(--delay) infinite
+    alternate;
+}
+.portal-places b {
+  display: block;
+  position: absolute;
+  top: 108%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.portal-places i {
+  display: block;
+  width: var(--diameter);
+  aspect-ratio: 1;
+  position: relative;
+
+  transition:
+    transform 0.24s,
+    box-shadow 0.24s;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -40deg,
+    #fff,
+    #78f8ff 14%,
+    #696ad6,
+    #ffc3fe,
+    #fffcae,
+    #80fffd,
+    #98a1ff,
+    #ffb7fc,
+    #fff
+  );
+  box-shadow:
+    0 3px 10px #2417666b,
+    0 0 8px #9ddfff61,
+    inset 0 0 0 1px #fff9;
+}
+.portal-places img,
+.portal-places i:after {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.portal-places img {
+  width: 95%;
+  height: 95%;
+  top: 2.5%;
+  left: 2.5%;
+  object-fit: cover;
+}
+.portal-places i:after {
+  content: "";
+  inset: 1%;
+  transform: rotate(-32deg);
+  box-shadow:
+    inset 0 0.51em 0.5em #fff9,
+    inset 0 -0.38em 0.67em #9afffece,
+    inset 0.3em 0 0.6em #ffa6eeae;
+  background: radial-gradient(
+      ellipse 15% 4% at 46% 8%,
+      white,
+      #fff9 72%,
+      transparent
+    ),
+    radial-gradient(circle at 66% 10%, white 2%, transparent 3%),
+    radial-gradient(ellipse 18% 4% at 46% 94%, #fffe, transparent),
+    linear-gradient(#fffa, transparent 34%, transparent 75%, #f4dbff55);
+}
+.portal-places b {
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 1px 2px #06042b,
+    0 0 4px #0b0747,
+    0 0 8px #040835,
+    0 1px 10px #030932;
+}
+
+.portal-places button:focus i {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 0 3px #fffabe,
+    0 0 16px 4px #ffee8dc2;
+}
+.portal-places button:focus b {
+  color: #fff8a8;
+}
+.portal-groups {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  position: absolute;
+  bottom: 1.6dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.27em;
+  border-radius: 3em;
+  background: #180f51a6;
+  border: 1px solid #fefcff75;
+  backdrop-filter: blur(14px);
+}
+#portal-menu .portal-groups button {
+  font-size: 0.94em;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  padding: 0.5em 1.18em;
+  border-radius: 3em;
+}
+#portal-menu .portal-groups button:hover {
+  background: #fcfcff30;
+}
+#portal-menu .portal-groups button[aria-pressed="true"] {
+  background: #fff3c0;
+  color: #503159;
+  text-shadow: none;
+  box-shadow: 0 0 14px #fff0b080;
+}
+#portal-menu.pulling .portal-places button,
+.pulling .portal-groups {
+  pointer-events: none;
+}
+.pulling .portal-places span {
+  animation-play-state: paused;
+}
+.pulling .portal-places button:not(.chosen),
+.pulling .portal-groups,
+.pulling .portal-places b {
+  opacity: 0.22;
+}
+#portal-menu.pulling .chosen i {
+  transform: scale(1.27);
+  transition: transform 0.75s cubic-bezier(0.18, 0.8, 0.23, 1);
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 48px 14px #fff1b8;
+}
+.pulling .chosen i:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 14px #fff;
+  animation: portal-inhale 0.45s ease-in infinite;
+}
+@keyframes portal-inhale {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes portal-dust {
+  to {
+    background-position:
+      0 -137px,
+      0 -183px,
+      0 -129px,
+      0 -96px;
+  }
+}
+@keyframes portal-float {
+  from {
+    transform: translate(-4%, -6%);
+  }
+  to {
+    transform: translate(4%, 6%);
+  }
+}
+@keyframes portal-enter {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  .portal-places {
+    --rx: 36vw;
+    --ry: 31dvh;
+    --orb: min(21vw, 15dvh);
+  }
+  #portal-menu .portal-groups button {
+    font-size: clamp(12px, 3.5vw, 16px);
+    padding: 0.65em 0.72em;
+  }
+}
+@media (max-height: 580px) {
+  .portal-heading h2 {
+    font-size: 5dvh;
+  }
+  .portal-places {
+    --ry: 31dvh;
+    --orb: 15dvh;
+  }
+  .portal-places b {
+    font-size: 12px;
+  }
+  #portal-menu .portal-groups button {
+    font-size: 12px;
+    padding: 0.25em 1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #portal-menu[open],
+  .portal-dust,
+  .portal-places span,
+  .pulling .chosen i:before {
+    animation: none;
+  }
+  .portal-places i,
+  #portal-menu.pulling .chosen i {
+    transition: none;
+  }
+}

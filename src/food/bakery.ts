@@ -1,66 +1,46 @@
+import { texture } from "../render/grain";
 import * as T from "three";
 import { ball, group, line, shape } from "../core/shapes";
 
 export function donut(food: T.Group) {
-  const icing = new T.MeshStandardMaterial({
-    color: 0x673225,
-    roughness: 0.31,
-  });
-  // The top wedge disappears with the first bite.
-  const bite = group(food);
-  bite.name = "bite";
-  for (const [part, start, arc] of [
-    [bite, 1.01, 1.12],
-    [food, 2.13, Math.PI * 2 - 1.12],
-  ] as const) {
-    shape(
-      part,
-      new T.TorusGeometry(0.187, 0.108, 18, 48, arc),
-      0xe9933d,
-    ).rotation.z = start;
-    shape(
-      part,
-      new T.TorusGeometry(0.187, 0.103, 18, 48, arc),
-      icing,
-      0,
-      0,
-      0.033,
-    ).rotation.z = start;
-    const count = Math.ceil(arc * 4.4);
-    for (let i = 0; i < count; i++) {
-      const angle = start + ((i + 0.5) * arc) / count;
-      const r = 0.19 + 0.047 * Math.sin(7.42 * i);
-      const z = 0.034 + Math.sqrt(0.103 ** 2 - (r - 0.187) ** 2);
-      const color = [0xffeeaa, 0xf68eae, 0x90dfcc, 0xfffaf0][i % 4];
-      ball(
-        part,
-        color,
-        r * Math.cos(angle),
-        r * Math.sin(angle),
-        z,
-        0.011,
-        0.03,
-        0.011,
-      ).rotation.z = i * 1.73;
-    }
+  const icing = texture(0x582619, 0.215, 0.087, 0.84);
+  const ring = new T.TorusGeometry(0.187, 0.108, 36, 96);
+  shape(food, ring, texture(0xd08135, 0.86, 0.43, 1.65));
+  const glaze = new T.TorusGeometry(0.187, 0.103, 36, 96);
+  const positions = glaze.attributes.position;
+  for (let i = 0; i < positions.count; i++) {
+    const angle = Math.atan2(positions.getY(i), positions.getX(i));
+    const drip = 0.012 * Math.sin(angle * 7) + 0.008 * Math.cos(angle * 13);
+    positions.setZ(i, positions.getZ(i) + drip * 0.67);
   }
-  for (const angle of [1.01, 2.13])
+  glaze.computeVertexNormals();
+  shape(food, glaze, icing, 0, 0, 0.033);
+  const count = 44;
+  for (let i = 0; i < count; i++) {
+    const angle = ((i + 0.5) * Math.PI * 2) / count;
+    const r = 0.19 + 0.053 * Math.sin(7.42 * i);
+    const z =
+      0.035 +
+      Math.sqrt(0.103 ** 2 - (r - 0.187) ** 2) +
+      0.008 * Math.sin(angle * 7) +
+      0.005 * Math.cos(angle * 13);
     ball(
       food,
-      0xffcd7a,
-      0.187 * Math.cos(angle),
-      0.187 * Math.sin(angle),
-      0.005,
-      0.103,
-      0.012,
-      0.102,
-    ).rotation.z = angle;
+      [0xffeeaa, 0xf68eae, 0x90dfcc, 0xfffaf0][i % 4],
+      r * Math.cos(angle),
+      r * Math.sin(angle),
+      z,
+      0.007,
+      0.021,
+      0.007,
+    ).rotation.z = i * 1.73;
+  }
   return { width: 0.295, height: 0.295 };
 }
 
 export function taiyaki(food: T.Group) {
-  const crust = 0xe69535,
-    golden = 0xffbf54,
+  const crust = texture(0xcf7425, 0.87, 0.52, 0.32),
+    golden = texture(0xe49a40, 0.72, 0.26, 1),
     toast = 0xad5623;
   ball(food, crust, -0.045, 0, 0, 0.285, 0.187, 0.104);
   for (const s of [-1, 1]) {

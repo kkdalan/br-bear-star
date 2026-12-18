@@ -1,16 +1,16 @@
+import { atmosphere } from "../food/finish";
+import { contact } from "../food/bites";
 import { MathUtils, Quaternion, Vector3 } from "three";
 import { ball, group, material } from "../core/shapes";
 import type { Friend } from "../characters/friends";
-import { makeFood, releaseFood, type SnackKind } from "../food/menu";
+import { menu, makeFood, releaseFood, type SnackKind } from "../food/menu";
 import { makeSnackProps } from "./snackProps";
 
 const down = new Vector3(0, -1, 0);
 const { smoothstep, lerp } = MathUtils;
 const biteTime = 1.06;
-const chewStart = biteTime + 0.25;
-const chewPeriod = 0.68;
-const chewCount = 3;
-const chewEnd = chewStart + chewPeriod * chewCount;
+const interval = 1.33;
+const chewEnd = biteTime + 2 * interval + 0.91;
 
 // Emit at the same contacts that remove the bite, close the jaw and lift the
 // heart. The animation clock can be paused or interrupted between contacts.
@@ -27,18 +27,12 @@ function mealCue(
     if (crosses(2.32)) return "swallow";
     if (crosses(2.62)) return "heart";
   } else {
-    if (crosses(biteTime)) return "bite";
-    for (let i = 0; i < chewCount; i++)
-      if (crosses(chewStart + (i + 0.73) * chewPeriod)) return "chew";
+    for (let i = 0; i < 3; i++) {
+      if (crosses(biteTime + i * interval)) return "bite";
+      if (crosses(biteTime + i * interval + 0.47)) return "chew";
+    }
     if (crosses(chewEnd + 0.13)) return "heart";
   }
-}
-
-// Open wide once, then chew with a small, smooth jaw movement while the
-// paws hold the remaining food at chest height. Each cycle ends closed.
-function chewMotion(t: number) {
-  const cycles = MathUtils.clamp((t - chewStart) / chewPeriod, 0, chewCount);
-  return 0.5 * (1 - Math.cos(2 * Math.PI * cycles));
 }
 
 function accessories(f: Friend) {
@@ -59,6 +53,7 @@ export class Eating {
   private direction = new Vector3();
   private rotation = new Quaternion();
   private elapsed = 0;
+  private effect?: ReturnType<typeof atmosphere>;
   kind?: SnackKind;
   cue?: MealCue;
   facing = 0;
@@ -70,7 +65,8 @@ export class Eating {
     this.facing = facing;
     this.props ??= accessories(this.f);
     this.serving = makeFood(kind);
-    const { crumbs } = this.serving;
+    const { crumbs, food, height } = this.serving;
+    this.effect = atmosphere(food, menu[kind].temperature, height);
     this.props.crumbs.forEach((piece, i) => {
       piece.material = material(crumbs[i % 2]);
     });
@@ -84,6 +80,8 @@ export class Eating {
   stop() {
     this.cue = undefined;
     if (!this.kind || !this.props) return;
+    this.effect?.dispose();
+    this.effect = undefined;
     if (this.serving) releaseFood(this.serving.food);
     this.serving = undefined;
     if (this.f.restingMouth) this.f.restingMouth.visible = true;
@@ -109,22 +107,27 @@ export class Eating {
     const range = (a: number, b: number) => smoothstep(t, a, b);
     const release = satisfiedAt + 0.07;
     const hold = range(0, 0.37) * (1 - range(release, release + 0.46));
+    const index = MathUtils.clamp(
+      Math.floor((t - biteTime + 0.53) / interval),
+      0,
+      2,
+    );
+    const at = biteTime + index * interval;
+    const age = t - at;
     const up = drink
       ? range(0.56, 1.03) * (1 - range(2.29, 2.68))
-      : range(0.58, 1.03) * (1 - range(1.16, 1.61));
+      : range(at - 0.49, at - 0.035) * (1 - range(at + 0.078, at + 0.467));
     const after =
       range(satisfiedAt, satisfiedAt + 0.41) *
       (1 - range(finish - 0.4, finish));
     const chew = drink
       ? (1 - Math.cos((t - biteTime) * 15)) * 0.5 * up
-      : chewMotion(t);
-    const portion = drink ? 1 : 1 - 0.32 * range(biteTime, 1.34);
-    const show = range(0.13, 0.38) * (1 - range(release, release + 0.3));
-    const size = portion * show;
-    const wedge = this.serving.bite;
-    if (wedge) wedge.visible = t < biteTime;
-    food.visible = size > 0.002;
-    food.scale.setScalar(size);
+      : Math.sin(Math.PI * smoothstep(age, 0.167, 0.846)) ** 2;
+    const bites = drink ? 0 : index + Number(age >= 0);
+    if (bites > (food.userData.bites ?? 0)) this.serving.takeBite(bites);
+    // Raise and lower the full serving, keeping the grip and scale fixed.
+    food.visible = t > 0.162 && t < release + 0.198;
+    this.effect?.tick(t, height * (1 - 0.173 * bites), 1 - 0.7 * up);
     f.head.rotation.x +=
       hold * 0.095 + up * 0.105 + 0.048 * chew - 0.13 * after;
     f.head.rotation.y *= 1 - hold;
@@ -134,12 +137,13 @@ export class Eating {
     this.target.copy(mouth.position).applyMatrix4(f.head.matrix);
 
     // The rim of a pastry meets the muzzle. The cup stays upright and its
-    // angled straw touches the mouth for both sips.
+    // angled straw touches the mouth for all three sips.
     const depth = this.serving.depth ?? 0.068;
-    const contact = drink ? height : height * size * 0.73;
+    const offset = contact(this.kind, index);
+    const reachY = drink ? height : height * (index === 0 ? 0.76 : 0.56);
     food.position.set(
-      up * this.target.x,
-      lerp(0.77 + 0.044 * hold, this.target.y - contact, up),
+      up * (this.target.x - offset),
+      lerp(0.57 + 0.244 * hold, this.target.y - reachY, up),
       lerp(0.69, this.target.z + depth, up),
     );
     food.rotation.set(
@@ -151,10 +155,8 @@ export class Eating {
       mouth.visible = up > 0.63 || chew > 0.04;
       mouth.scale.set(0.63, 0.47 + 0.57 * chew, 1);
     } else {
-      const bite = range(0.79, biteTime) * (1 - range(biteTime, chewStart));
-      const chewing =
-        range(biteTime, chewStart) * (1 - range(chewEnd - 0.1, chewEnd));
-      const opening = bite + chewing * (0.12 + 0.43 * chew);
+      const bite = range(at - 0.265, at) * (1 - range(at, at + 0.21));
+      const opening = bite + 0.56 * chew;
       mouth.visible = opening > 0.01;
       mouth.scale.set(0.78 + 0.22 * bite, opening, 1);
     }
@@ -166,8 +168,8 @@ export class Eating {
       arm.position.z = lerp(arm.position.z, 0.235 + up * 0.105, hold);
       this.direction
         .set(
-          food.position.x + side * Math.max(0.18, width * size * 0.87 + 0.115),
-          food.position.y - 0.049 - (1 - show) * 0.075,
+          food.position.x + side * Math.max(0.18, width * 0.87 + 0.115),
+          food.position.y - 0.049,
           food.position.z - 0.026,
         )
         .sub(arm.position);
@@ -188,7 +190,7 @@ export class Eating {
       f.ears[i].rotation.z += side * (0.058 * chew + 0.097 * after);
     }
     // Only the bite sheds crumbs.
-    const age = t - biteTime;
+
     crumbs.forEach((crumb, i) => {
       crumb.visible = !drink && age >= 0 && age < 0.46;
       if (!crumb.visible) return;

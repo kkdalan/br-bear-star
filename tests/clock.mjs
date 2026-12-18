@@ -82,7 +82,7 @@ export async function checkClock(page) {
 
   await page.evaluate(() => game.clock.restore(990));
   await bag();
-  assert.equal(await page.locator(".menu-row").count(), 7);
+  assert.equal(await page.locator(".menu-row").count(), 9);
   assert.equal(
     await page.locator(".profile-name h2").textContent(),
     "小熊的手錶",
@@ -127,7 +127,7 @@ export async function checkClock(page) {
   await hud.waitFor({ state: "hidden" });
 
   await bag();
-  await press("ArrowDown");
+  await press("ArrowRight");
   assert.equal(await page.locator(".profile-name h2").textContent(), "炸雞");
   await press("Enter");
   await page.waitForFunction(() => game.actors[0].eating.kind === "chicken");

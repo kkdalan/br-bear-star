@@ -1135,10 +1135,10 @@ body[data-hud="shown"] #watch-time {
   }
 }
 @media (min-width: 761px) {
-  #game-menu[data-page="bag"] .menu-list:has(:nth-child(7)) {
+  #game-menu[data-page="bag"] .menu-list:has(:nth-child(6)) {
     gap: clamp(8px, 1.3dvh, 16px);
   }
-  #game-menu[data-page="bag"] .menu-list:has(:nth-child(7)) .menu-row {
+  #game-menu[data-page="bag"] .menu-list:has(:nth-child(6)) .menu-row {
     --size: clamp(40px, min(5.2vw, 7.6dvh), 78px);
   }
 }
@@ -1207,8 +1207,168 @@ body[data-hud="shown"] #watch-time {
     display: none;
   }
 }
-@media (max-width: 490px) {
+
+.bag-sections,
+.menu-empty,
+#game-menu[data-empty] :is(.showcase, .profile, .menu-list, .side-heading span),
+#game-menu[data-page="quests"] .menu-side {
+  display: none;
+}
+#game-menu[data-page="bag"] .menu-side {
+  height: min(94%, 43em);
+}
+#game-menu[data-page="bag"] .bag-sections {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: none;
+  margin: 0 5px 1.6dvh;
+  padding: 4px;
+  border-radius: 18px;
+  background: #38251380;
+  border: 1px solid #fff3d968;
+}
+#game-menu .bag-sections button {
+  flex-direction: column;
+  color: var(--cream);
+  font-size: clamp(13px, 1.08vw, 18px);
+  padding: 0.55em 0;
+  gap: 0.32em;
+  min-width: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+}
+#game-menu .bag-sections button:hover {
+  color: var(--gold);
+  transform: none;
+}
+#game-menu .bag-sections button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 2px 0 #a96935;
+}
+#game-menu[data-empty] .menu-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  justify-self: center;
+  grid-column: 2/-1;
+  width: min(86%, 30em);
+  padding: clamp(24px, 6dvh, 60px) 12px;
+  gap: 1.15em;
+  font-size: clamp(14px, 1.3vw, 20px);
+}
+#game-menu[data-page="quests"] .menu-empty {
+  grid-column: 1/-1;
+}
+#game-menu .menu-empty .menu-icon {
+  box-sizing: content-box;
+  width: 2.8em;
+  height: 2.8em;
+  padding: 1em;
+  border-radius: 50%;
+  color: var(--mint);
+  background: #dcefe0;
+  transform: rotate(-8deg);
+}
+#game-menu[data-empty] .menu-hints::after {
+  content: none;
+}
+@media (max-width: 1000px) {
+  .page-tabs {
+    gap: 1.4vw;
+  }
+  #game-menu .page-tabs button {
+    padding-inline: 0.85vw;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #game-menu[data-page="bag"] .menu-side {
+    height: auto;
+  }
+  #game-menu[data-empty] .menu-empty {
+    grid-column: 1;
+    grid-row: 2/-1;
+  }
+  #game-menu[data-page="quests"] .menu-empty {
+    grid-row: 1/-1;
+  }
+  #game-menu[data-page="bag"] .bag-sections {
+    margin: 0 4px 4px;
+  }
+  #game-menu .bag-sections button {
+    flex-direction: row;
+    min-height: 36px;
+  }
+  #game-menu .page-tabs button {
+    padding-inline: 0.15em;
+  }
+  .page-tabs {
+    gap: 0;
+  }
+}
+@media (max-height: 590px), (max-width: 650px) and (orientation: landscape) {
+  #game-menu .bag-sections button {
+    font-size: 12px;
+    min-height: 32px;
+    letter-spacing: 0;
+  }
+  #game-menu .bag-sections .menu-icon {
+    display: none;
+  }
+}
+@media (max-width: 710px) and (orientation: landscape) {
+  #game-menu .page-tabs kbd {
+    display: none;
+  }
+  #game-menu .page-tabs button {
+    font-size: clamp(12px, 2.2vw, 14px);
+  }
+}
+@media (max-width: 548px) {
   #game-menu .page-tabs .menu-icon {
     display: none;
+  }
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  #game-menu[data-page="bag"] .bag-sections {
+    margin-inline: 0;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 370px) {
+  #game-menu[data-page="bag"] .menu-hints > div:last-child span:last-child {
+    display: none;
+  }
+}
+
+#game-menu .equipped .item-icon {
+  position: relative;
+}
+#game-menu .equipped .item-icon::after {
+  content: "✓";
+  position: absolute;
+  right: -0.24em;
+  bottom: 0;
+  color: white;
+  background: #228471;
+  border: 1px solid #fff9df;
+  border-radius: 50%;
+  font-size: 0.72em;
+  line-height: 1.32em;
+  width: 1.32em;
+  text-align: center;
+}
+#game-menu[data-page="bag"] .menu-list:has(:nth-child(8)) .menu-row {
+  font-size: clamp(13px, 1.34vw, 23px);
+  gap: 0.4em;
+  letter-spacing: 0;
+}
+@media (min-width: 901px) {
+  #game-menu[data-page="bag"] .menu-list:has(:nth-child(8)) {
+    gap: clamp(7px, 1dvh, 12px);
+  }
+  #game-menu[data-page="bag"] .menu-list:has(:nth-child(8)) .menu-row {
+    --size: clamp(39px, min(4.8vw, 5.65dvh), 70px);
   }
 }

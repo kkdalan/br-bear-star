@@ -1,6 +1,6 @@
 import { destinations } from "../../world/journeys/destinations";
 import type { GameClock } from "../../environment/clock";
-import type { BagItem } from "../../items/types";
+import type { BagItem, Category } from "../../items/types";
 import type { CharacterSpec } from "../../characters/friends";
 import { cast } from "../../characters/roster";
 import { menu } from "../../food/menu";
@@ -8,15 +8,33 @@ import { menu } from "../../food/menu";
 import { categories } from "./settings";
 import { icon } from "./icons";
 
-// Hidden future pages don't occupy a tab or a shortcut.
 export const pages = [
   { id: "characters", label: "角色", title: "選擇夥伴" },
-  { id: "bag", label: "背包", title: "我的背包" },
+  { id: "quests", label: "任務", title: "我的任務" },
+  { id: "bag", label: "行李", title: "我的行李" },
   { id: "travel", label: "旅行", title: "選擇目的地" },
   { id: "map", label: "地圖", title: "小熊的地圖簿" },
-  { id: "settings", label: "系統設定", title: "系統設定" },
+  { id: "settings", label: "設定", title: "設定" },
 ] as const;
 export type Page = (typeof pages)[number]["id"];
+
+export const sections = [
+  { name: "裝備", glyph: "watch" },
+  { name: "食物", glyph: "food" },
+  { name: "道具", glyph: "tools" },
+  { name: "服飾", glyph: "shirt" },
+] as const;
+
+const sectionFor: Record<Category, (typeof sections)[number]["name"]> = {
+  accessory: "裝備",
+  food: "食物",
+  tool: "道具",
+  collectible: "道具",
+  clothing: "服飾",
+};
+export function sectionOf(item: BagItem) {
+  return sections.findIndex(({ name }) => name === sectionFor[item.category]);
+}
 
 export function items(
   page: Page,
@@ -34,6 +52,8 @@ export function items(
           "</svg>",
         badge: i === active ? '<small class="playing-mark">操控中</small>' : "",
       }));
+    case "quests":
+      return [];
     case "bag":
       return bag.map(({ name, icon: picture }) => ({
         name,
@@ -76,13 +96,13 @@ function caption(title: string, sub: string) {
   );
 }
 
-export function characterInfo(spec: CharacterSpec) {
+export function characterInfo(spec: CharacterSpec, outfit = spec.outfit) {
   return (
     caption(spec.name, spec.displayName) +
     '<div class="profile-fact">' +
     icon("shirt") +
     "<div>今天的穿搭<b>" +
-    spec.outfit +
+    outfit +
     "</b></div></div>" +
     '<div class="profile-fact">' +
     icon("heart") +

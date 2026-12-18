@@ -20,7 +20,7 @@ export const categories = [
   ["display", "畫面品質", "quality"],
   ["mouse", "滾輪縮放", "speed"],
   ["menu", "畫面按鈕", "hud"],
-  ["sound", "聲音", "sound"],
+  ["sound", "聲音控制", "sound"],
 ] as const;
 const modes = ["自動", "顯示", "隱藏"];
 function readMode() {
@@ -44,6 +44,7 @@ function guide() {
     ["切換角色", "1 – " + Math.min(9, cast.length)],
     ["查看地圖", "Esc"],
     ["旅行選單", "T"],
+    ["任意門", "P"],
     ["碼頭搭船", "F"],
     ["游進礁間水光", "自動下潛"],
     ["直接浮出水面 / 等待時段", "F"],

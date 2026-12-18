@@ -1,3 +1,4 @@
+import { texture } from "../render/grain";
 import * as T from "three";
 import { ball, group, lathe, shape } from "../core/shapes";
 
@@ -27,12 +28,23 @@ export function matcha(food: T.Group) {
     });
     layer.rotateX(Math.PI / 2);
     y += thickness;
-    shape(food, layer, color, 0, y, 0);
+    shape(
+      food,
+      layer,
+      texture(
+        color,
+        thickness > 0.06 ? 0.82 : 0.41,
+        thickness > 0.06 ? 0.57 : 0.113,
+        1.17,
+      ),
+      0,
+      y,
+      0,
+    );
   }
 
-  // The first bite takes the whipped cream, azuki beans and the leaf tips.
   const garnish = group(food, 0.034, y, -0.006);
-  garnish.name = "bite";
+
   const cream = lathe(garnish, 0xfff9e9, [
     [0, 0],
     [0.095, 0],

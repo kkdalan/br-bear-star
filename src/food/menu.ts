@@ -1,4 +1,5 @@
-import { Group, InstancedMesh } from "three";
+import { bitten } from "./bites";
+import { Group, InstancedMesh, Sprite } from "three";
 import { donut, taiyaki } from "./bakery";
 import { chicken } from "./chicken";
 import { drink } from "./strawberry";
@@ -11,6 +12,7 @@ interface Portion {
   height: number; // Height from the centre to the top edge or straw tip.
 }
 interface Recipe {
+  temperature: "hot" | "cold" | "room";
   subtitle: string;
   description: string;
   name: string;
@@ -21,6 +23,7 @@ interface Recipe {
 
 export const menu = {
   chicken: {
+    temperature: "hot",
     subtitle: "Fried Chicken",
     description: "外皮酥脆，咬一口還能聞到胡椒香。",
     name: "炸雞",
@@ -28,6 +31,7 @@ export const menu = {
     build: chicken,
   },
   onigiri: {
+    temperature: "hot",
     subtitle: "Onigiri",
     description: "溫熱的三角飯糰裹著一片烤海苔，撒上幾粒黑芝麻。",
     name: "御飯糰",
@@ -36,6 +40,7 @@ export const menu = {
     crumbs: [0xfffaf0, 0xfff0dc],
   },
   drink: {
+    temperature: "cold",
     subtitle: "Strawberry Milk",
     description: "冰涼的草莓牛奶，散步後慢慢喝最舒服。",
     name: "草莓牛奶",
@@ -43,6 +48,7 @@ export const menu = {
     build: drink,
   },
   donut: {
+    temperature: "room",
     subtitle: "Donut",
     description: "裹著巧克力糖霜，灑上彩色糖針。",
     name: "甜甜圈",
@@ -50,6 +56,7 @@ export const menu = {
     build: donut,
   },
   taiyaki: {
+    temperature: "hot",
     subtitle: "Taiyaki",
     description: "魚尾烤得酥酥脆脆，肚子裡藏著甜餡。",
     name: "鯛魚燒",
@@ -57,6 +64,7 @@ export const menu = {
     build: taiyaki,
   },
   matcha: {
+    temperature: "cold",
     subtitle: "Matcha Cake",
     description: "抹茶海綿蛋糕夾著鮮奶油，頂上點綴蜜紅豆和嫩茶葉。",
     name: "抹茶蛋糕",
@@ -91,7 +99,14 @@ export function makeFood(kind: SnackKind) {
     food,
     motion: recipe.motion,
     crumbs: recipe.crumbs ?? [0xffd184, 0xde843a],
-    bite: food.getObjectByName("bite"),
+    takeBite(count: number) {
+      if (kind === "drink") return;
+      const remainder = bitten(original.food, kind, count);
+      releaseInstances(food);
+      food.remove(...food.children.filter((node) => !(node instanceof Sprite)));
+      food.add(...remainder.children.slice());
+      food.userData.bites = count;
+    },
   };
 }
 
@@ -99,6 +114,9 @@ export function makeFood(kind: SnackKind) {
 // Geometry and materials remain shared with the menu prototypes.
 export function releaseFood(food: Group) {
   food.removeFromParent();
+  releaseInstances(food);
+}
+function releaseInstances(food: Group) {
   food.traverse((node) => {
     if (node instanceof InstancedMesh) node.dispose();
   });

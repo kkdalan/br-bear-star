@@ -6,6 +6,19 @@ export function foodPreviews(
   renderer: T.WebGLRenderer,
   canvases: HTMLCanvasElement[],
 ) {
+  modelPreviews(
+    renderer,
+    canvases,
+    choices.map((kind) => () => makeFood(kind).food),
+    false,
+  );
+}
+export function modelPreviews(
+  renderer: T.WebGLRenderer,
+  canvases: HTMLCanvasElement[],
+  models: (() => T.Group)[],
+  fit = true,
+) {
   const size = 176;
   const scene = new T.Scene();
   const light = new T.DirectionalLight(0xfff1de, 2.55);
@@ -23,10 +36,18 @@ export function foodPreviews(
   const alpha = renderer.getClearAlpha();
   try {
     renderer.setClearColor(0, 0);
-    choices.forEach((kind, i) => {
-      const { food } = makeFood(kind);
-      food.rotation.set(0.22, -0.22, 0);
-      const box = new T.Box3().setFromObject(food);
+    models.forEach((build, i) => {
+      const food = build();
+      food.rotation.x = 0.22;
+      if (!fit) food.rotation.y = -0.22;
+      const box = new T.Box3().setFromObject(food, true);
+      if (fit) {
+        const size = box.getSize(new T.Vector3());
+        const scale = 0.84 / Math.max(size.x, size.y);
+        food.scale.multiplyScalar(scale);
+        box.min.multiplyScalar(scale);
+        box.max.multiplyScalar(scale);
+      }
       food.position.sub(box.getCenter(new T.Vector3()));
       scene.add(food);
       renderer.setRenderTarget(target);
