@@ -31,11 +31,6 @@ export const summit: Region = {
       [10, 4],
       [7, -3],
     ],
-    [
-      [-4, 16],
-      [0, 7],
-      [0, 0],
-    ],
   ],
   highlights: [
     { name: "望遠鏡", at: [7, -5] },

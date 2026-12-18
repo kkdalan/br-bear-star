@@ -1,4 +1,5 @@
 import * as T from "three";
+import { gateSlope } from "../../render/constellations";
 import { focus } from "../../render/weather";
 import { group } from "../../core/shapes";
 import { Bricks, pi, sides } from "../buildings/kit";
@@ -18,6 +19,120 @@ import {
 } from "./studio";
 import { padPosition } from "./landing";
 
+// Keep a fixed takeoff centre while individual stars drift away from it.
+// Ground, ascent and sky glints share a single draw call.
+function meadowStars(frame: T.Group) {
+  const light = group(frame);
+  light.name = "starlight-beam";
+  const spot = new T.PointLight(0xffd584, 6, 5.2);
+  spot.position.y = 1.2;
+  light.add(spot);
+  const haze = glowAt(light, 0, 0.42, 0, 0xffdc87, 3.7);
+  const quad = new T.PlaneGeometry();
+  const field = new T.InstancedBufferGeometry();
+  field.setIndex(quad.index);
+  field.setAttribute("position", quad.attributes.position);
+  const ground = 58,
+    companions = 38;
+  field.instanceCount = ground + companions + 440;
+  const material = new T.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+      lift: { value: 0 },
+      visibility: { value: 1 },
+      gateSlope: { value: gateSlope },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    vertexShader: `
+      uniform float time,lift,visibility;
+      uniform vec2 gateSlope;
+      varying vec2 q;
+      varying float glow;
+      varying vec3 tint;
+      float hash(float x){return fract(sin(x*37.713)*19485.13);}
+      void main(){
+        float i=float(gl_InstanceID)+1.;
+        float seed=hash(i),phase=6.283185*seed;
+        float flicker=.5+.5*sin(time*(1.9+2.*hash(i+42.))+phase*3.);
+        glow=.08+1.2*flicker*flicker;
+        tint=mix(vec3(1.,.6,.16),vec3(1.,.98,.78),hash(i+17.));
+        float size=(.22+.39*hash(i+31.))*(.64+.55*flicker);
+        float a=i*2.4+.48*sin(time*.67+phase);
+        vec3 p;
+        if(i>${ground + companions}.){
+          // Stretch the last part of each flight to infinity. The stream
+          // meanders in world space but converges on the first chart star.
+          float u=fract(seed+time*(.014+.016*hash(i+111.)));
+          float y=.8+6.*(exp2(6.*u)-1.)/(1.-u);
+          float bend=log(1.+y*.12);
+          float spread=(1.-u)*(1.25+.19*y);
+          vec2 wind=vec2(sin(3.6*bend+time*.24),cos(2.6*bend-time*.17));
+          vec2 drift=vec2(cos(a+bend),sin(a+bend))*sqrt(hash(i+79.));
+          p.y=y;
+          p.xz=y*gateSlope+spread*(drift+.57*wind);
+          float farSky=smoothstep(.35,.97,u);
+          size*=(.71+y*mix(.042,.012,farSky))*(.56+.52*hash(i+503.));
+          glow*=smoothstep(0.,.09,u)*(1.-smoothstep(.7,1.,u));
+          tint=mix(tint,vec3(.77,.88,1.),farSky);
+        }else{
+          bool high=i>${ground}.;
+          float age=fract(seed+time*(.12+.14*hash(i+111.)));
+          float y=high ? lift+age*8.-3. : .08+age*(1.1+4.3*hash(i+220.));
+          float radius=sqrt(hash(i+79.))*(1.28+.18*age);
+          a+=.45*age;
+          p=vec3(radius*cos(a)+.26*sin(y*1.7+time*.57),y,
+                 radius*sin(a)+.17*cos(time*.73+phase));
+          glow*=smoothstep(0.,.13,age)*(1.-smoothstep(.56,1.,age));
+          if(high) glow*=smoothstep(.2,3.,lift);
+        }
+        vec4 eye=modelViewMatrix*vec4(p,1.);
+        glow*=visibility*smoothstep(.6,2.7,-eye.z);
+        eye.xy+=position.xy*size;
+        gl_Position=projectionMatrix*eye;
+        // Beyond the camera far plane use the sky depth, still behind terrain.
+        gl_Position.z=min(gl_Position.z,gl_Position.w);
+        q=position.xy*2.;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 q;
+      varying float glow;
+      varying vec3 tint;
+      void main(){
+        float r=length(q);
+        float glint=exp(-abs(q.x*q.y)*115.-r*3.6);
+        float alpha=(.3*exp(-r*r*5.)+1.8*glint+exp(-r*r*220.))*glow;
+        gl_FragColor=vec4(tint,min(1.,alpha)*(1.-smoothstep(.75,1.,r)));
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const stars = new T.Mesh(field, material);
+  stars.frustumCulled = false;
+  light.add(stars);
+  return (time: number, minutes: number) => {
+    const distance = Math.hypot(
+      focus.value.x - frame.position.x,
+      focus.value.z - frame.position.z,
+    );
+    light.visible = minutes < 360 && distance < 140;
+    if (!light.visible) return;
+    material.uniforms.visibility.value =
+      1 - T.MathUtils.smoothstep(distance, 45, 140);
+    material.uniforms.time.value = time;
+    material.uniforms.lift.value = Math.max(
+      0,
+      focus.value.y - frame.position.y,
+    );
+    const pulse =
+      0.5 + 0.32 * Math.sin(time * 1.74) + 0.18 * Math.sin(time * 2.81);
+    haze.material.opacity = 0.16 + 0.39 * pulse;
+    spot.intensity = 3.5 + 5 * pulse;
+  };
+}
+
 export function portals(scene: T.Scene, layer: Layer) {
   const pads = passages
     .filter(
@@ -27,17 +142,22 @@ export function portals(scene: T.Scene, layer: Layer) {
         p.via !== "dive",
     )
     .map((p) => {
-      const center = padPosition(p);
-      const frame = group(scene, center.x, center.y + 0.065, center.z);
-      frame.name = "gate-" + p.from;
       const starlight = p.via === "starlight",
         back = p.via === "return";
+      const center = padPosition(p);
+      const frame = group(
+        scene,
+        center.x,
+        center.y + (starlight ? 0 : 0.065),
+        center.z,
+      );
+      frame.name = "gate-" + p.from;
       const accent = 0xffdb78;
-      const base = new Bricks(),
-        k = new Bricks();
+      if (starlight) return meadowStars(frame);
+      const base = new Bricks();
       const disc = base.at(0, -0.06, 0);
       disc.post(teal, 0, -0.088, 0, 1.82, 0.223);
-      disc.post(starlight ? 0x34536c : marble, 0, 0.036, 0, 1.66, 0.071);
+      disc.post(marble, 0, 0.036, 0, 1.66, 0.071);
       ribbon(disc, gold, 1.72, 0.046, 0.076, 56);
       for (let j = 0; j < 16; j++) {
         const a = disc.at(0, 0, 0, (pi * j) / 8);
@@ -60,85 +180,32 @@ export function portals(scene: T.Scene, layer: Layer) {
       }
       const shine = group(frame);
       const guide = back ? group(shine, 0, 0.12, 0) : undefined;
+      const k = new Bricks();
       for (const d of [1.14, 1.29])
         ribbon(k, accent, d, 0.117, 0.051, 56, pi * 2, true);
       for (let j = 0; j < 6; j++) {
         const a = k.at(0, 0.132, 0, (j * pi) / 3);
         a.part(lightGem, accent, 0, 0, 0.61, 0.1, 0.029, 0.58);
       }
-      if (starlight) {
-        // The beam continues above the climb. Its tip fades into the night.
-        const height = 86;
-        const veil = new T.Mesh(
-          new T.CylinderGeometry(0.56, 1.62, height, 32, 1, true),
-          new T.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            blending: T.AdditiveBlending,
-            vertexShader: `
-              varying vec2 radial, eye;
-              varying float h;
-              void main(){
-                vec4 p = modelMatrix * vec4(position, 1.);
-                radial = p.xz - modelMatrix[3].xz;
-                eye = cameraPosition.xz - modelMatrix[3].xz;
-                h = uv.y;
-                gl_Position = projectionMatrix * viewMatrix * p;
-              }
-            `,
-            fragmentShader: `
-              varying vec2 radial, eye;
-              varying float h;
-              void main(){
-                vec2 n = normalize(radial), v = eye / max(length(eye), .001);
-                float x = abs(n.x*v.y - n.y*v.x);
-                float light = .10*exp(-3.7*x*x)+.14*exp(-51.*x*x);
-                light *= (1.-smoothstep(.36,1.,h))*(1.-smoothstep(.84,1.,x));
-                gl_FragColor = vec4(1.,.66,.24,light);
-              }
-            `,
-          }),
-        );
-        veil.position.y = height / 2;
-        shine.add(veil);
-        const ray = new T.Mesh(
-          new T.CylinderGeometry(0, 0.079, height, 12, 1, true),
-          new T.MeshBasicMaterial({
-            color: 0xffe98b,
-            transparent: true,
-            opacity: 0.75,
-            depthWrite: false,
-          }),
-        );
-        ray.name = "starlight-beam";
-        ray.position.y = height / 2;
-        shine.add(ray);
-        const spot = new T.PointLight(0xffca69, 11, 6);
-        spot.position.y = 1.6;
-        shine.add(spot);
-      } else {
-        shaft(guide ?? shine, 0, 2.28, 0, 5, 1.29, accent, 0.039);
-        if (guide) {
-          const pointer = new Bricks();
-          const arrow = pointer.at(0, 2.1, 0);
-          arrow.part(lightTile, accent, 0, 0.37, 0, 0.145, 0.96, 0.15);
-          for (const s of sides)
-            arrow
-              .at(s * 0.242, 0.21, 0, 0, (-s * pi) / 4)
-              .part(lightTile, accent, 0, 0, 0, 0.15, 0.77, 0.145);
-          pointer.finish(guide);
-        }
-      }
       k.finish(shine);
+      shaft(guide ?? shine, 0, 2.28, 0, 5, 1.29, accent, 0.039);
+      if (guide) {
+        const pointer = new Bricks();
+        const arrow = pointer.at(0, 2.1, 0);
+        arrow.part(lightTile, accent, 0, 0.37, 0, 0.145, 0.96, 0.15);
+        for (const s of sides)
+          arrow
+            .at(s * 0.242, 0.21, 0, 0, (-s * pi) / 4)
+            .part(lightTile, accent, 0, 0, 0, 0.15, 0.77, 0.145);
+        pointer.finish(guide);
+      }
       const halo = glowAt(shine, 0, 0.28, 0, accent, 4.4);
       const sparkles = Array.from({ length: 21 }, () => {
         const t = new T.Sprite(halo.material);
         shine.add(t);
         return t;
       });
-      return (time: number, minutes: number) => {
-        shine.visible = !starlight || minutes < 360;
-        if (!shine.visible) return;
+      return (time: number) => {
         // Keep the compass full size. Lower the guide as the plush approaches
         // so it never covers the character in the default arrival view.
         if (guide) {

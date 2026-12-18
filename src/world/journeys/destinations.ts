@@ -31,7 +31,7 @@ export const destinations: {
     at: [0, 2],
     name: "星見之丘",
     subtitle: "STARLIGHT MEADOW",
-    note: "深夜走進光束就會升空，走回第一座星台中央的光圈就能回到地面。還沒到深夜時，可在草地旁按 F 等到午夜。",
+    note: "深夜走進草地上閃爍的星光就會升空，走回第一座星台中央的光圈就能回到地面。還沒到深夜時，可在草地旁按 F 等到午夜。",
   },
   {
     id: "volcano",

@@ -1,12 +1,22 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, SRGBColorSpace, Vector2 } from "three";
 import { chart, links } from "../world/regions/stars/chart";
 
 // One shared chart on the celestial sphere. Coordinates around the pole are
 // in the tangent disc of a stereographic projection, not metres in the scene.
 type Dot = [number, number];
+const size = 2048;
+const angle = -0.57;
+const overhead: Dot[] = chart.map((p) => [(p.x - 3) * 6.5, (p.z - 2) * 6.5]);
+
+// Invert starFigures' stereographic projection at the star we land on.
+// A point at height h along this ray has horizontal offset h * gateSlope.
+const pole = new Vector2(...overhead[0])
+  .rotateAround(new Vector2(), angle)
+  .divideScalar(size * 0.75);
+export const gateSlope = pole.multiplyScalar(2 / (1 - pole.lengthSq()));
+
 function paint() {
   const map = document.createElement("canvas");
-  const size = 2048;
   map.width = map.height = size;
   const c = map.getContext("2d")!;
   c.fillStyle = "black";
@@ -75,13 +85,7 @@ function paint() {
     c.restore();
   }
   // The seven lights overhead trace the same routes as the walkable paths.
-  figure(
-    0,
-    0,
-    -0.57,
-    chart.map((p) => [(p.x - 3) * 6.5, (p.z - 2) * 6.5]),
-    links,
-  );
+  figure(0, 0, angle, overhead, links);
   const ladle: Dot[] = [
     [-174, 24],
     [-108, -23],
