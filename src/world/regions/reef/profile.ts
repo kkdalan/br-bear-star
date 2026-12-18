@@ -5,6 +5,8 @@ import { MathUtils } from "three";
 // collision circles, glowing windows and atlas all use this survey.
 export const scale = 1.78;
 export const inlet = 110;
+// The reef has its own vertical datum. The inlet floor is near y = 0.
+export const reefWaterline = 18;
 export const palaceZ = -32;
 export const px = (x: number) => x * scale;
 export const pz = (z: number) => palaceZ + (z + 8) * scale;
@@ -12,12 +14,13 @@ export const deepWater = (z: number, altitude: number) =>
   0.62 * MathUtils.smoothstep(14 - z, 0, 48) +
   0.38 * MathUtils.smoothstep(1 - altitude, 0, 12);
 export function seafloor(x: number, z: number) {
+  const distance = Math.hypot(x, z);
   z -= inlet;
   const shelf = MathUtils.smoothstep(14 - z, 0, 49);
   const bank =
     z < -45 ? 0 : MathUtils.smoothstep(channelDistance(x, z, ravine), 3, 13);
   const slope = 1 - MathUtils.smoothstep(-z, 27, 39);
-  return (
+  const trenchHeight =
     -12 * shelf -
     4 * MathUtils.smoothstep(-z, 40, 101) +
     slope *
@@ -25,7 +28,16 @@ export function seafloor(x: number, z: number) {
         bank *
           (2.6 +
             1.09 * Math.cos(x * 0.36 + z * 0.34) +
-            1.7 * Math.sin(z * 0.53)))
+            1.7 * Math.sin(z * 0.53)));
+  if (distance < 148) return trenchHeight;
+  const sand =
+    -4 +
+    1.6 * Math.sin(x * 0.069) * Math.cos(z * 0.045) +
+    0.61 * Math.sin(x * 0.13 + z * 0.12);
+  return MathUtils.lerp(
+    trenchHeight,
+    sand,
+    MathUtils.smoothstep(distance, 148, 190),
   );
 }
 

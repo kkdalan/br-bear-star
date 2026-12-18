@@ -1,7 +1,8 @@
 import { MathUtils } from "three";
 import { regions, type Region } from "../regions";
 import { bridges } from "../archipelago/bridges";
-import { coastAt, roadAt, coastGrid, index, sample } from "./field";
+import { roadAt, coastGrid, index } from "./field";
+import { shoreGrid } from "./seaMarks";
 import { bounds, landmass, peaks, clearings } from "./plan";
 import { seaLevel } from "../regions/lagoon/basin";
 const { smoothstep: fade, lerp } = MathUtils;
@@ -15,10 +16,21 @@ const levels: Record<string, number> = {
   glacier: 13,
   farm: 2,
 };
-const height = new Float32Array(coastGrid.length).fill(seaLevel - 0.34);
+const openWater = seaLevel - 1.5;
+const slopeEnd = 7;
+const height = new Float32Array(coastGrid.length).fill(openWater);
 const { west, east, north, south } = bounds;
 function relief(x: number, z: number, d: number) {
-  if (d <= 0) return seaLevel - 0.34 * fade(-d, 0, shoreWidth);
+  if (d <= 0) {
+    const shelf = seaLevel - 0.34 * fade(-d, 0, shoreWidth);
+    return lerp(shelf, openWater, fade(-d, shoreWidth, slopeEnd));
+  }
+  if (d > coastGrid[index(x, z)]) {
+    // Low wind-shaped crests, with a gentle grade right through the surf.
+    const ridge = Math.sin(0.57 * x + 0.28 * z + Math.sin(0.44 * z));
+    const rise = d * (0.19 + 0.035 * ridge);
+    return seaLevel + rise / (1 + 0.055 * d);
+  }
   const land = landmass(x, z);
   const shelf =
     land === "frost"
@@ -74,7 +86,7 @@ function relief(x: number, z: number, d: number) {
 }
 for (let z = north; z <= south; z++)
   for (let x = west, k = index(west, z); x <= east; x++, k++)
-    if (coastGrid[k] > -3) height[k] = relief(x, z, coastGrid[k]);
+    if (shoreGrid[k] > -slopeEnd) height[k] = relief(x, z, shoreGrid[k]);
 
 // Grade the approaches to the passes, while leaving the natural relief off
 // the paths. Two bidirectional sweeps propagate the low end of each slope.
@@ -100,11 +112,11 @@ for (const sign of [1, -1, 1, -1]) {
     }
 }
 // Sample the same diagonal as the tiled PlaneGeometry, so shoes and terrain
-// coincide even at a sharp crest. Water outside the wading shelf is not land.
+// coincide even at a sharp crest or on the sloping bed of a river.
 export function surfaceHeight(x: number, z: number) {
   const a = Math.floor(x),
     b = Math.floor(z);
-  if (a < west || a >= east || b < north || b >= south) return seaLevel - 0.34;
+  if (a < west || a >= east || b < north || b >= south) return openWater;
   const i = index(a, b),
     n = east - west + 1,
     u = x - a,
@@ -117,17 +129,6 @@ export function surfaceHeight(x: number, z: number) {
 }
 export function localHeight(r: Region, x: number, z: number) {
   return surfaceHeight(r.x + x, r.z + z);
-}
-export function pushAshore(p: { x: number; z: number }) {
-  for (let k = 0; k < 6; k++) {
-    const d = coastAt(p.x, p.z);
-    if (d >= -shoreWidth) return;
-    const dx = coastAt(p.x + 0.25, p.z) - coastAt(p.x - 0.25, p.z),
-      dz = coastAt(p.x, p.z + 0.25) - coastAt(p.x, p.z - 0.25);
-    const correction = (0.00001 - d - shoreWidth) / (Math.hypot(dx, dz) || 1);
-    p.x += dx * correction;
-    p.z += dz * correction;
-  }
 }
 export function snowCover(x: number, z: number, h: number) {
   return landmass(x, z) === "frost"

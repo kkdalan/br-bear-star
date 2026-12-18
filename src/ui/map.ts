@@ -2,6 +2,7 @@ import { browse } from "./atlas/browse";
 import type { Vector3 } from "three";
 
 import { plates, plateAt } from "./atlas/plates";
+import { above, inReef } from "../world/geography/waterCoordinates";
 import { landmass } from "../world/geography/plan";
 import { district } from "../world/geography/field";
 import { cast } from "../characters/roster";
@@ -118,6 +119,10 @@ export function islandMap(
       );
     },
   );
+  function offshore(i: number) {
+    const p = positions[i];
+    return actors[i].submerged && !inReef(p.x, p.z);
+  }
   function layout() {
     const page = pages()[index];
     const layer = page?.layer ?? "surface",
@@ -126,6 +131,11 @@ export function islandMap(
     const dots: number[][] = [],
       indices: number[] = [];
     positions.forEach(({ x, z }, i) => {
+      if (!page && offshore(i)) {
+        dots.push(projection.paper(...above(x, z)).toArray());
+        indices.push(i);
+        return;
+      }
       if (
         actors[i].layer !== layer ||
         (page && walkerRegion(layer, x, z) !== page)
@@ -284,9 +294,14 @@ export function islandMap(
     const onSheet = page
       ? walkerRegion(layer, hero.x, hero.z) === page
       : layer === "surface";
-    const anchor = onSheet
-      ? sheet(page).paper(hero.x, hero.z).toArray()
-      : undefined;
+    const anchor =
+      !page && offshore(active)
+        ? sheet(page)
+            .paper(...above(hero.x, hero.z))
+            .toArray()
+        : onSheet
+          ? sheet(page).paper(hero.x, hero.z).toArray()
+          : undefined;
     const nearby =
       page?.layer === "underwater"
         ? 3.4
@@ -330,11 +345,14 @@ export function islandMap(
       " · " +
       (actors[active].onCloud
         ? "雲梯"
-        : (current?.name ?? district(points[active].x, points[active].z)));
+        : offshore(active)
+          ? "水下"
+          : (current?.name ?? district(points[active].x, points[active].z)));
     turn(quick ? initial(current) : 0, quick);
   }
   function initial(current: ReturnType<typeof walkerRegion>) {
     // The world chart marks the legend only. Use the actual reef sheet when ashore.
+    if (offshore(active)) return 0;
     if (current?.id === "shoals") return Math.max(0, pages().indexOf(current));
     return actors[active].layer === "surface"
       ? 0

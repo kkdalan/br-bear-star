@@ -1,4 +1,5 @@
 import * as T from "three";
+import { seaLevel } from "../world/regions/lagoon/basin";
 import grass from "./maps/grass_path_2.jpg";
 import sand from "./maps/coast_sand_01.jpg";
 import grit from "./maps/gravelly_sand.jpg";
@@ -29,15 +30,21 @@ export const textures = {
 };
 export const mapsReady = Promise.all(pending);
 
-export function terrainMaterial(map: T.Texture, biome = "green") {
+export function terrainMaterial(
+  map: T.Texture,
+  biome = "green",
+  hasSandbars = false,
+) {
   const volcanic = biome === "lava",
     reef = biome === "ocean",
-    snow = biome === "snow";
+    snow = biome === "snow",
+    dunes = hasSandbars && biome === "green";
   const mat = new T.MeshStandardMaterial({
     map,
     roughness: snow ? 0.79 : 0.97,
   });
-  mat.customProgramCacheKey = () => "soil-" + biome;
+  mat.customProgramCacheKey = () =>
+    "soil-" + biome + (dunes ? "-sandbars" : "");
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, weather, {
       fertile: {
@@ -52,13 +59,15 @@ export function terrainMaterial(map: T.Texture, biome = "green") {
       dry: { value: volcanic ? textures.scree : textures.beach },
       grains: { value: textures.scree },
     });
-    const v = "varying vec3 soil;\n";
+    const v = "varying vec3 soil;\n" + (dunes ? "varying float bank;\n" : "");
     s.vertexShader =
+      (dunes ? "attribute float dune;\n" : "") +
       v +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `
       #include <begin_vertex>
+      ${dunes ? "bank=dune;" : ""}
       soil=position.xzy*vec3(1.,1.,-1.);
     `,
       );
@@ -114,9 +123,28 @@ export function terrainMaterial(map: T.Texture, biome = "green") {
       vec3 sand=diffuseColor.rgb*(.39+.80*b+.38*c);
       diffuseColor.rgb=mix(sand,turf,meadow)*(.84+.27*mottling);
       relief=mix(dot(b+c,vec3(.23)),a.g*1.65,meadow);
+      ${
+        dunes
+          ? `
+      float drift=eddy(xz*.52);
+      float drySand=smoothstep(.055,.42,soil.y-(${seaLevel})+.14*(drift-.5)+.07*distortion.x);
+      float wind=dot(xz,vec2(19.,8.))+2.2*sin(.87*xz.y+.26*xz.x)+drift*5.+distortion.y*.85;
+      float ripple=sin(wind+.32*sin(wind))*(1.-smoothstep(.6,2.8,fwidth(wind)));
+      ripple*=smoothstep(.1,.72,drift);
+      vec3 tint=mix(vec3(.56,.48,.41),vec3(1.16,1.12,1.01),drySand);
+      diffuseColor.rgb=mix(diffuseColor.rgb,sand*tint*(.85+.19*mottling+.12*drift+.04*ripple*drySand),bank);
+      relief+=bank*drySand*.12*ripple;
+      `
+          : ""
+      }
       `
       }
     `,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+          ${dunes ? "roughnessFactor=mix(roughnessFactor,.52,bank*(1.-drySand));" : ""}`,
         )
         .replace(
           "#include <normal_fragment_maps>",

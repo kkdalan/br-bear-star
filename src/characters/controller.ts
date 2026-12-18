@@ -16,6 +16,8 @@ export class Actor {
   layer: import("../world/regions/types").Layer = "surface";
   onCloud = false;
   swimming: Swimming;
+  // If an obstruction displaced a crossing, retrace it from the landing.
+  waterReturn?: [number, number, number, number];
   get submerged() {
     return this.layer === "underwater";
   }
@@ -31,7 +33,7 @@ export class Actor {
   current = new StarCurrent();
   ground() {
     this.current.reset();
-    this.swimming.reset();
+    this.swimming.reset(this.submerged);
     this.flight = new JumpMotion();
     this.velocity.setScalar(0);
     this.sitting = false;
@@ -108,6 +110,7 @@ export class Actor {
     others?: readonly T.Vector3[],
     waypoint?: T.Vector3,
     cloudOpen = false,
+    vertical = 0,
   ) {
     if (dir) {
       if (!waypoint && (this.onCloud || this.layer === "sky"))
@@ -155,8 +158,9 @@ export class Actor {
       this.sitting = false;
       if (this.eating.kind) this.eating.stop();
     }
-    this.pos.y =
-      floor + this.h + (this.submerged ? this.swimming.float(dt) : 0);
+    this.pos.y = water
+      ? this.swimming.float(dt, vertical, floor, this.submerged)
+      : floor + this.h;
     this.shadow.visible = !water;
     if (impact > 0) this.pose.stuffing.land(impact);
     const normal = groundNormal(

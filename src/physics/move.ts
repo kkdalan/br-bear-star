@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { touchesRail } from "../world/archipelago/rails";
-import { activeLayer, constrain, onLand } from "../world/archipelago/regions";
+import { activeLayer, constrain, navigable } from "../world/archipelago/regions";
 import { nearObstacles } from "../world/layout";
 
 // Include the cheeks and ears in the footprint. Pathfinding and manual
@@ -18,7 +18,7 @@ export function free(
   return (
     (walkway
       ? walkway(x, z)
-      : onLand(x, z) &&
+      : navigable(x, z) &&
         (activeLayer !== "surface" || !touchesRail(x, z)) &&
         nearObstacles(x, z).every(
           (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,

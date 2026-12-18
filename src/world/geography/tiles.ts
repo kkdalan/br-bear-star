@@ -1,6 +1,7 @@
 import * as T from "three";
 import { terrainMaterial, grassField } from "../botany/turf";
 import { coastAt } from "./field";
+import { shoreAt } from "./seaMarks";
 import { surfaceHeight, snowCover } from "./relief";
 import { bounds, roads, landmass, centres, seaRoutes } from "./plan";
 import { pathData, regions, home, crown } from "../archipelago/regions";
@@ -159,7 +160,7 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
       const active = Array.from({ length: 9 }, (_, i) => z + i * 8).some(
         (v) => {
           for (let i = 0; i <= 64; i += 8)
-            if (coastAt(x + i, v) > -11) return true;
+            if (shoreAt(x + i, v) > -11) return true;
           return false;
         },
       );
@@ -168,10 +169,15 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
       const p = geom.attributes.position,
         normal = geom.attributes.normal;
       const n = new T.Vector3();
+      let dune: Float32Array | undefined;
       for (let i = 0; i < p.count; i++) {
         const u = x + side / 2 + p.getX(i),
           v = z + side / 2 - p.getY(i);
         p.setXYZ(i, u, -v, surfaceHeight(u, v));
+        if (shoreAt(u, v) > -2 && coastAt(u, v) < -3) {
+          dune ??= new Float32Array(p.count);
+          dune[i] = 1;
+        }
         n.set(
           surfaceHeight(u - 1, v) - surfaceHeight(u + 1, v),
           surfaceHeight(u, v + 1) - surfaceHeight(u, v - 1),
@@ -179,6 +185,7 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
         ).normalize();
         normal.setXYZ(i, n.x, n.y, n.z);
       }
+      if (dune) geom.setAttribute("dune", new T.BufferAttribute(dune, 1));
       const cx = x + side / 2,
         cz = z + side / 2;
       const central = cx === 0 && cz === 0;
@@ -202,6 +209,7 @@ export function terrainTiles(scene: T.Scene, village: HTMLCanvasElement) {
         terrainMaterial(
           tex,
           biome === "ember" ? "lava" : biome === "frost" ? "snow" : "green",
+          !!dune,
         ),
       );
       mesh.receiveShadow = true;

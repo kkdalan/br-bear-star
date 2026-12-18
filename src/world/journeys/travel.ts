@@ -8,7 +8,9 @@ import { trail } from "../regions/heaven/route";
 import { world } from "../regions";
 import type { Passage, Point, Region } from "../regions/types";
 import { cloudPassage, passages, starPassage } from "../regions/passages";
-import { landingSpacing, padPosition } from "./landing";
+import { above, below } from "../geography/waterCoordinates";
+import { reefWaterline } from "../regions/reef/profile";
+import { padPosition } from "./landing";
 import { destinations } from "./destinations";
 
 type Journey = {
@@ -19,6 +21,7 @@ type Journey = {
   title?: string;
   elapsed: number;
   landed: boolean;
+  fromWaterline: boolean;
 };
 // Both directions finish the step to the beam centre before the transition,
 // including when a diagonal step crossed the rim.
@@ -45,7 +48,12 @@ export function travelManager(
   current: () => Actor,
   clock: GameClock,
   stop: (keepDirection?: boolean) => void,
-  arrive: (region: Region, at: Point, passage?: Passage) => boolean,
+  arrive: (
+    region: Region,
+    at: Point,
+    passage?: Passage,
+    fromWaterline?: boolean,
+  ) => boolean,
   onStart: (gate?: Passage | "wait") => void,
 ) {
   let trip: Journey | undefined;
@@ -55,6 +63,30 @@ export function travelManager(
     if (a.layer === "surface" && !a.onCloud) return berth(a.pos.x, a.pos.z);
   }
   const ui = voyageUI(interact);
+  const diveGate = passages.find((p) => p.via === "dive")!;
+  const riseGate = passages.find((p) => p.from === "reef")!;
+  const clearOfLight = new WeakSet<Actor>();
+  function crossWater(fromWaterline = false) {
+    const a = current();
+    const gate = a.submerged ? riseGate : diveGate;
+    const region = world.get(gate.to);
+    const pair = a.waterReturn;
+    const atLanding =
+      pair && Math.hypot(a.pos.x - pair[0], a.pos.z - pair[1]) < 0.1;
+    const [x, z] = atLanding
+      ? [pair[2], pair[3]]
+      : a.submerged
+        ? above(a.pos.x, a.pos.z)
+        : below(a.pos.x, a.pos.z);
+    clearOfLight.delete(a);
+    start(
+      gate.to,
+      [x - region.x, z - region.z],
+      gate,
+      undefined,
+      fromWaterline,
+    );
+  }
   const near = ():
     | { p: Passage; action: "cross" | "midnight" | "dawn" | "resurface" }
     | undefined => {
@@ -79,21 +111,26 @@ export function travelManager(
         if (d <= 5.65) return { p, action: "midnight" };
         continue;
       }
-      if (p.from === "reef") {
-        if (d <= 5.15 + landingSpacing) return { p, action: "resurface" };
-        continue;
+      if (p.from === "reef") return { p, action: "resurface" };
+      if (p.via === "dive") {
+        if (d > p.entrance.r) clearOfLight.add(hero);
+        if (!hero.afloat || !clearOfLight.has(hero)) continue;
       }
-      // Only the luminous patch, not the surrounding swimming cove, submerges
-      // the plush. The same test applies to a keyboard step or mouse route.
-      if (d > p.entrance.r || (p.via === "dive" && !hero.afloat)) continue;
+      if (d > p.entrance.r) continue;
       if (world.passageAt(r.id, [x, z], clock) === p)
         return { p, action: "cross" };
     }
   };
-  function start(to: string, at: Point, gate?: Passage, title?: string) {
+  function start(
+    to: string,
+    at: Point,
+    gate?: Passage,
+    title?: string,
+    fromWaterline = false,
+  ) {
     if (trip) return;
     stop(gate && cloudPassage(gate));
-    current().ground();
+    if (gate !== diveGate && gate !== riseGate) current().ground();
     ui.hint("");
     const boarding =
       gate && starPassage(gate) ? boardBeam(current(), gate) : undefined;
@@ -105,6 +142,7 @@ export function travelManager(
       boarding,
       elapsed: 0,
       landed: false,
+      fromWaterline,
     };
     ui.fade(0, "#fff6dc");
     onStart(gate);
@@ -125,7 +163,7 @@ export function travelManager(
     if (!site || site.action === "cross") return;
     const { p, action } = site;
     if (action === "resurface") {
-      start(p.to, p.exit, p);
+      crossWater();
       return;
     }
     stop();
@@ -136,7 +174,7 @@ export function travelManager(
     if (dawn) ui.note("凌晨 " + clock.display, "沿著薄霧中的雲梯往上走");
     else ui.note("深夜 00:00", "朝前走進星光，讓它帶你升空");
   }
-  function tick(dt: number): number {
+  function tick(dt: number, vertical: number): number {
     if (ferry) {
       const a = current(),
         done = ferry.update(dt);
@@ -159,6 +197,16 @@ export function travelManager(
       return 0;
     }
     if (!trip) {
+      const swimmer = current();
+      if (
+        swimmer.afloat &&
+        (swimmer.submerged
+          ? vertical > 0 && swimmer.pos.y >= reefWaterline - 0.01
+          : vertical < 0 && swimmer.swimming.diving)
+      ) {
+        crossWater(!swimmer.submerged);
+        return 0;
+      }
       const route = harbour();
       if (route && !current().airborne) {
         ui.hint("搭船往" + route.to.name);
@@ -172,7 +220,8 @@ export function travelManager(
       }
       const { p, action } = site;
       if (action === "cross") {
-        start(p.to, p.exit, p);
+        if (p === diveGate) crossWater();
+        else start(p.to, p.exit, p);
         return 0;
       }
       ui.hint(
@@ -199,7 +248,7 @@ export function travelManager(
     const elapsed = trip.boarding?.(trip.elapsed) ?? trip.elapsed;
     const t = elapsed / duration;
     if (!trip.landed && t >= 1) {
-      if (!arrive(to, at, gate)) {
+      if (!arrive(to, at, gate, trip.fromWaterline)) {
         trip = undefined;
         ui.fade(-1, "transparent");
         ui.note("那裡有點擠", "換個地方散步，稍後再來吧");
@@ -217,7 +266,7 @@ export function travelManager(
     if (trip.landed && fade <= 0) {
       const hint =
         to.layer === "underwater"
-          ? "空白鍵上浮　E 下潛　按 Esc 翻開海底地圖"
+          ? "按住空白鍵上浮　E 下潛　F 直接浮出水面"
           : to.layer === "stars"
             ? "踏上光點逐漸加速，走進星台中央的光圈就能回到地面"
             : to.id === "pines" && !gate
@@ -229,11 +278,11 @@ export function travelManager(
                 : "";
       ui.fade(-1, "transparent");
       ui.note(
-        to.layer === "underwater" ? "珊瑚海溝" : (trip.title ?? to.name),
+        water ? (dive ? "潛入水中" : "浮出水面") : (trip.title ?? to.name),
         hint,
       );
       trip = undefined;
-      return tick(0);
+      return tick(0, 0);
     }
     // A visual displacement only. Never store a cinematic altitude as a jump.
     return t >= 1

@@ -1,3 +1,5 @@
+import { heightAt } from "../layout";
+import { seaLevel } from "../regions/lagoon/basin";
 import { Vector3 } from "three";
 import { world } from "../regions";
 import { elevation } from "../archipelago/regions";
@@ -19,9 +21,27 @@ export function findLanding(
   r: Region,
   at: Point,
   others: readonly Vector3[],
+  swimming = false,
 ): Point | undefined {
   const x = r.x + at[0],
     z = r.z + at[1];
+  if (swimming) {
+    // A rock, a roof or another swimmer can occupy the projected point.
+    const clear = (u: number, v: number) =>
+      (r.layer === "underwater" || heightAt(u, v) < seaLevel - 0.4) &&
+      free(u, v, others);
+    if (clear(x, z)) return [x, z];
+    for (let radius = 0.4; radius <= 100; radius += 0.4) {
+      const count = Math.ceil((2 * Math.PI * radius) / 0.6);
+      for (let i = 0; i < count; i++) {
+        const angle = (i * 2 * Math.PI) / count;
+        const u = x + radius * Math.cos(angle),
+          v = z + radius * Math.sin(angle);
+        if (clear(u, v)) return [u, v];
+      }
+    }
+    return;
+  }
   const gates = passages.filter((p) => p.from === r.id);
   function open(u: number, v: number) {
     return (

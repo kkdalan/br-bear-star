@@ -1,5 +1,6 @@
 import { neighbourhood } from "../physics/neighbourhood";
 import { trees as wildTrees, stones, fixtures } from "./geography/groves";
+import { inlet, seafloor } from "./regions/reef/profile";
 import { surfaceHeight } from "./geography/relief";
 import { bankHeight } from "./regions/heaven/route";
 import { shopWalls } from "./buildings/plan";
@@ -19,7 +20,7 @@ import {
 import { structuresBounds, woodland } from "./archipelago/sites";
 import { realms } from "./regions";
 import { MathUtils, Vector3 } from "three";
-import { seaLevel } from "./regions/lagoon/basin";
+import { offshoreRocks } from "./geography/seaMarks";
 
 // World coordinates in metres. North is -Z on both the chart and the island.
 import {
@@ -60,6 +61,7 @@ export const obstacles = [
   ...wildTrees,
   ...stones,
   ...fixtures,
+  ...offshoreRocks,
 ];
 const neighbours = neighbourhood(obstacles);
 export const nearObstacles = (x: number, z: number) =>
@@ -82,6 +84,7 @@ export function activeObstacles() {
   return activeLayer === "surface" ? obstacles : localBounds[activeLayer];
 }
 export function heightAt(x: number, z: number, onCloud = false) {
+  if (activeLayer === "underwater") return seafloor(x, z + inlet);
   if (activeLayer !== "surface") {
     const region = realms[activeLayer].regionAt(x, z);
     return region ? elevation(region, x - region.x, z - region.z) : 0;

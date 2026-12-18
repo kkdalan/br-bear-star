@@ -1,5 +1,7 @@
+import { sequence } from "../../core/sequence";
 import { roadAt, coastAt } from "../geography/field";
 import { regions, tracks, type Point, type Region } from "./regions";
+export { sequence };
 export const structures = regions.flatMap((region) =>
   (region.structures ?? []).map((o) => ({ ...o, region })),
 );
@@ -10,9 +12,6 @@ export const structuresBounds = regions.flatMap((region) =>
     ...(region.crags ?? []).map(([x, z]) => ({ x, z, r: 1.29 })),
   ].map(({ x, z, r }) => ({ x: region.x + x, z: region.z + z, r })),
 );
-export function sequence(seed: number) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
 export function besidePath(
   region: Region,
   x: number,

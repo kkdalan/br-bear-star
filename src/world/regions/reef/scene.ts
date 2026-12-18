@@ -1,3 +1,4 @@
+import { textures } from "../../../render/surfaces";
 import { reefRocks } from "../lagoon/ledges";
 import { trench } from "./profile";
 import * as T from "three";
@@ -78,6 +79,34 @@ function fish(k: Bricks, tone: number) {
     k.dome(tone, -0.06, -0.061, side * 0.222, 0.15, 0.066, 0.09);
   }
   k.dome(tone, -0.07, 0.256, 0, 0.24, 0.126, 0.06);
+}
+// Continue the original survey beyond the reef with a coarser seabed.
+// The outer rings overlap the painted shore of the detailed central mesh.
+export function outerSeabed(scene: T.Scene, region: Region) {
+  const geo = new T.RingGeometry(region.r - 2, 1450, 512, 240);
+  const vertices = geo.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = -vertices.getY(i);
+    const h = seafloor(x, z);
+    vertices.setZ(i, h - 0.08);
+    geo.attributes.uv.setXY(i, x / 7, z / 7);
+  }
+  geo.computeVertexNormals();
+  const floor = new T.Mesh(
+    geo,
+    new T.MeshStandardMaterial({
+      map: textures.beach,
+      color: 0x8cd5cf,
+      roughness: 0.96,
+    }),
+  );
+  floor.name = "outer-seabed";
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.z = region.z;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  return floor;
 }
 export function pearlReef(scene: T.Scene, r: Region) {
   const {
@@ -358,21 +387,5 @@ export function pearlReef(scene: T.Scene, r: Region) {
   });
   // The sunlit sill narrows to a blue ravine before opening onto the palace.
   ticks.push(reefRocks(root, r, ledges, height));
-  for (let i = 0; i < 210; i++) {
-    const a = rand() * pi * 2,
-      d = 151 + rand() * 6;
-    const x = d * Math.sin(a),
-      z = d * Math.cos(a);
-    seabed.part(
-      stone,
-      i % 2 ? 0x1d4757 : 0x2f5362,
-      x,
-      height(x, z),
-      z,
-      3 + rand() * 4,
-      6 + rand() * 24,
-      4,
-    );
-  }
   return finish();
 }

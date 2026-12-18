@@ -11,11 +11,12 @@ import {
 import { seaLevel } from "../regions/lagoon/basin";
 import type { embark } from "../geography/ferries";
 import { bounds } from "../geography/plan";
-import { coastGrid, stride, rows } from "../geography/field";
+import { shoreGrid } from "../geography/seaMarks";
+import { stride, rows } from "../geography/field";
 
 export function sea(scene: T.Scene, sky: SkyUniforms) {
   const chart = new T.DataTexture(
-    Uint8Array.from(coastGrid, (d) => Math.round(127.5 - d * 3.98)),
+    Uint8Array.from(shoreGrid, (d) => Math.round(127.5 - d * 3.98)),
     stride,
     rows,
     T.RedFormat,

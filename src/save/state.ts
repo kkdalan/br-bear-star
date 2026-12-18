@@ -4,7 +4,7 @@ import { migrateTrails } from "./trails";
 import { readStored, writeStored } from "./storage";
 import type { GameClock } from "../environment/clock";
 import { Vector3 } from "three";
-import { bridgeAt, onLand, useLayer } from "../world/archipelago/regions";
+import { navigable, useLayer } from "../world/archipelago/regions";
 import { heightAt } from "../world/layout";
 import { free, move } from "../physics/move";
 import { savedLayer, type Journal, type OtherPages } from "../world/journal";
@@ -21,6 +21,7 @@ type Save = {
   watchPinned?: boolean;
   layers?: Record<string, Layer>;
   swimHeight?: Record<string, number>;
+  waterReturns?: Record<string, Actor["waterReturn"]>;
   cloudWalkers?: string[];
   otherPages?: OtherPages;
 };
@@ -42,11 +43,7 @@ function savedSpot(data: Save | undefined, id: string) {
     bankContains(point[0], point[1]);
   // Older saves may lie between the safe walking lane and the edge of
   // a plank. Keep those coordinates for move() to resolve against the rail.
-  if (
-    onCloud ||
-    onLand(point[0], point[1], 0.01, layer) ||
-    (layer === "surface" && bridgeAt(point[0], point[1]))
-  )
+  if (onCloud || navigable(point[0], point[1], layer, 0.01))
     return { point, layer, onCloud };
 }
 function read(): Save | undefined {
@@ -93,7 +90,9 @@ export function save(
       points = { ...prior?.points },
       layers = { ...prior?.layers };
     const swimHeight = { ...prior?.swimHeight };
-    for (const { pos, model, layer, swimming } of actors) {
+    const waterReturns = { ...prior?.waterReturns };
+    for (const { pos, model, layer, swimming, waterReturn } of actors) {
+      waterReturns[model.spec.id] = waterReturn;
       swimHeight[model.spec.id] = swimming.altitude;
       layers[model.spec.id] = layer;
       points[model.spec.id] = [pos.x, pos.z, model.root.rotation.y];
@@ -111,6 +110,7 @@ export function save(
         points,
         layers,
         swimHeight,
+        waterReturns,
         otherPages: journal.otherPages,
         explored: journal.books.surface.progress,
         gridRadius: journal.books.surface.gridRadius,
@@ -177,9 +177,24 @@ export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
         }
       }
       pos.y = heightAt(pos.x, pos.z, actor.onCloud);
-      if (actor.submerged) {
-        actor.swimming.reset(data?.swimHeight?.[model.spec.id]);
-        pos.y += actor.swimming.altitude;
+      if (actor.afloat) {
+        const pair = data?.waterReturns?.[model.spec.id];
+        if (
+          Array.isArray(pair) &&
+          pair.length === 4 &&
+          pair.every(Number.isFinite) &&
+          navigable(
+            pair[2],
+            pair[3],
+            actor.submerged ? "surface" : "underwater",
+          )
+        )
+          actor.waterReturn = pair;
+        actor.swimming.reset(
+          actor.submerged,
+          data?.swimHeight?.[model.spec.id],
+        );
+        pos.y = actor.swimming.float(0, 0, pos.y, actor.submerged);
       }
       placed.push(pos);
       journal.books[actor.layer].visit(

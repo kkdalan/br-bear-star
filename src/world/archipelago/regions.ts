@@ -1,5 +1,12 @@
-import { coastAt } from "../geography/field";
-import { localHeight, pushAshore, shoreWidth } from "../geography/relief";
+import { shoreAt } from "../geography/seaMarks";
+import {
+  above,
+  bedBounds,
+  seaBounds,
+  inReef,
+} from "../geography/waterCoordinates";
+import { seaLevel } from "../regions/lagoon/basin";
+import { localHeight, surfaceHeight, shoreWidth } from "../geography/relief";
 export { shoreWidth } from "../geography/relief";
 import type { Layer, Footprint } from "../regions/types";
 import { MathUtils, type Vector3 } from "three";
@@ -123,7 +130,7 @@ export function onLand(
   layer = activeLayer,
 ) {
   if (layer === "surface")
-    return coastAt(x, z) >= -shoreWidth - slack || !!bridgeAt(x, z, slack);
+    return shoreAt(x, z) >= -shoreWidth - slack || !!bridgeAt(x, z, slack);
   const g = grounds[layer];
   if (discAt(g, x, z, slack)) return true;
   for (const b of g.decks) {
@@ -139,17 +146,40 @@ export function onLand(
   }
   return false;
 }
-// Project a step onto the nearest bank or deck. This also lets the player
-// slide along a rail and step around the post onto the beach at either end.
+// A swimmer can cross the entire chart, including the gaps between islands.
+export function navigable(
+  x: number,
+  z: number,
+  layer = activeLayer,
+  slack = edgeTolerance,
+) {
+  if (layer !== "surface" && layer !== "underwater")
+    return onLand(x, z, slack, layer);
+  const bounds = layer === "surface" ? seaBounds : bedBounds;
+  // The original cavern also runs below the rocky banks of the shoals.
+  if (
+    layer === "underwater" &&
+    !inReef(x, z) &&
+    surfaceHeight(...above(x, z)) >= seaLevel - 0.4
+  )
+    return false;
+  return (
+    x >= bounds.west &&
+    x <= bounds.east &&
+    z >= bounds.north &&
+    z <= bounds.south
+  );
+}
 export function constrain(p: Vector3) {
   const ground = grounds[activeLayer];
-  if (activeLayer === "surface") resolveRailContact(p);
-  if (onLand(p.x, p.z)) return;
-  if (activeLayer === "surface") {
-    pushAshore(p);
-    resolveRailContact(p);
+  if (activeLayer === "surface" || activeLayer === "underwater") {
+    const bounds = activeLayer === "surface" ? seaBounds : bedBounds;
+    p.x = MathUtils.clamp(p.x, bounds.west, bounds.east);
+    p.z = MathUtils.clamp(p.z, bounds.north, bounds.south);
+    if (activeLayer === "surface") resolveRailContact(p);
     return;
   }
+  if (onLand(p.x, p.z)) return;
   let dist = Infinity,
     x = 0,
     z = 0;
@@ -205,18 +235,19 @@ export function pathData(r: Region) {
     .join(" ");
 }
 
-// Intersect the segment with each circular shore and oriented bridge rectangle.
-// A shortcut is safe only if their intervals cover the entire segment. Fixed
-// sampling can miss narrow wedges of water next to a bridge landing.
+// Only railings interrupt a surface crossing. Other worlds use the union
+// of their circular platforms and the rectangles connecting them.
 export function continuousGround(a: Vector3, b: Vector3) {
   const ground = grounds[activeLayer];
-  if (activeLayer === "surface") {
-    if (crossesRail(a, b)) return false;
-    const dx = b.x - a.x,
-      dz = b.z - a.z;
-    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.36));
-    for (let i = 0; i <= n; i++)
-      if (!onLand(a.x + (dx * i) / n, a.z + (dz * i) / n)) return false;
+  if (activeLayer === "surface")
+    return navigable(a.x, a.z) && navigable(b.x, b.z) && !crossesRail(a, b);
+  if (activeLayer === "underwater") {
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      if (!navigable(MathUtils.lerp(a.x, b.x, t), MathUtils.lerp(a.z, b.z, t)))
+        return false;
+    }
     return true;
   }
   const first = discAt(ground, a.x, a.z);

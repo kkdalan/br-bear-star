@@ -17,6 +17,7 @@ import type { Passage } from "./world/regions/types";
 import { cloudPassage } from "./world/regions/passages";
 import { travelManager } from "./world/journeys/travel";
 import { findLanding } from "./world/journeys/landing";
+import { reefWaterline } from "./world/regions/reef/profile";
 import { heightAt } from "./world/layout";
 import { scenePointer } from "./interaction/pointer";
 import { AutoWalk } from "./interaction/walk";
@@ -27,7 +28,7 @@ import { createFriend } from "./characters/friends";
 import { Actor } from "./characters/controller";
 import { updateOcclusion } from "./camera/occlusion";
 import { Orbit } from "./camera/orbit";
-import { setup, input } from "./input/controls";
+import { setup, input, swimAxis, clearSwim } from "./input/controls";
 import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
@@ -150,40 +151,52 @@ function showLayer(resetCamera = false) {
     );
   }
 }
-function arrive(region: Region, at: Point, passage?: Passage) {
+function arrive(
+  region: Region,
+  at: Point,
+  passage?: Passage,
+  fromWaterline = false,
+) {
   const hero = actors[active];
   const waiting = actors
     .filter((a) => a !== hero && a.layer === region.layer)
     .map((a) => a.pos);
   useLayer(region.layer);
-  const landing = findLanding(region, at, waiting);
+  const swimming = passage?.via === "dive" || passage?.from === "reef";
+  const landing = findLanding(region, at, waiting, swimming);
   if (!landing) {
     useLayer(hero.layer);
     return false;
   }
+  hero.waterReturn = swimming
+    ? [landing[0], landing[1], hero.pos.x, hero.pos.z]
+    : undefined;
   hero.layer = region.layer;
   hero.onCloud = passage?.from === "heaven";
   hero.ground();
   const [u, v] = landing;
-  hero.pos.set(
-    u,
-    heightAt(u, v, hero.onCloud) +
-      (hero.submerged ? hero.swimming.altitude : 0),
-    v,
-  );
-  hero.model.root.rotation.y = hero.onCloud
-    ? 0
-    : region.id === "shoals" || (region.id === "lagoon" && u > region.x + 8)
-      ? passage
-        ? -Math.PI / 2
-        : Math.PI / 2
-      : region.id === "west" || region.id === "cinder"
-        ? -Math.PI / 2
-        : Math.PI;
+  const floor = heightAt(u, v, hero.onCloud);
+  hero.pos.set(u, floor, v);
+  if (swimming) {
+    if (fromWaterline) hero.swimming.reset(true, reefWaterline - floor - 3);
+    hero.pos.y = hero.swimming.float(0, 0, floor, hero.submerged);
+  }
+  if (!swimming)
+    hero.model.root.rotation.y = hero.onCloud
+      ? 0
+      : region.id === "shoals" || (region.id === "lagoon" && u > region.x + 8)
+        ? passage
+          ? -Math.PI / 2
+          : Math.PI / 2
+        : region.id === "west" || region.id === "cinder"
+          ? -Math.PI / 2
+          : Math.PI;
   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
   const facingBack =
     passage && cloudPassage(passage) && Math.cos(orbit.yaw) < 0;
+  const yaw = orbit.yaw;
   showLayer(true);
+  if (swimming) orbit.yaw = yaw;
   if (facingBack) {
     orbit.yaw = Math.PI;
     orbit.pitch = 0.54;
@@ -217,6 +230,7 @@ function selectActor(index: number) {
   if (travel.busy) return;
   walk.cancel();
   if (index !== active) {
+    clearSwim();
     const previous = actors[active];
     previous.velocity.setScalar(0);
     previous.wave = 0;
@@ -281,7 +295,7 @@ function action(k: string) {
   const actor = actors[active];
   if (actor.afloat) {
     if (k === "sit" || k === "jump") {
-      if (actor.submerged) actor.swimming.fin(k === "jump" ? 1 : -1);
+      actor.swimming.fin(k === "jump" ? 1 : -1, actor.submerged);
       return;
     }
     if (k === "eat") return;
@@ -340,7 +354,11 @@ const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
 });
 const paused = () =>
   title.open || map.open || shortcuts.open || snacks.open || pauseMenu.open;
-const clearInput = setup(action, () => paused() || travel.busy);
+const clearInput = setup(
+  action,
+  () => paused() || travel.busy,
+  () => actors[active].afloat,
+);
 const cancelPointer = scenePointer(
   canvas,
   orbit.camera,
@@ -421,7 +439,7 @@ function frame(now: number) {
   }
   time += dt;
   if (!travel.busy) clock.advance(elapsed);
-  const transit = travel.tick(dt);
+  const transit = travel.tick(dt, swimAxis());
   updateWatch();
   const hero = actors[active];
   const dir = travel.cloudDirection
@@ -463,6 +481,7 @@ function frame(now: number) {
         others,
         walk.waypoint,
         clock.isDawn,
+        swimAxis(),
       );
       if (travel.soaring && transit > 0.01) {
         actor.shadow.visible = false;
@@ -481,9 +500,9 @@ function frame(now: number) {
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
-  select.water(
-    hero.submerged ? "underwater" : hero.afloat ? "surface" : "land",
-  );
+  const swimming = hero.afloat;
+  if (!swimming) clearSwim();
+  select.water(swimming);
   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
   hero.pos.y += transit;
   orbit.update(

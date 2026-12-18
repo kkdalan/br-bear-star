@@ -18,6 +18,20 @@ const taps = new Map<string, number>();
 
 let arrowSince: number | undefined;
 
+const swimHolds = new Map<string | number, string>();
+export function clearSwim() {
+  swimHolds.clear();
+}
+export function swimAxis() {
+  let up = false,
+    down = false;
+  for (const command of swimHolds.values()) {
+    if (command === "jump") up = true;
+    if (command === "sit") down = true;
+  }
+  return Number(up) - Number(down);
+}
+
 function held(code: string) {
   return (
     keys.has(code) ||
@@ -35,7 +49,34 @@ function updateArrowHold() {
   else arrowSince = undefined;
 }
 
-export function setup(action: (key: string) => void, paused: () => boolean) {
+export function setup(
+  action: (key: string) => void,
+  paused: () => boolean,
+  swimming: () => boolean,
+) {
+  // In water the first stroke starts on contact, even for a very short tap.
+  for (const command of ["jump", "sit"]) {
+    const button = document.querySelector<HTMLButtonElement>(
+      `#actions button[data-action="${command}"]`,
+    )!;
+    let swam = false;
+    button.onpointerdown = (event) => {
+      swam = event.button === 0 && !paused() && swimming();
+      if (!swam) return;
+      button.setPointerCapture(event.pointerId);
+      swimHolds.set(event.pointerId, command);
+      action(command);
+    };
+    const release = (event: PointerEvent) => swimHolds.delete(event.pointerId);
+    button.onpointerup =
+      button.onpointercancel =
+      button.onlostpointercapture =
+        release;
+    button.onclick = (event) => {
+      if (!swam || event.detail === 0) action(command);
+    };
+  }
+
   window.onkeydown = (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -48,6 +89,8 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
     if (e.repeat) return;
     const command = commandFor(e.code);
     if (command !== e.code) {
+      if ((command === "jump" || command === "sit") && swimming())
+        swimHolds.set(e.code, command);
       action(command);
       return;
     }
@@ -62,9 +105,11 @@ export function setup(action: (key: string) => void, paused: () => boolean) {
     action(e.code);
   };
   window.onkeyup = (e) => {
+    swimHolds.delete(e.code);
     if (keys.delete(e.code) && buttons.has(e.code)) updateArrowHold();
   };
   const clearInput = () => {
+    clearSwim();
     keys.clear();
     taps.clear();
     releaseStick();

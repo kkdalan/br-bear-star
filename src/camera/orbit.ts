@@ -1,3 +1,4 @@
+import { seaLevel } from "../world/regions/lagoon/basin";
 import { trail } from "../world/regions/heaven/route";
 import { seaCentreZ } from "../world/regions/heaven/overlook";
 import { activeLayer, walkerRegion } from "../world/archipelago/regions";
@@ -108,8 +109,10 @@ export class Orbit {
     // the plush instead of dropping the camera with the ground underneath it.
     const headroom = 0.55 * (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.6));
     const rise = Math.max(0, clearance - headroom);
+    const floor = heightAt(target.x, target.z, onCloud);
+    // Follow the swimmer at the waterline instead of sinking with the seabed.
     const focusY =
-      heightAt(target.x, target.z, onCloud) +
+      (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
       (sitting && !clearance ? 1.17 : 1.49) +
       skyline +
       rise;

@@ -1,8 +1,10 @@
 import { MathUtils, Vector3 } from "three";
-import { landmass } from "../world/geography/plan";
-import { activeLayer } from "../world/archipelago/regions";
+import {
+  activeLayer,
+  navigable,
+  continuousGround,
+} from "../world/archipelago/regions";
 import { activeObstacles, nearObstacles } from "../world/layout";
-import { onLand, continuousGround } from "../world/archipelago/regions";
 import { bodyRadius, move, plushSpacing } from "./move";
 
 function walkable(point: Vector3, others: readonly Vector3[]) {
@@ -13,8 +15,7 @@ function walkable(point: Vector3, others: readonly Vector3[]) {
 
 type Step = { p: Vector3; cost: number; score: number; prev?: Step };
 
-// Search only the reachable part of the metre grid. Shortcuts must lie entirely
-// on ground or decking, including shortcuts that straddle two islands.
+// Search the reachable grid and simplify the route around obstacles and rails.
 export function pathTo(
   from: Vector3,
   to: Vector3,
@@ -22,12 +23,7 @@ export function pathTo(
 ): Vector3[] {
   const start = walkable(from, others),
     goal = walkable(to, others);
-  if (
-    !onLand(goal.x, goal.z) ||
-    (activeLayer === "surface" &&
-      landmass(start.x, start.z) !== landmass(goal.x, goal.z))
-  )
-    return [];
+  if (!navigable(goal.x, goal.z)) return [];
   function clear(a: Vector3, b: Vector3, pad = 0) {
     const dx = b.x - a.x,
       dz = b.z - a.z,
@@ -102,7 +98,7 @@ export function pathTo(
         if (
           known.has(id) ||
           cost >= (best.get(id) ?? Infinity) - 1e-6 ||
-          !onLand(next.x, next.z)
+          !navigable(next.x, next.z)
         )
           continue;
         if (!clear(here.p, next)) continue;

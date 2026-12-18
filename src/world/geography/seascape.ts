@@ -1,11 +1,9 @@
 import * as T from "three";
-import { reefs } from "./seaMarks";
+import { offshoreRocks } from "./seaMarks";
 import { seaLevel } from "../regions/lagoon/basin";
 import { sequence } from "../archipelago/sites";
 import { boulder } from "../../render/stone";
 import { focus } from "../../render/weather";
-import { coastAt } from "./field";
-import { seaCourses } from "./seaCourse";
 
 function gull() {
   const bird = new T.Group();
@@ -52,48 +50,21 @@ export function seascape(scene: T.Scene) {
   const rock = new T.InstancedMesh(
     boulder(),
     new T.MeshStandardMaterial({ roughness: 0.83 }),
-    reefs.length * 19,
+    offshoreRocks.length,
   );
   rock.receiveShadow = true;
   rock.castShadow = true;
   const stone = new T.Object3D(),
     flocks: T.Group[] = [];
   const template = gull();
-  let count = 0;
-  for (const [x, z, r, kind] of reefs) {
-    const ice = kind === "ice",
-      sand = kind === "sand";
-    for (let i = 0; i < 19; i++) {
-      const a = rand() * 6.28,
-        d = i ? rand() * r * 1.61 : 0;
-      const w = i ? r * (0.13 + rand() * 0.46) : r;
-      const u = x + Math.cos(a) * d,
-        v = z + Math.sin(a) * d * 0.7;
-      if (coastAt(u, v) > -w - 4) continue;
-      if (
-        seaCourses.some(({ trace }) =>
-          trace.some(([x, z]) => Math.hypot(u - x, v - z) < w + 9),
-        )
-      )
-        continue;
-      stone.position.set(u, seaLevel - 0.15, v);
-      stone.rotation.set(0.02, a, sand ? 0 : rand() * 0.26);
-      stone.scale.set(
-        w,
-        w * (sand ? 0.14 : ice ? 0.23 + rand() * 0.61 : 0.47 + rand() * 1.51),
-        w * 0.81,
-      );
-      stone.updateMatrix();
-      rock.setMatrixAt(count, stone.matrix);
-      rock.setColorAt(
-        count++,
-        new T.Color(ice ? 0xb3dfed : sand ? 0xf5d696 : 0x504744).multiplyScalar(
-          0.72 + rand() * 0.55,
-        ),
-      );
-    }
-  }
-  rock.count = count;
+  offshoreRocks.forEach(({ x, z, r, angle, tilt, height, color }, index) => {
+    stone.position.set(x, seaLevel - 0.15, z);
+    stone.rotation.set(0.02, angle, tilt);
+    stone.scale.set(r, height, r * 0.81);
+    stone.updateMatrix();
+    rock.setMatrixAt(index, stone.matrix);
+    rock.setColorAt(index, color);
+  });
   scene.add(rock);
   for (const [x, z] of [
     [-369, -114],

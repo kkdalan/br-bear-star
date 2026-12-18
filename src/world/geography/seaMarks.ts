@@ -1,4 +1,8 @@
-// Offshore hazards are landmarks, never walkable substitute landings.
+import { Color } from "three";
+import { sequence } from "../../core/sequence";
+import { coastAt, coastGrid, index, sample } from "./field";
+import { bounds } from "./plan";
+import { seaCourses } from "./seaCourse";
 export type Mark = [
   x: number,
   z: number,
@@ -67,3 +71,74 @@ export const reefs: Mark[] = [
   [261, 173, 5, "sand"],
   [191, 107, 6, "sand"],
 ];
+
+// The hull, swimmers and auto-navigation share the same clear passage.
+function scatterRocks() {
+  const rand = sequence(889);
+  const rocks = [];
+  const dunes = [];
+  for (const [x, z, r, kind] of reefs) {
+    const ice = kind === "ice",
+      sand = kind === "sand";
+    for (let i = 0; i < 19; i++) {
+      const a = rand() * 6.28,
+        d = i ? rand() * r * 1.61 : 0;
+      const w = i ? r * (0.13 + rand() * 0.46) : r;
+      const u = x + Math.cos(a) * d,
+        v = z + Math.sin(a) * d * 0.7;
+      if (coastAt(u, v) > -w - 4) continue;
+      if (
+        seaCourses.some(({ trace }) =>
+          trace.some(([x, z]) => Math.hypot(u - x, v - z) < w + 9),
+        )
+      )
+        continue;
+      if (sand) {
+        dunes.push({ x: u, z: v, r: w, angle: a });
+        rand(); // Preserve the colour draw so the next reef stays in place.
+        continue;
+      }
+      rocks.push({
+        x: u,
+        z: v,
+        r: w,
+        angle: a,
+        tilt: rand() * 0.26,
+        height: w * (ice ? 0.23 + rand() * 0.61 : 0.47 + rand() * 1.51),
+        color: new Color(ice ? 0xb3dfed : 0x504744).multiplyScalar(
+          0.72 + rand() * 0.55,
+        ),
+      });
+    }
+  }
+  return { rocks, dunes };
+}
+export const { rocks: offshoreRocks, dunes: sandbars } = scatterRocks();
+
+// Include offshore sand in the tidal shoreline, keeping the original coast
+// for mainland vegetation and roads. Overlapping banks form a single beach.
+export const shoreGrid = coastGrid.slice();
+for (const { x, z, r, angle } of sandbars) {
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  const reach = r + 8;
+  for (
+    let v = Math.max(bounds.north, Math.floor(z - reach));
+    v <= Math.min(bounds.south, z + reach);
+    v++
+  )
+    for (
+      let u = Math.max(bounds.west, Math.floor(x - reach));
+      u <= Math.min(bounds.east, x + reach);
+      u++
+    ) {
+      const dx = u - x,
+        dz = v - z;
+      const along = dx * c - dz * s,
+        across = dx * s + dz * c;
+      const d = r - Math.hypot(along, across / 0.81);
+      const k = index(u, v);
+      shoreGrid[k] = Math.max(shoreGrid[k], d);
+    }
+}
+export const shoreAt = (x: number, z: number) => sample(shoreGrid, x, z, -32);

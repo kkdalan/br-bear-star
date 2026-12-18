@@ -8,7 +8,6 @@ export async function checkArchipelago(page) {
       regions,
       onLand,
       crown,
-      shoreWidth,
       bridgeAt,
       deckHeight,
       railLimit,
@@ -41,9 +40,43 @@ export async function checkArchipelago(page) {
       if (
         a.distanceTo(b) < 120 ||
         onLand(middle.x, middle.z) ||
-        continuousGround(a, b)
+        !continuousGround(a, b) ||
+        !pathTo(a, b, []).length
       )
         issues.push("open water " + to.id);
+    }
+    // Cross the river beside the lighthouse bridge, then check a lake and open sea.
+    const { seaLevel } = await import("/src/world/regions/lagoon/basin.ts");
+    const river = p(10, -25);
+    for (let i = 0; i < 100; i++) move(river, p(0, -0.1));
+    for (const spot of [river, p(-64, -154), p(35, -403)]) {
+      if (
+        !free(spot.x, spot.z, []) ||
+        heightAt(spot.x, spot.z) >= seaLevel - 0.4
+      )
+        issues.push("swimming depth " + [spot.x, spot.z]);
+    }
+    for (let i = 0; i < 100; i++) move(river, p(0, -0.1));
+    if (river.z > -44.9 || wading(river.x, river.z))
+      issues.push("river crossing");
+    // Cross the large sandbar east of the mainland, from open water to
+    // the crest and back into the sea on the opposite side.
+    const beach = p(226, 61);
+    for (const [z, swimming] of [
+      [37, false],
+      [13, true],
+    ]) {
+      if (!pathTo(beach, p(226, z), []).length)
+        issues.push("sandbar route " + z);
+      for (let i = 0; i < 240; i++) move(beach, p(0, -0.1));
+      if (
+        beach.distanceTo(p(226, z)) > 0.001 ||
+        onLand(beach.x, beach.z) === swimming ||
+        (swimming
+          ? heightAt(beach.x, beach.z) >= seaLevel - 0.4
+          : heightAt(beach.x, beach.z) <= seaLevel)
+      )
+        issues.push("sandbar crossing " + z);
     }
     for (const path of roads) {
       for (let j = 1; j < path.length; j++) {
@@ -84,14 +117,14 @@ export async function checkArchipelago(page) {
         for (let s = 0; s < 60; s++) move(end, n.clone().multiplyScalar(-0.1));
         if (
           !free(end.x, end.z, []) ||
-          Math.abs(coastAt(end.x, end.z) + shoreWidth) > 0.09 ||
+          end.distanceTo(outside) > 0.51 ||
           !wading(end.x, end.z) ||
-          continuousGround(start, outside)
+          !continuousGround(start, outside)
         ) {
           issues.push("wading edge " + [x, z]);
           break;
         }
-        for (let s = 0; s < 45; s++) move(end, n.clone().multiplyScalar(0.1));
+        for (let s = 0; s < 60; s++) move(end, n.clone().multiplyScalar(0.1));
         // At a narrow cape, distance to the nearest bank grows more
         // slowly than distance travelled. Check the actual waterline.
         if (wading(end.x, end.z) || coastAt(end.x, end.z) <= 0)

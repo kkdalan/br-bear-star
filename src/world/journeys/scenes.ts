@@ -3,6 +3,8 @@ import { overlook } from "../regions/heaven/overlook";
 import type { SkyUniforms } from "../../environment/lighting";
 import { setWindowLights } from "../buildings/kit";
 import { island } from "../island";
+import { seaBounds } from "../geography/waterCoordinates";
+import { seaLevel } from "../regions/lagoon/basin";
 import { canopy } from "../regions/reef/canopy";
 import { daylight } from "../archipelago/daylight";
 import { makeLand } from "../archipelago/terrain";
@@ -12,7 +14,7 @@ import { iceCourt } from "../regions/glacier/scene";
 import { caldera } from "../regions/volcano/scene";
 import { crescent } from "../regions/lagoon/crescent";
 import { tideGarden } from "../regions/lagoon/scene";
-import { pearlReef } from "../regions/reef/scene";
+import { outerSeabed, pearlReef } from "../regions/reef/scene";
 import { nightGarden } from "../regions/stars/scene";
 import { cloudApproach } from "../regions/heaven/approach";
 import { sanctuary } from "../regions/heaven/scene";
@@ -49,7 +51,13 @@ export function stageManager(
     if (layer === "surface") {
       const town = island(set, light);
       const clouds = cloudApproach(set, hits, light);
-      hits.push(...town.surfaces);
+      // Pick the waterline even where the seabed has no rendered terrain tile.
+      const { west, east, north, south } = seaBounds;
+      const water = new T.Mesh(new T.PlaneGeometry(east - west, south - north));
+      water.rotation.x = -Math.PI / 2;
+      water.position.set((west + east) / 2, seaLevel, (north + south) / 2);
+      water.updateMatrixWorld();
+      hits.push(...town.surfaces, water);
       const weather = [
         caldera(set, volcano),
         iceCourt(set, glacier),
@@ -62,7 +70,7 @@ export function stageManager(
         for (const f of weather) f(t);
       };
     } else if (layer === "underwater") {
-      hits.push(makeLand(set, reef));
+      hits.push(makeLand(set, reef), outerSeabed(set, reef));
       const water = canopy(set),
         swim = pearlReef(set, reef);
       update = (t) => {

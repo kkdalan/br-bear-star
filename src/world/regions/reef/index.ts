@@ -1,3 +1,4 @@
+import { reefRadius } from "../../geography/waterCoordinates";
 import { streets, promenade, outer, inner, gates } from "./streets";
 import { scale, px, pz, inlet, seafloor, ledges, trench } from "./profile";
 import type { Region } from "../types";
@@ -20,7 +21,7 @@ export const reef: Region = {
   biome: "ocean",
   x: 0,
   z: -inlet,
-  r: 151,
+  r: reefRadius,
   palette: ["#eddcb7", "#84c8bf", "#33899b"],
   trailColors: ["#6ab2ae", "#f9e5bb"],
   forest: { trees: "broadleaf", count: 0, seed: 940 },
