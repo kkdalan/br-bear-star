@@ -1,5 +1,10 @@
 import * as T from "three";
-import { constellations, starDrawing } from "../../render/constellations";
+import {
+  constellations,
+  starDrawing,
+  starReveal,
+  gateSlope,
+} from "../../render/constellations";
 import { air, weather } from "../../render/weather";
 import type { SkyUniforms } from "../../environment/lighting";
 
@@ -13,6 +18,8 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
     uniforms: {
       elapsed,
       constellations,
+      starReveal,
+      gateSlope: { value: gateSlope },
       ...weather,
       ...skyLight,
     },
@@ -29,7 +36,8 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
       starDrawing +
       `
       varying vec3 ray;
-      uniform float elapsed;
+      uniform float elapsed, starReveal;
+      uniform vec2 gateSlope;
       uniform vec3 sunDirection, moonDirection;
       uniform vec3 horizonColor, skyColor, topColor;
       uniform float darkness;
@@ -80,7 +88,14 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
           cloud=mix(cloud,skyColor*(.76+edge*.87)+horizonColor*(.11+.62*moon),darkness);
           float mist=smoothstep(.003,.093,h);
           base=mix(base,cloud,veil*mist*.94)+silver*mist*day;
-          base+=starFigures(d,darkness,elapsed)*(1.-.72*veil);
+          // Keep the destination readable through cloud and early dawn.
+          vec3 figures=starFigures(d,mix(darkness,1.,starReveal),elapsed);
+          base+=figures*mix(1.-.72*veil,2.5,starReveal);
+          if(starReveal>0.){
+            float r=distance(d,normalize(vec3(gateSlope.x,1.,gateSlope.y)));
+            float halo=.09*exp(-r*175.)+.75*exp(-r*r*180000.);
+            base+=vec3(1.,.72,.31)*halo*starReveal*(1.+.14*sin(elapsed*4.));
+          }
           base+=vec3(.12,.104,.089)*smoothstep(.57,.85,billow(p*vec2(.61,2.4)+elapsed*.013))*day;
         }
         gl_FragColor=vec4(base,1.);

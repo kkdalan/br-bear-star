@@ -158,6 +158,7 @@ function paint() {
   texture.flipY = false;
   return texture;
 }
+export const starReveal = { value: 0 };
 export const constellations = { value: paint() };
 export const starDrawing = `
   uniform sampler2D constellations;

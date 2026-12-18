@@ -21,6 +21,7 @@ type Journey = {
   boarding?: ReturnType<typeof boardBeam>;
   title?: string;
   elapsed: number;
+  ascentProgress?: number;
   landed: boolean;
   fromWaterline: boolean;
 };
@@ -240,7 +241,7 @@ export function travelManager(
       water = dive || gate?.from === "reef";
     trip.elapsed += dt;
     const duration = stars
-      ? 3.15
+      ? 5.2
       : water
         ? 1.22
         : gate && cloudPassage(gate)
@@ -248,6 +249,7 @@ export function travelManager(
           : 0.67;
     const elapsed = trip.boarding?.(trip.elapsed) ?? trip.elapsed;
     const t = elapsed / duration;
+    if (stars && !trip.landed && t < 1) trip.ascentProgress = t;
     if (!trip.landed && t >= 1) {
       if (!arrive(to, at, gate, trip.fromWaterline)) {
         trip = undefined;
@@ -261,7 +263,7 @@ export function travelManager(
     }
     const fade =
       t < 1
-        ? MathUtils.smoothstep(t, stars ? 0.68 : 0.13, 1)
+        ? MathUtils.smoothstep(t, stars ? 0.93 : 0.13, 1)
         : 1 - MathUtils.smoothstep(elapsed - duration, 0.06, 0.69);
     ui.fade(fade, water ? "#48b5ce" : stars ? "#fff2bc" : "#fff6e6");
     if (trip.landed && fade <= 0) {
@@ -289,7 +291,7 @@ export function travelManager(
     return t >= 1
       ? 0
       : MathUtils.smootherstep(t, 0, 1) *
-          (stars ? 31 : dive ? -3.6 : gate?.from === "reef" ? 3 : 0);
+          (stars ? 72 : dive ? -3.6 : gate?.from === "reef" ? 3 : 0);
   }
   return {
     tick,
@@ -303,6 +305,9 @@ export function travelManager(
     },
     get boarding() {
       return !!trip?.boarding;
+    },
+    get ascentProgress() {
+      return trip && !trip.landed ? (trip.ascentProgress ?? 0) : 0;
     },
     get soaring() {
       return trip?.gate?.via === "starlight" && !trip.landed;

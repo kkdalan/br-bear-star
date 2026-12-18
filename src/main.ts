@@ -1,3 +1,4 @@
+import { starFlight } from "./animation/starFlight";
 import { placePortal } from "./animation/portal";
 import { audio } from "./audio/gameAudio";
 import { GameClock } from "./environment/clock";
@@ -16,6 +17,7 @@ import { pines, type Region, type Point } from "./world/regions";
 import { stageManager } from "./world/journeys/scenes";
 import type { Passage } from "./world/regions/types";
 import { cloudPassage } from "./world/regions/passages";
+import { ascentOffset } from "./world/journeys/starlight";
 import { travelManager } from "./world/journeys/travel";
 import { findLanding } from "./world/journeys/landing";
 import { reefWaterline } from "./world/regions/reef/profile";
@@ -34,6 +36,7 @@ import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
 
+import { starReveal } from "./render/constellations";
 import { lens } from "./render/lens";
 import { inkReady } from "./ui/atlas/landscape";
 import { mapsReady } from "./render/surfaces";
@@ -420,7 +423,11 @@ function draw(camera: T.PerspectiveCamera) {
       ? 11.75
       : orbit.scenic
         ? 440
-        : orbit.center.distanceTo(camera.position),
+        : T.MathUtils.lerp(
+            orbit.center.distanceTo(camera.position),
+            440,
+            starReveal.value,
+          ),
   );
 }
 function resize() {
@@ -439,6 +446,8 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 resize();
+const transformStar = starFlight(scene);
+const displacement = new T.Vector3();
 function frame(now: number) {
   // Physics limits long frames. The watch tracks elapsed play time even at low FPS.
   const elapsed = Math.max(0, (now - last) / 1000);
@@ -478,6 +487,7 @@ function frame(now: number) {
   time += dt;
   if (!travel.busy) clock.advance(elapsed);
   const transit = travel.tick(dt, swimAxis());
+  starReveal.value = T.MathUtils.smoothstep(travel.ascentProgress, 0.5, 0.7);
   updateWatch();
   const hero = actors[active];
   const dir = travel.cloudDirection
@@ -521,6 +531,12 @@ function frame(now: number) {
         clock.isDawn,
         swimAxis(),
       );
+      if (travel.ascentProgress > 0 && actor.model.spec.id === "bear") {
+        // Pose has already restored the breathing and walking pose this frame.
+        const lookUp = T.MathUtils.smootherstep(travel.ascentProgress, 0, 0.2);
+        actor.model.head.rotation.x -= 0.76 * lookUp;
+        actor.model.head.position.y += 0.045 * lookUp;
+      }
       if (travel.soaring && transit > 0.01) {
         actor.shadow.visible = false;
         for (const contact of actor.contacts) contact.visible = false;
@@ -542,17 +558,24 @@ function frame(now: number) {
   if (!swimming) clearSwim();
   select.water(swimming);
   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
-  hero.pos.y += transit;
-  orbit.update(
-    cameraTarget(),
-    dt,
-    hero.sitting,
-    hero.h +
-      (hero.submerged ? hero.swimming.altitude + 0.55 : 0) +
-      Math.max(0, transit),
-    hero.onCloud,
-    clock.isDawn,
-  );
+  // Apply the cinematic motion only while rendering. Save data, physics
+  // and the return point keep the character's actual ground position.
+  if (travel.soaring) ascentOffset(time, transit, displacement);
+  else displacement.set(0, transit, 0);
+  hero.pos.add(displacement);
+  if (travel.ascentProgress > 0)
+    orbit.followAscent(hero.pos, displacement, travel.ascentProgress);
+  else
+    orbit.update(
+      cameraTarget(),
+      dt,
+      hero.sitting,
+      hero.h +
+        (hero.submerged ? hero.swimming.altitude + 0.55 : 0) +
+        Math.max(0, transit),
+      hero.onCloud,
+      clock.isDawn,
+    );
   if (travel.ferry) {
     const { yaw, position } = travel.ferry;
     const cam = orbit.camera;
@@ -572,7 +595,13 @@ function frame(now: number) {
     cam.zoom = 0.78;
     cam.updateProjectionMatrix();
   }
-  if (travel.soaring) orbit.followAscent(hero.pos, transit);
+  transformStar(
+    time,
+    travel.ascentProgress,
+    hero.model.root,
+    displacement,
+    orbit.camera,
+  );
   light.update(clock.minutes, hero.pos, hero.layer);
   landscape();
   const cam = orbit.camera.position;
@@ -583,7 +612,7 @@ function frame(now: number) {
   }
   updateOcclusion(scenery, cam, orbit.center, hero.pos);
   draw(orbit.camera);
-  hero.pos.y -= transit;
+  hero.pos.sub(displacement);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame((now) => {

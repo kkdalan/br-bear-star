@@ -1,3 +1,4 @@
+import { gateSlope } from "../render/constellations";
 import { seaLevel } from "../world/regions/lagoon/basin";
 import { trail } from "../world/regions/heaven/route";
 import { seaCentreZ } from "../world/regions/heaven/overlook";
@@ -65,22 +66,57 @@ export class Orbit {
   scale(f: number) {
     this.zoom = T.MathUtils.clamp(this.zoom * f, view.minZoom, view.maxZoom);
   }
-  // Pan up along the star beam and widen the view as the town falls away.
-  followAscent(focus: T.Vector3, height: number) {
-    const k = T.MathUtils.smootherstep(height, 0, 14);
-    const target = focus.clone().add(new T.Vector3(0, 1.5, 0));
-    const shot = target.clone().add(new T.Vector3(-6 * k, -2.9, 15.7));
-    // Compute the original sight line before moving the camera sideways.
-    const look = this.camera
-      .getWorldDirection(new T.Vector3())
-      .multiplyScalar(this.distance)
-      .add(this.camera.position);
-    this.camera.position.lerp(shot, k);
-    target.y += 2.21;
-    this.camera.lookAt(look.lerp(target, k));
-    this.center.lerp(target, k);
-    this.camera.zoom = T.MathUtils.lerp(this.camera.zoom, 0.58, k);
-    this.camera.updateProjectionMatrix();
+  private launch?: {
+    view: T.Spherical;
+    rotation: T.Quaternion;
+    zoom: number;
+  };
+  followAscent(focus: T.Vector3, offset: T.Vector3, progress: number) {
+    const cam = this.camera;
+    this.center.copy(focus);
+    this.center.y += 1.5;
+    // Start from the actual last view on the meadow, including manual zoom.
+    // Use flight time so the pullback continues as vertical speed eases off.
+    const start = (this.launch ??= {
+      view: new T.Spherical().setFromVector3(
+        cam.position.clone().sub(this.center).add(offset),
+      ),
+      rotation: cam.quaternion.clone(),
+      zoom: cam.zoom,
+    });
+    const k = T.MathUtils.smoothstep(progress, 0, 1);
+    const distance = start.view.radius + 24 * k;
+    // Finish beneath the plush, aligned with the landing star. Separate
+    // their sight lines by the same fraction of the frame on any screen.
+    const reveal = T.MathUtils.smoothstep(progress, 0.25, 0.7);
+    const half = Math.tan(T.MathUtils.degToRad(cam.fov / 2));
+    cam.zoom = T.MathUtils.lerp(
+      start.zoom,
+      Math.min(start.zoom * 0.81, half / 0.46),
+      k,
+    );
+    const framing = Math.atan((0.54 * half) / cam.zoom);
+    const azimuth = Math.atan2(gateSlope.x, gateSlope.y);
+    const turn = azimuth - start.view.theta;
+    const yaw =
+      start.view.theta + Math.atan2(Math.sin(turn), Math.cos(turn)) * reveal;
+    const endPhi = Math.PI + Math.atan(gateSlope.length()) - 2 * framing;
+    cam.position.setFromSphericalCoords(
+      distance,
+      T.MathUtils.lerp(start.view.phi, endPhi, reveal),
+      yaw,
+    );
+    // Leave the bends visible before settling on the final two subjects.
+    cam.position.x -= offset.x * 0.38 * (1 - reveal);
+    cam.position.z -= offset.z * 0.38 * (1 - reveal);
+    cam.position.setLength(distance).add(this.center);
+    cam.lookAt(this.center);
+    cam.rotateX(framing * reveal);
+    cam.quaternion.slerp(
+      start.rotation,
+      1 - T.MathUtils.smoothstep(progress, 0, 0.32),
+    );
+    cam.updateProjectionMatrix();
   }
   update(
     target: T.Vector3,
@@ -90,6 +126,7 @@ export class Orbit {
     onCloud = false,
     cloudOpen = false,
   ) {
+    this.launch = undefined;
     const cam = this.camera;
     // At street level keep the plush centred. Frame the skyline on the wide orbit.
     const wide =

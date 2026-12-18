@@ -1,5 +1,5 @@
 import * as T from "three";
-import { gateSlope } from "../../render/constellations";
+import { ascentOffset, starlightPath } from "./starlight";
 import { focus } from "../../render/weather";
 import { group } from "../../core/shapes";
 import { Bricks, pi, sides } from "../buildings/kit";
@@ -35,19 +35,20 @@ function meadowStars(frame: T.Group) {
   const ground = 58,
     companions = 38;
   field.instanceCount = ground + companions + 440;
+  const path = starlightPath(0);
   const material = new T.ShaderMaterial({
     uniforms: {
       time: { value: 0 },
-      lift: { value: 0 },
+      lift: { value: new T.Vector3() },
       visibility: { value: 1 },
-      gateSlope: { value: gateSlope },
+      path: { value: path },
     },
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
     vertexShader: `
-      uniform float time,lift,visibility;
-      uniform vec2 gateSlope;
+      uniform float time,visibility;
+      uniform vec3 lift,path[${path.length}];
       varying vec2 q;
       varying float glow;
       varying vec3 tint;
@@ -62,16 +63,15 @@ function meadowStars(frame: T.Group) {
         float a=i*2.4+.48*sin(time*.67+phase);
         vec3 p;
         if(i>${ground + companions}.){
-          // Stretch the last part of each flight to infinity. The stream
-          // meanders in world space but converges on the first chart star.
           float u=fract(seed+time*(.014+.016*hash(i+111.)));
-          float y=.8+6.*(exp2(6.*u)-1.)/(1.-u);
+          float sampleAt=u*${path.length - 1}.;
+          int k=int(sampleAt);
+          p=mix(path[k],path[k+1],fract(sampleAt));
+          float y=p.y;
           float bend=log(1.+y*.12);
           float spread=(1.-u)*(1.25+.19*y);
-          vec2 wind=vec2(sin(3.6*bend+time*.24),cos(2.6*bend-time*.17));
           vec2 drift=vec2(cos(a+bend),sin(a+bend))*sqrt(hash(i+79.));
-          p.y=y;
-          p.xz=y*gateSlope+spread*(drift+.57*wind);
+          p.xz+=spread*drift;
           float farSky=smoothstep(.35,.97,u);
           size*=(.71+y*mix(.042,.012,farSky))*(.56+.52*hash(i+503.));
           glow*=smoothstep(0.,.09,u)*(1.-smoothstep(.7,1.,u));
@@ -79,14 +79,20 @@ function meadowStars(frame: T.Group) {
         }else{
           bool high=i>${ground}.;
           float age=fract(seed+time*(.12+.14*hash(i+111.)));
-          float y=high ? lift+age*8.-3. : .08+age*(1.1+4.3*hash(i+220.));
+          float y=high ? lift.y+age*8.-3. : .08+age*(1.1+4.3*hash(i+220.));
           float radius=sqrt(hash(i+79.))*(1.28+.18*age);
           a+=.45*age;
           p=vec3(radius*cos(a)+.26*sin(y*1.7+time*.57),y,
                  radius*sin(a)+.17*cos(time*.73+phase));
           glow*=smoothstep(0.,.13,age)*(1.-smoothstep(.56,1.,age));
-          if(high) glow*=smoothstep(.2,3.,lift);
+          if(high){
+            p.xz+=lift.xz;
+            glow*=smoothstep(.2,3.,lift.y);
+          }
         }
+        // Keep the plush silhouette clear as it leaves the meadow.
+        float takeoff=smoothstep(0.,1.,lift.y)*(1.-smoothstep(5.,15.,lift.y));
+        size*=1.-.31*takeoff*(1.-smoothstep(1.5,4.,distance(p,lift)));
         vec4 eye=modelViewMatrix*vec4(p,1.);
         glow*=visibility*smoothstep(.6,2.7,-eye.z);
         eye.xy+=position.xy*size;
@@ -122,9 +128,11 @@ function meadowStars(frame: T.Group) {
     material.uniforms.visibility.value =
       1 - T.MathUtils.smoothstep(distance, 45, 140);
     material.uniforms.time.value = time;
-    material.uniforms.lift.value = Math.max(
-      0,
-      focus.value.y - frame.position.y,
+    material.uniforms.path.value = starlightPath(time);
+    ascentOffset(
+      time,
+      Math.max(0, focus.value.y - frame.position.y),
+      material.uniforms.lift.value,
     );
     const pulse =
       0.5 + 0.32 * Math.sin(time * 1.74) + 0.18 * Math.sin(time * 2.81);
