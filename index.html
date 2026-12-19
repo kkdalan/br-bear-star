@@ -37,7 +37,7 @@
         width: 100%;
       }
       body.loading {
-        background: #fff4db;
+        background: #efd09b;
       }
       .loading #welcome {
         visibility: hidden;
@@ -55,11 +55,23 @@
     >
       <svg width="0" height="0" aria-hidden="true" class="paw-art">
         <defs>
-          <linearGradient id="paw-ink" x1="0" y1="0" x2=".3" y2="1">
-            <stop stop-color="#955633" />
-            <stop offset=".55" stop-color="#aa663a" />
-            <stop offset="1" stop-color="#be7a49" />
-          </linearGradient>
+          <filter id="sand-print" x="-20%" y="-20%" width="140%" height="140%"
+            color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="edge" />
+            <feOffset in="edge" dx="5" dy="-5" result="shade" />
+            <feComposite in="SourceAlpha" in2="shade" operator="out" result="wall" />
+            <feFlood flood-color="#60320e" flood-opacity=".87" />
+            <feComposite in2="wall" operator="in" result="shadow" />
+            <feOffset in="edge" dx="-3" dy="3" result="sun" />
+            <feComposite in="SourceAlpha" in2="sun" operator="out" result="rim" />
+            <feFlood flood-color="#fff1bd" flood-opacity=".9" />
+            <feComposite in2="rim" operator="in" result="highlight" />
+            <feMerge>
+              <feMergeNode in="SourceGraphic" />
+              <feMergeNode in="shadow" />
+              <feMergeNode in="highlight" />
+            </feMerge>
+          </filter>
           <g id="paw-pads">
             <path
               d="M50 36C39 36 33 43 26 51C19 59 12 64 13 74C14 85 23 91 35 88C45 86 54 86 65 88C77 91 86 85 87 74C88 64 81 59 74 51C67 43 61 36 50 36Z"
@@ -100,23 +112,19 @@
               transform="rotate(29 88.2 39.8)"
             />
           </g>
-          <g id="paw-stamp">
-            <use href="#paw-pads" fill="#fffdf2" transform="translate(2.6 0)" />
-            <use href="#paw-pads" fill="url(#paw-ink)" />
-          </g>
         </defs>
       </svg>
       <div class="paw-trail" aria-hidden="true">
         <svg class="landed" viewBox="0 0 100 100">
-          <use href="#paw-stamp" />
+          <use href="#paw-pads" />
         </svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
-        <svg viewBox="0 0 100 100"><use href="#paw-stamp" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
+        <svg viewBox="0 0 100 100"><use href="#paw-pads" /></svg>
       </div>
     </div>
     <canvas

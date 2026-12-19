@@ -6,12 +6,13 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: radial-gradient(
-    ellipse at 50% 43%,
-    #fffcef 12%,
-    #fff4de 67%,
-    #f9e6c5
-  );
+  background-color: #efd09b;
+  /* Two seamless layers of sand grains and wind ripples, available offline
+     before the game module loads. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384'%3E%3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.52' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .24 0 0 0 0 .09 .72 0 0 0 -.30'/%3E%3C/filter%3E%3Cpath fill='%23fff5dc' filter='url(%23grain)' d='M0 0h384v384H0z'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='768' height='512'%3E%3Cfilter id='wind' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .033' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .36 0 0 0 0 .15 .65 0 0 0 -.21'/%3E%3C/filter%3E%3Cpath filter='url(%23wind)' d='M0 0h768v512H0z'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 44% 38%, #fff0cb, #f8d89f 63%, #eac085);
 }
 .paw-art {
   position: absolute;
@@ -23,6 +24,10 @@
   width: min(86vw, 150vh, 740px);
 }
 .paw-trail svg {
+  /* Shade after mirroring so both paws share the same sunlight. */
+  filter: url(#sand-print);
+  fill: #c38c50;
+  fill-opacity: 0.83;
   width: 9.4%;
   height: auto;
   overflow: visible;
