@@ -125,6 +125,7 @@ export class Orbit {
     clearance: number,
     onCloud = false,
     cloudOpen = false,
+    flying = false,
   ) {
     this.launch = undefined;
     const cam = this.camera;
@@ -148,18 +149,24 @@ export class Orbit {
     const rise = Math.max(0, clearance - headroom);
     const floor = heightAt(target.x, target.z, onCloud);
     // Follow the swimmer at the waterline instead of sinking with the seabed.
-    const focusY =
-      (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
-      (sitting && !clearance ? 1.17 : 1.49) +
-      skyline +
-      rise;
+    const focusY = flying
+      ? target.y + 1.49 + skyline
+      : (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
+        (sitting && !clearance ? 1.17 : 1.49) +
+        skyline +
+        rise;
     this.center.lerp(
       new T.Vector3(target.x, focusY, target.z),
-      1 - Math.exp(-dt * 6),
+      1 - Math.exp(-dt * (flying ? 13 : 6)),
     );
     // Catch a fast downhill landing without speeding up horizontal tracking.
     if (clearance > 0 && this.center.y > focusY)
-      this.center.y = T.MathUtils.damp(this.center.y, focusY, 6, dt);
+      this.center.y = T.MathUtils.damp(
+        this.center.y,
+        focusY,
+        flying ? 12 : 6,
+        dt,
+      );
     this.center.y = Math.max(
       this.center.y,
       heightAt(this.center.x, this.center.z, onCloud) + 0.92,

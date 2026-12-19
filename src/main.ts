@@ -1,3 +1,10 @@
+import { dodgeCost } from "./animation/dodge";
+import { encounter } from "./animation/encounter";
+import { recovery } from "./animation/recovery";
+import { contents } from "./items/inventory";
+import { flightStars } from "./animation/flightStars";
+import { vitalHud } from "./ui/vitals";
+import { jumpCost, flightCost } from "./characters/vitals";
 import { footprints } from "./render/footprints";
 import { starFlight } from "./animation/starFlight";
 import { placePortal } from "./animation/portal";
@@ -77,9 +84,19 @@ let others = stationary();
 function cameraTarget() {
   const focus = actors[active].pos,
     center = focus.clone();
-  if (actors[active].onCloud) {
+  if (actors[active].onCloud || actors[active].magic) {
     orbit.groupWidth = 4.8;
     return center;
+  }
+  // Keep both combatants in view without rotating the movement controls.
+  const foe = enemy.target;
+  if (foe?.hp && foe.root.visible && !actors[active].magic) {
+    const d = foe.root.position.distanceTo(focus);
+    const weight =
+      (1 - T.MathUtils.smoothstep(orbit.zoom, 1.1, 1.7)) *
+      (1 - T.MathUtils.smoothstep(d, 5, 8));
+    orbit.groupWidth = 4.8 + weight * Math.min(4, d * 0.85);
+    return center.lerp(foe.root.position, 0.43 * weight);
   }
   let total = 1,
     neighbours = 0;
@@ -153,6 +170,7 @@ function showLayer(resetCamera = false) {
       hero.submerged ? hero.swimming.altitude : 0,
       hero.onCloud,
       clock.isDawn,
+      !!hero.magic,
     );
   }
 }
@@ -237,6 +255,12 @@ function selectActor(index: number) {
   if (index !== active) {
     clearSwim();
     const previous = actors[active];
+    previous.guard.release();
+    previous.combat.cancel();
+    previous.dodge.cancel();
+    enemy.release();
+    statusHud.reset();
+    if (previous.magic) previous.magic.landing = true;
     previous.velocity.setScalar(0);
     previous.wave = 0;
     previous.eating.stop();
@@ -260,17 +284,23 @@ function stopInput() {
   cancelPointer();
   orbit.cancelDrag();
   clearInput();
+  actors[active].combat.cancel();
+  actors[active].dodge.cancel();
   actors[active].velocity.setScalar(0);
 }
 function offerSnack(kind: SnackKind) {
   walk.cancel();
   const hero = actors[active];
+  if (!hero.supplies.count(kind) || hero.afloat || hero.airborne) return;
   hero.wave = 0;
   hero.eating.start(kind, orbit.yaw);
 }
 const snacks = snackTray(renderer, offerSnack);
 let entrance: ReturnType<typeof placePortal> | undefined;
 function action(k: string) {
+  if (k === "liftGuard") return actors[active].guard.lift();
+  if (k === "releaseGuard") return actors[active].guard.release();
+  if (rescue.active) return;
   if (entrance) {
     if (k === "Escape") {
       entrance.dispose();
@@ -295,7 +325,28 @@ function action(k: string) {
     return;
   }
   if (map.open) return;
-  if (k === "KeyF") return travel.interact();
+  if ((enemy.locked || actors[active].dodge.busy) && k !== "Tab") return;
+  if (k === "KeyC") {
+    const a = actors[active];
+    a.guard.start(a);
+    if (a.guard.held) {
+      walk.cancel();
+      enemy.aim(a);
+    }
+    return;
+  }
+  if (k === "KeyZ") {
+    const a = actors[active];
+    if (a.vitals.sp < dodgeCost)
+      statusHud.notify("閃避需要 " + dodgeCost + " SP");
+    else if (a.dodge.start(a, input(orbit.yaw, a.abilities))) walk.cancel();
+    return;
+  }
+  if (actors[active].guard.held && k !== "Tab") return;
+  if (k === "KeyF") {
+    actors[active].combat.cancel();
+    return travel.interact();
+  }
   if (k === "KeyP") return pauseMenu.openDoor();
   if (k === "KeyT") return pauseMenu.show("travel");
   if (k === "Tab") {
@@ -307,6 +358,41 @@ function action(k: string) {
     if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
   }
   const actor = actors[active];
+  if (k === "KeyX") {
+    if (actor.airborne || actor.afloat || actor.eating.kind) return;
+    if (!actor.combat.press()) {
+      statusHud.notify("請收起武器，或裝備短劍、長劍");
+      return;
+    }
+    walk.cancel();
+    actor.sitting = false;
+    actor.wave = 0;
+    actor.velocity.setScalar(0);
+    enemy.aim(actor);
+    return;
+  }
+  if (k === "sit" || k === "wave") actor.combat.cancel();
+  if (k === "KeyR") {
+    if (actor.magic) {
+      actor.magic.landing = true;
+      return;
+    }
+    if (actor.submerged || actor.onCloud) {
+      statusHud.notify(actor.submerged ? "先浮出水面再起飛" : "走下雲梯再起飛");
+      return;
+    }
+    if (!actor.takeOff())
+      statusHud.notify("起飛需要 " + flightCost.start + " MP");
+    else {
+      walk.cancel();
+      clearSwim();
+    }
+    return;
+  }
+  if (actor.magic && (k === "jump" || k === "sit")) {
+    actor.magic.nudge(k === "jump" ? 1 : -1);
+    return;
+  }
   if (actor.afloat) {
     if (k === "sit" || k === "jump") {
       actor.swimming.fin(k === "jump" ? 1 : -1, actor.submerged);
@@ -317,7 +403,7 @@ function action(k: string) {
   if (k === "eat" && !actors[active].airborne) {
     stopInput();
     audio.page();
-    snacks.show(actors[active].model.spec);
+    snacks.show(actor.model.spec, actor.supplies);
   }
   if (k === "sit") {
     walk.cancel();
@@ -328,16 +414,24 @@ function action(k: string) {
     actors[active].wave = 1.85;
   }
   if (k === "jump") {
-    actors[active].sitting = false;
-    actors[active].jump();
+    if (!actor.airborne) {
+      if (actor.jump()) actor.sitting = false;
+      else statusHud.notify("跳躍需要 " + jumpCost + " SP");
+    }
   }
-  if (k === "KeyC") {
+  if (k === "KeyV") {
     orbit.yaw = 0;
     orbit.pitch = 0.131;
     orbit.zoom = 1;
   }
 }
+const rescue = recovery();
 const select = hud(action);
+const statusHud = vitalHud();
+const stars = flightStars();
+const enemy = encounter(scene, orbit.camera, (message) =>
+  statusHud.notify(message),
+);
 const shortcuts = shortcutPanel(stopInput, resize);
 const updateWatch = watchDisplay(clock);
 const pauseMenu = gameMenu({
@@ -359,20 +453,28 @@ const pauseMenu = gameMenu({
   },
   stopInput,
 });
-const title = welcome(actors, scene.children, shortcuts.showSystem, () => {
-  active = restore(actors, journal, clock);
-  audio.start();
-  const a = actors[active];
-  showLayer(
-    a.onCloud ||
-      a.layer !== "surface" ||
-      !!walkerRegion(a.layer, a.pos.x, a.pos.z)?.biome,
-  );
-  select(active);
-  orbit.center.copy(cameraTarget());
-  orbit.center.y = heightAt(orbit.center.x, orbit.center.z, a.onCloud) + 1.49;
-});
+const title = welcome(
+  actors,
+  scene.children,
+  shortcuts.showSystem,
+  (startOver) => {
+    active = restore(actors, journal, clock, startOver);
+    // Replace the one adventure slot only after the new party has been placed.
+    if (startOver) save(actors, active, journal, clock, "replace");
+    audio.start();
+    const a = actors[active];
+    showLayer(
+      a.onCloud ||
+        a.layer !== "surface" ||
+        !!walkerRegion(a.layer, a.pos.x, a.pos.z)?.biome,
+    );
+    select(active);
+    orbit.center.copy(cameraTarget());
+    orbit.center.y = heightAt(orbit.center.x, orbit.center.z, a.onCloud) + 1.49;
+  },
+);
 const paused = () =>
+  rescue.active ||
   !!entrance ||
   title.open ||
   map.open ||
@@ -382,7 +484,7 @@ const paused = () =>
 const clearInput = setup(
   action,
   () => paused() || travel.busy,
-  () => actors[active].afloat,
+  () => actors[active].afloat || !!actors[active].magic,
 );
 const cancelPointer = scenePointer(
   canvas,
@@ -481,6 +583,19 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
+  if (rescue.active && !document.hidden) {
+    const a = actors[active];
+    time += dt;
+    if (rescue.tick(a, time, dt, others)) {
+      statusHud.reset();
+      saveTrip();
+    }
+    statusHud.update(a.vitals, dt);
+    orbit.update(a.pos, dt, false, 0, a.onCloud, clock.isDawn);
+    draw(orbit.camera);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (paused() || document.hidden) {
     if (pauseMenu.open) pauseMenu.tick(dt);
     requestAnimationFrame(frame);
@@ -488,7 +603,7 @@ function frame(now: number) {
   }
   time += dt;
   if (!travel.busy) clock.advance(elapsed);
-  const transit = travel.tick(dt, swimAxis());
+  const transit = travel.tick(dt, actors[active].magic ? 0 : swimAxis());
   starReveal.value = T.MathUtils.smoothstep(travel.ascentProgress, 0.5, 0.7);
   updateWatch();
   const hero = actors[active];
@@ -498,6 +613,22 @@ function frame(now: number) {
       ? new T.Vector3()
       : input(orbit.yaw, hero.abilities);
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
+  if (hero.combat.busy || hero.dodge.busy || hero.guard.held || enemy.locked) {
+    walk.cancel();
+    dir.setScalar(0);
+    hero.velocity.setScalar(0);
+  }
+  if (!travel.busy && !hero.magic) {
+    const { walk, run } = hero.abilities;
+    dir.clampLength(0, walk + (run - walk) * hero.vitals.pace);
+  }
+  if (!travel.busy) rescue.remember(hero);
+  const wasFlying = !!hero.magic;
+  const wasSwimming = hero.afloat;
+  const wasDiving = wasSwimming && swimAxis() < 0;
+  const sprint = dir.length() > hero.abilities.walk + 0.05;
+  const startX = hero.pos.x,
+    startZ = hero.pos.z;
   if (dir.lengthSq() > 0.001) {
     hero.sitting = false;
     hero.eating.stop();
@@ -532,6 +663,7 @@ function frame(now: number) {
         walk.waypoint,
         clock.isDawn,
         swimAxis(),
+        travel.busy ? undefined : enemy.hit,
       );
       if (travel.ascentProgress > 0 && actor.model.spec.id === "bear") {
         // Pose has already restored the breathing and walking pose this frame.
@@ -544,7 +676,16 @@ function frame(now: number) {
         for (const contact of actor.contacts) contact.visible = false;
       }
       audio.follow(actor, dt, impact, travel.busy);
-    } else actor.tick(t, dt);
+    } else if (actor.magic)
+      actor.tick(
+        t,
+        dt,
+        undefined,
+        actors
+          .filter((a) => a !== actor && a.layer === actor.layer)
+          .map((a) => a.pos),
+      );
+    else actor.tick(t, dt);
   });
   if (
     (hero.sitting || hero.wave > 0 || hero.eating.kind) &&
@@ -556,10 +697,59 @@ function frame(now: number) {
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
+  if (!travel.busy && !wasFlying) {
+    const moving =
+      Math.hypot(hero.pos.x - startX, hero.pos.z - startZ) > 0.1 * dt;
+    const effort =
+      (sprint && moving && !hero.airborne ? (wasSwimming ? 5 : 4) : 0) +
+      (wasDiving ? 2 : 0);
+    hero.vitals.tick(
+      dt,
+      effort,
+      !moving &&
+        !hero.guard.held &&
+        !hero.dodge.busy &&
+        !hero.airborne &&
+        !hero.eating.kind &&
+        !swimAxis(),
+      hero.sitting,
+    );
+  }
+  if (!travel.busy && dir.lengthSq() > 0.001) {
+    const distance = Math.min(
+      12 * dt,
+      Math.hypot(hero.pos.x - startX, hero.pos.z - startZ),
+    );
+    const supply = hero.supplies.explore(distance);
+    if (supply) {
+      const item = contents(hero.model.spec).find(
+        (item) => item.supply === supply,
+      );
+      if (item) statusHud.notify("探索補給　" + item.name + " +1");
+    }
+  }
+  if (travel.busy) enemy.reset();
+  else {
+    enemy.tick(hero, dt, others);
+    if (enemy.locked) walk.cancel();
+  }
+  if (!travel.busy && hero.vitals.hp === 0) {
+    enemy.reset();
+    walk.cancel();
+    stopInput();
+    rescue.start(hero);
+  }
+  if (wasFlying && !hero.magic) clearSwim();
+  statusHud.update(
+    hero.vitals,
+    dt,
+    hero.magic ? (hero.magic.landing ? "land" : "glide") : undefined,
+  );
+  stars(hero);
   trackPaws(hero, time, dt, travel.busy);
   const swimming = hero.afloat;
-  if (!swimming) clearSwim();
-  select.water(swimming);
+  if (!swimming && !hero.magic) clearSwim();
+  select.water(swimming, !!hero.magic);
   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
   // Apply the cinematic motion only while rendering. Save data, physics
   // and the return point keep the character's actual ground position.
@@ -578,6 +768,7 @@ function frame(now: number) {
         Math.max(0, transit),
       hero.onCloud,
       clock.isDawn,
+      !!hero.magic,
     );
   if (travel.ferry) {
     const { yaw, position } = travel.ferry;
@@ -625,6 +816,7 @@ requestAnimationFrame((now) => {
 if (import.meta.env.DEV)
   Object.assign(window, {
     game: {
+      enemy,
       clock,
       actors,
       orbit,

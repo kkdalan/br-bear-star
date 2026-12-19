@@ -1389,3 +1389,5 @@ body[data-hud="shown"] #watch-time {
     --size: clamp(39px, min(4.8vw, 5.65dvh), 70px);
   }
 }
+#game-menu .menu-row.age-locked{opacity:.65;filter:grayscale(.75);cursor:pointer;transform:none}
+#game-menu .menu-row.age-locked small{display:block;font-size:.72em;line-height:1.2}

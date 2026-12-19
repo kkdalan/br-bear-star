@@ -174,7 +174,15 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   return {
     spec,
     torso,
-    wardrobe: wardrobe(torso, arms, paws, head, legs),
+    // The rig faces +Z. Its right shoulder is the negative-X joint.
+    wardrobe: wardrobe(
+      torso,
+      arms,
+      paws,
+      head,
+      legs,
+      spec.id === "dog" ? 0 : 1,
+    ),
     restingMouth,
     root,
     body,

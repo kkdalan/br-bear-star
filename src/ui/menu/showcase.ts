@@ -30,6 +30,7 @@ export function displayRig(source: Friend): Friend {
       paws,
       copy(source.head),
       source.legs.map(copy),
+      source.spec.id === "dog" ? 0 : 1,
     ),
     spec: source.spec,
     root,

@@ -245,7 +245,7 @@ export async function checkIslandMap(page) {
     }
     console.log("PASS: reached", name, hero);
   }
-  await key("c");
+  await key("v");
   await page.keyboard.down("ArrowUp");
   await page.waitForFunction(() => game.actors[0].pos.z < 11.8);
   await page.waitForTimeout(270);

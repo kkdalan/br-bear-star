@@ -1,11 +1,21 @@
+import { glide } from "./glide";
 import { foot, footReach } from "../characters/feet";
 import { Stuffing } from "./stuffing";
 import type { Friend } from "../characters/friends";
 import { MathUtils } from "three";
+const sizes = {
+  bear: [0.85, 1.13, 1.2, 1.15, 1.1, 1.385, 1.05, 0.325, 0.085],
+  dog: [0.835, 1.02, 1.2, 1.05, 1.04, 1.13, 1.05, 0.309, 0.085],
+  cat: [0.725, 0.764, 1.24, 0.84, 0.81, 1.79, 0.85, 0.209, -0.025],
+};
+// Without boots, avoid stretching the plush paws into long columns.
+const casualCat = [0.725, 0.79, 1.22, 0.86, 0.745, 1.56, 0.89, 0.222, -0.025];
+const young = [1, 1, 1, 1, 1, 1, 1, foot.halfStance, 0];
 export class Pose {
   stuffing = new Stuffing();
   private quiet = 0;
   private relax = 0;
+  private drive = 0;
   phase = 0;
   stride = 0;
   sit = 0;
@@ -21,16 +31,44 @@ export class Pose {
     height: number,
     verticalSpeed: number,
     atRest = true,
+    flying = false,
   ) {
+    const grown = f.wardrobe.current.grown;
+    const grownCat = grown && f.spec.id === "cat";
+    const [
+      headScale,
+      width,
+      heightScale,
+      depth,
+      legWidth,
+      length,
+      legDepth,
+      stance,
+      headLift,
+    ] =
+      grownCat && !f.wardrobe.hasBoots
+        ? casualCat
+        : grown
+          ? (sizes[f.spec.id as keyof typeof sizes] ?? young)
+          : young;
+    const torsoWidth = (f.spec.torsoWidth ?? 1) * width;
+    const shoulder = (grownCat ? 0.405 : 0.456) * torsoWidth;
+    f.head.scale.setScalar(headScale);
+    f.torso.scale.set(torsoWidth, heightScale, depth);
+    f.torso.position.y = 0;
     const smooth = (a: number, b: number) => MathUtils.damp(a, b, 12, dt);
     this.phase += dt * (6 + speed * 1.37);
-    this.stride = smooth(this.stride, Math.min(speed / 3, 1.34));
+    this.stride = smooth(this.stride, flying ? 0 : Math.min(speed / 3, 1.34));
+    this.drive = flying
+      ? MathUtils.damp(this.drive, Math.min(1, speed / 11), 7, dt)
+      : 0;
     this.sit = smooth(this.sit, +seated);
     this.air = MathUtils.smoothstep(height, 0, 0.32);
     this.wave = smooth(this.wave, +waving);
     const { phase: p, sit: s, wave: w, air: a } = this;
     // Tuck on the way up, extend the legs and look down before contact.
-    const tuck = a * MathUtils.smoothstep(verticalSpeed, -3.2, -0.45);
+    const jump = flying ? 0 : a;
+    const tuck = jump * MathUtils.smoothstep(verticalSpeed, -3.2, -0.45);
     const k = this.stride * (1 - a);
     this.quiet =
       seated && atRest && !waving && speed < 0.08 ? this.quiet + dt : 0;
@@ -54,13 +92,18 @@ export class Pose {
       step,
     );
     f.body.scale.set(1 + pressure * 0.43, 1 - pressure, 1 + pressure * 0.43);
-    f.head.position.y = f.spec.headHeight - pressure * 0.18 - 0.04 * sigh;
+    f.head.position.y =
+      headLift + f.spec.headHeight - pressure * 0.18 - 0.04 * sigh;
+    f.head.position.z = 0.02;
+    f.body.position.z = 0;
     f.body.position.y =
+      (length - 1) * (foot.drop + foot.height) * (1 - s) +
       0.005 +
       0.006 * breath +
       0.032 * k * Math.cos(p * 2) -
       s * 0.285 +
       (1 - s) * (foot.drop + foot.height - foot.hip);
+    f.body.rotation.y = 0;
     f.body.rotation.z = 0.059 * step + 0.012 * Math.sin(t * 1.7);
     f.body.rotation.x = 0.072 * k - 0.07 * s;
     f.head.rotation.set(
@@ -69,7 +112,7 @@ export class Pose {
         0.018 * breath +
         0.16 * sigh -
         0.12 * tuck +
-        0.1 * (a - tuck),
+        0.1 * (jump - tuck),
       f.spec.look * (1 - Math.min(1, k)) - 0.042 * Math.sin(t * 1.6),
       roll +
         0.037 * Math.sin(t * 1.9) +
@@ -79,12 +122,17 @@ export class Pose {
     for (let i = 0; i < 2; i++) {
       const side = i * 2 - 1,
         raised = i === 0 ? w : 0;
+      f.legs[i].scale.set(legWidth, length, legDepth);
+      f.legs[i].position.x = side * stance;
+      f.arms[i].scale.set(width, grownCat ? 1.02 : heightScale, width);
+      f.arms[i].position.x = side * shoulder;
+      f.arms[i].position.y = 1.03 + 0.67 * (heightScale - 1);
       f.legs[i].position.z = s * (f.spec.sitOffset ?? 0.23);
       // Counter the body's roll on the planted side. Seated feet rest on
       // the rounded heel as their soles turn towards the camera.
       const swing = side * 0.71 * step;
       const lift = 0.122 * k * Math.max(0, -side * Math.cos(p));
-      const sway = side * foot.halfStance * Math.sin(f.body.rotation.z);
+      const sway = side * stance * Math.sin(f.body.rotation.z);
       f.legs[i].position.y =
         foot.hip +
         0.024 * s -
@@ -93,9 +141,8 @@ export class Pose {
         (1 - s) *
           (1 - a) *
           (lift +
-            footReach(swing + f.body.rotation.x) -
-            foot.drop -
-            foot.height -
+            footReach(swing + f.body.rotation.x, length, legDepth) -
+            length * (foot.drop + foot.height) -
             0.032 * k * Math.cos(p * 2));
       f.legs[i].rotation.x = swing - s * 1.49 - tuck * (0.34 + 0.3 * side);
       f.arms[i].position.z = 0.17 * raised;
@@ -111,7 +158,7 @@ export class Pose {
         side *
           (0.29 +
             0.035 * breath +
-            0.53 * a +
+            0.53 * jump +
             0.27 * tuck +
             raised * (1.91 + 0.31 * Math.sin(t * 14))),
         "ZXY",
@@ -143,5 +190,7 @@ export class Pose {
       wave: w,
       pressure,
     });
+    if (flying) glide(f, t, height, verticalSpeed, this.drive, w);
+    f.torso.position.y -= 0.36 * (heightScale - 1);
   }
 }

@@ -298,7 +298,7 @@ export async function checkArchipelago(page) {
   );
   const key = (k) => page.keyboard.press(k);
   await key("1");
-  await key("c");
+  await key("v");
   await page.evaluate(() => {
     const actor = game.actors[0];
     actor.pos.set(24, 0, 0);
@@ -326,7 +326,7 @@ export async function checkArchipelago(page) {
     actor.velocity.setScalar(0);
     game.orbit.center.set(41, y + 1.49, -255);
   });
-  await key("c");
+  await key("v");
   await page.keyboard.down("Shift");
   await page.keyboard.down("ArrowRight");
   try {

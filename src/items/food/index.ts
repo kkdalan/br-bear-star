@@ -8,6 +8,7 @@ export const foodItems: readonly BagItem[] = choices.map((kind): BagItem => {
   const { subtitle, description } = recipe;
   return {
     id: kind,
+    supply: kind,
     category: "food",
     name: recipe.name,
     subtitle,

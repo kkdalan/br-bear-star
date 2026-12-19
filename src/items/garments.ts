@@ -7,7 +7,7 @@ import {
 import { groom } from "../characters/groom";
 import { metal as plate } from "./materials";
 import * as T from "three";
-import { ball, box, line, shape, type Paint } from "../core/shapes";
+import { ball, line, lathe, shape, type Paint } from "../core/shapes";
 import { fabric, seam, polish } from "../characters/textiles";
 
 const cream = 0xfff2cd,
@@ -26,7 +26,6 @@ const palettes = {
   rose: [0xa9355b, 0xf782a2, 0xa51949],
   picnic: [0xfff4e5, 0x2659a2, 0xd71932],
   harbor: [0xfff9ed, 0x83bedc, 0xde173f],
-  shutter: [0xfffaf2, 0x66b6ec, 0xe10e39],
   pupCoral: [0xff852e, 0xed6920, 0xfffcf6],
   pupLilac: [0xffffff, 0xeae8e4, 0xffffff],
   pupStripeBlue: [0x3576aa, 0x265580, 0xfff7dc],
@@ -75,31 +74,6 @@ function shell(p: T.Group, c: Paint, profile: number[][]) {
   mesh.scale.z = 0.89;
   return mesh;
 }
-// Appliqués follow the curve of the front panel.
-function patch(p: T.Group, c: Paint, outline: number[][], offset = 0) {
-  const path = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y)));
-  const geo = new T.ExtrudeGeometry(path, {
-    depth: 0.012,
-    bevelSize: 0.006,
-    bevelThickness: 0.006,
-    bevelSegments: 2,
-  });
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i);
-    pos.setZ(
-      i,
-      pos.getZ(i) +
-        0.505 +
-        offset -
-        0.86 * x * x -
-        Math.max(0, y - 0.85) * 0.24,
-    );
-  }
-  geo.computeVertexNormals();
-  shape(p, geo, c);
-}
 const catStyles = [
   "frostDot",
   "snowCape",
@@ -109,7 +83,6 @@ const catStyles = [
   "rose",
   "picnic",
   "harbor",
-  "shutter",
 ] as const;
 type CatSuit = (typeof catStyles)[number];
 export function catStyle(id: string): id is CatSuit {
@@ -127,92 +100,6 @@ function boutique(id: CatSuit) {
   const [base, cuff, ribbon] = palettes[id];
   const body = new T.Group(),
     arm = new T.Group();
-  if (id === "shutter") {
-    const cotton = fabric(base, 140, 60),
-      denim = fabric(cuff, 112, 55),
-      ivory = polish(base);
-    shell(body, cotton, [
-      [0, 0.4],
-      [0.53, 0.41],
-      [0.55, 0.81],
-      [0.52, 0.99],
-      [0.41, 1.15],
-      [0, 1.18],
-    ]);
-    shell(arm, cotton, [
-      [0, -0.27],
-      [0.18, -0.27],
-      [0.232, -0.185],
-      [0.23, -0.075],
-      [0.188, 0.05],
-      [0, 0.135],
-    ]);
-    band(arm, denim, -0.251, 0.19, 0.012);
-    shell(body, denim, [
-      [0, 0.36],
-      [0.558, 0.36],
-      [0.574, 0.41],
-      [0.568, 0.69],
-      [0, 0.69],
-    ]);
-    patch(
-      body,
-      denim,
-      [
-        [-0.37, 0.59],
-        [-0.34, 0.91],
-        [0.34, 0.91],
-        [0.37, 0.59],
-      ],
-      0.014,
-    );
-    for (const side of [-1, 1]) {
-      ball(body, denim, side * 0.278, 0.405, 0.04, 0.303, 0.18, 0.45);
-      line(
-        body,
-        denim,
-        0.056,
-        [side * 0.255, 0.866, 0.469],
-        [side * 0.27, 1.04, 0.39],
-        [side * 0.265, 1.14, 0.15],
-        [side * 0.26, 1.14, -0.17],
-        [side * 0.24, 0.94, -0.43],
-        [side * 0.24, 0.67, -0.46],
-      );
-      ball(body, ivory, side * 0.25, 0.86, 0.496, 0.056, 0.056, 0.031);
-    }
-    const leather = fabric(0x292032, 40, 14),
-      silver = plate(0xe4d8c3);
-    line(
-      body,
-      leather,
-      0.023,
-      [-0.425, 0.501, 0.419],
-      [-0.245, 0.625, 0.547],
-      [0, 0.793, 0.58],
-      [0.276, 0.978, 0.492],
-      [0.386, 1.105, 0.274],
-      [0.398, 1.15, 0],
-      [0.336, 1.055, -0.34],
-      [0, 0.81, -0.53],
-      [-0.43, 0.58, -0.38],
-      [-0.6, 0.5, 0],
-      [-0.49, 0.49, 0.43],
-    );
-    const camera = new T.Group();
-    body.add(camera);
-    camera.position.set(-0.365, 0.495, 0.525);
-    camera.rotation.set(0, -0.45, -0.18);
-    box(camera, fabric(0xc38954, 42, 20), 0, 0, 0, 0.33, 0.217, 0.14, 0.041);
-    box(camera, silver, 0, 0.079, 0, 0.335, 0.061, 0.143, 0.018);
-    box(camera, leather, 0.09, 0.079, 0.074, 0.076, 0.039, 0.014, 0.006);
-    ball(camera, silver, 0, -0.015, 0.08, 0.09, 0.09, 0.045);
-    ball(camera, leather, 0, -0.015, 0.109, 0.074, 0.074, 0.042);
-    ball(camera, polish(0x21416b), 0, -0.015, 0.137, 0.052, 0.052, 0.022);
-    ball(camera, ivory, -0.019, 0.005, 0.156, 0.011);
-    return { body, arm };
-  }
-
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 256;
@@ -260,14 +147,37 @@ function boutique(id: CatSuit) {
   const pearl = polish(0xfff6e7),
     bow = fabric(ribbon, 32, 16, true);
   const trim = fabric(cuff, 80, 24);
-  const skirt = id === "rose" ? 0.714 : id === "harbor" ? 0.59 : 0.659;
+  const skirt =
+    id === "checkHat"
+      ? 0.733
+      : id === "rose"
+        ? 0.714
+        : id === "harbor"
+          ? 0.59
+          : 0.659;
   const hem = id === "rose" ? 0.235 : 0.29;
-  const dress = shell(body, cloth, [
+  // Fit the bodice and its decorations together, leaving the hem full.
+  const bodice = new T.Group();
+  bodice.scale.set(0.92, 1, 0.8);
+  body.add(bodice);
+  function dressPanel(material: Paint, profile: number[][]) {
+    const panel = shell(body, material, profile);
+    const pos = panel.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const fit = T.MathUtils.smoothstep(pos.getY(i), hem + 0.06, 0.63);
+      pos.setX(i, pos.getX(i) * T.MathUtils.lerp(1, bodice.scale.x, fit));
+      pos.setZ(i, pos.getZ(i) * T.MathUtils.lerp(1, bodice.scale.z, fit));
+    }
+    panel.geometry.computeVertexNormals();
+    return panel;
+  }
+  const dress = dressPanel(cloth, [
     [0, hem],
     [skirt, hem],
     [skirt, hem + 0.06],
-    [0.55, 0.69],
-    [0.55, 0.83],
+    [0.565, 0.63],
+    [0.55, 0.7],
+    [0.545, 0.83],
     [0.49, 1.04],
     [0.39, 1.16],
     [0, 1.18],
@@ -278,18 +188,18 @@ function boutique(id: CatSuit) {
   shell(arm, trim, [
     [0, -0.27],
     [0.18, -0.27],
-    [0.232, -0.185],
-    [0.23, -0.075],
-    [0.188, 0.05],
+    [0.22, -0.185],
+    [0.213, -0.075],
+    [0.176, 0.05],
     [0.09, 0.13],
     [0, 0.135],
   ]);
   band(arm, bow, -0.251, 0.19, 0.016);
   const buttons = (color: Paint) => {
-    for (const y of [0.83, 0.72, 0.61]) ball(body, color, 0, y, 0.51, 0.032);
+    for (const y of [0.83, 0.72, 0.61]) ball(bodice, color, 0, y, 0.51, 0.032);
   };
   const collar = () => {
-    shell(body, fabric(0xfff9ed, 88, 12), [
+    shell(bodice, fabric(0xfff9ed, 88, 12), [
       [0.48, 0.994],
       [0.537, 0.987],
       [0.54, 1.012],
@@ -299,7 +209,7 @@ function boutique(id: CatSuit) {
     for (let i = -4; i <= 4; i++) {
       const a = i * 0.19;
       ball(
-        body,
+        bodice,
         pearl,
         0.526 * Math.sin(a),
         0.986,
@@ -309,14 +219,14 @@ function boutique(id: CatSuit) {
         0.034,
       ).rotation.y = a;
     }
-    ball(body, bow, 0, 0.974, 0.526, 0.048);
+    ball(bodice, bow, 0, 0.974, 0.526, 0.048);
   };
   const knot = (x: number, y: number, z: number) => {
     for (const s of [-1, 1]) {
-      ball(body, bow, x + s * 0.102, y, z, 0.105, 0.081, 0.046).rotation.z =
+      ball(bodice, bow, x + s * 0.102, y, z, 0.105, 0.081, 0.046).rotation.z =
         s * 0.32;
       line(
-        body,
+        bodice,
         bow,
         0.029,
         [x, y, z],
@@ -324,7 +234,7 @@ function boutique(id: CatSuit) {
         [x + s * 0.09, y - 0.14, z + 0.018],
       );
     }
-    ball(body, pearl, x, y, z + 0.039, 0.047);
+    ball(bodice, pearl, x, y, z + 0.039, 0.047);
   };
   band(body, trim, hem + 0.038, skirt, 0.032);
   if (id === "frostDot" || id === "snowCape" || id === "checkHat") {
@@ -342,23 +252,63 @@ function boutique(id: CatSuit) {
       ring.scale.y = 0.89;
       groom(ring, Math.round(r * 8500), 0.033, true);
     };
-    fluff(body, 0.351, 0.655, 0.079, plush);
+    fluff(body, 0.351, skirt - 0.004, 0.079, plush);
+    body.scale.y = 0.905;
+    body.position.y = 0.101;
     const boot = new T.Group();
     const leather = polish(white ? 0xb1bfd5 : 0x201d29);
-    ball(boot, leather, 0, -0.34, 0.105, 0.272, 0.217, 0.327);
-    ball(
-      boot,
-      white ? 0x7d8ca9 : 0x171320,
-      0,
-      -0.485,
-      0.099,
-      0.268,
-      0.082,
-      0.322,
-    );
-    ball(boot, leather, 0, -0.182, 0.044, 0.243, 0.253, 0.241);
-    if (white) fluff(boot, -0.133, 0.226, 0.078, plush);
-    else band(boot, leather, -0.085, 0.234, 0.033);
+    // The ankle and shaft extend under the hem, with a narrow band of fur exposed.
+    const ankle = ball(boot, 0xc9bfc4, 0, -0.061, 0.024, 0.171, 0.245, 0.169);
+    groom(ankle, 1400, 0.046, false);
+    leather.roughness = 0.48;
+    // One continuous last from the sole to the cuff. Project only the front of the toe.
+    const last = lathe(boot, leather, [
+      [0, -0.567],
+      [0.088, -0.562],
+      [0.164, -0.545],
+      [0.215, -0.516],
+      [0.25, -0.467],
+      [0.251, -0.421],
+      [0.232, -0.362],
+      [0.202, -0.301],
+      [0.19, -0.24],
+      [0.193, -0.19],
+      [0.188, -0.18],
+      [0.159, -0.179],
+    ]);
+    const positions = last.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const y = positions.getY(i),
+        z = positions.getZ(i);
+      const toe = 1 - T.MathUtils.smoothstep(y, -0.44, -0.245);
+      positions.setZ(i, z + 0.028 + toe * (0.092 + z * 0.34));
+    }
+    last.geometry.computeVertexNormals();
+    if (white) fluff(boot, -0.183, 0.19, 0.044, plush);
+    else {
+      const cuff = shape(
+        boot,
+        new T.TorusGeometry(0.186, 0.009, 8, 48),
+        leather,
+        0,
+        -0.183,
+        0.028,
+      );
+      cuff.rotation.x = Math.PI / 2;
+      line(
+        boot,
+        0x17151d,
+        0.003,
+        [0, -0.181, 0.22],
+        [0, -0.24, 0.22],
+        [0, -0.301, 0.266],
+        [0, -0.362, 0.38],
+        [0, -0.421, 0.454],
+        [0, -0.467, 0.456],
+        [0, -0.516, 0.409],
+        [0, -0.545, 0.34],
+      );
+    }
     const hat = new T.Group();
     if (id === "checkHat") {
       hat.position.set(-0.407, 0.685, 0.218);
@@ -368,17 +318,17 @@ function boutique(id: CatSuit) {
       groom(ball(hat, plush, 0, 0.184, 0, 0.092), 720, 0.17, true);
     }
     if (id === "snowCape") {
-      shell(body, trim, [
+      shell(bodice, trim, [
         [0, 0.789],
         [0.649, 0.789],
         [0.647, 0.868],
         [0.462, 1.14],
         [0, 1.151],
       ]);
-      fluff(body, 0.839, 0.616, 0.079, trim);
+      fluff(bodice, 0.839, 0.616, 0.079, trim);
       for (const side of [-1, 1]) {
         const puff = ball(
-          body,
+          bodice,
           trim,
           side * 0.125,
           0.956,
@@ -389,26 +339,26 @@ function boutique(id: CatSuit) {
         );
         puff.rotation.z = side * 0.5;
         groom(
-          ball(body, trim, side * 0.091, 0.737, 0.597, 0.104),
+          ball(bodice, trim, side * 0.091, 0.737, 0.597, 0.104),
           810,
           0.14,
           true,
         );
       }
-      ball(body, pearl, 0, 0.926, 0.596, 0.06);
+      ball(bodice, pearl, 0, 0.926, 0.596, 0.06);
     } else {
       for (let i = -10; i <= 10; i++) {
         const a = i * 0.151;
         ball(
-          body,
+          bodice,
           pearl,
-          0.538 * Math.sin(a),
-          0.992,
-          0.479 * Math.cos(a),
-          0.042,
+          (white ? 0.538 : 0.449) * Math.sin(a),
+          white ? 0.992 : 1.17 - 0.089 * Math.cos(a) ** 2,
+          (white ? 0.479 : 0.439) * Math.cos(a),
+          white ? 0.042 : 0.032,
         );
       }
-      if (white) ball(body, plate(0x99aed2), 0, 0.931, 0.5, 0.052);
+      if (white) ball(bodice, plate(0x99aed2), 0, 0.931, 0.5, 0.052);
     }
     return { body, arm, boot, hat };
   }
@@ -418,7 +368,7 @@ function boutique(id: CatSuit) {
       for (let i = -7; i <= 7; i++) {
         const a = i * 0.15;
         ball(
-          body,
+          bodice,
           pearl,
           0.548 * Math.sin(a),
           0.934 + 0.12 * (1 - Math.cos(a)),
@@ -431,7 +381,7 @@ function boutique(id: CatSuit) {
       break;
     case "vanilla":
       band(body, trim, 0.35, 0.655, 0.068);
-      band(body, bow, 0.69, 0.563, 0.031);
+      band(bodice, bow, 0.69, 0.563, 0.031);
       collar();
       knot(0, 0.69, 0.55);
       break;
@@ -449,18 +399,18 @@ function boutique(id: CatSuit) {
         ]);
         band(body, pearl, y + 0.012, r + 0.016, 0.012);
       }
-      shell(body, fabric(0xfff5e8, 120, 18), [
+      shell(bodice, fabric(0xfff5e8, 120, 18), [
         [0.55, 0.8],
         [0.635, 0.818],
         [0.63, 0.88],
         [0.443, 1.15],
         [0, 1.17],
       ]);
-      band(body, pearl, 0.84, 0.628, 0.036);
+      band(bodice, pearl, 0.84, 0.628, 0.036);
       knot(0, 0.846, 0.588);
       break;
     case "picnic":
-      shell(body, trim, [
+      dressPanel(trim, [
         [0, 0.285],
         [0.67, 0.285],
         [0.67, 0.33],
@@ -470,7 +420,7 @@ function boutique(id: CatSuit) {
       seam(body, 0.33, 0.672, 68, cream);
       for (const s of [-1, 1]) {
         line(
-          body,
+          bodice,
           trim,
           0.051,
           [s * 0.238, 0.665, 0.467],
@@ -479,15 +429,15 @@ function boutique(id: CatSuit) {
           [s * 0.28, 1.14, -0.2],
           [s * 0.25, 0.68, -0.463],
         );
-        ball(body, plate(gold), s * 0.238, 0.695, 0.523, 0.043);
-        ball(body, bow, s * 0.042, 0.49, 0.559, 0.067, 0.082, 0.047);
+        ball(bodice, plate(gold), s * 0.238, 0.695, 0.523, 0.043);
+        ball(body, bow, s * 0.042, 0.49, 0.502, 0.067, 0.082, 0.047);
       }
       ball(
         body,
         0x528c52,
         0.039,
         0.584,
-        0.555,
+        0.477,
         0.054,
         0.024,
         0.019,
@@ -495,25 +445,25 @@ function boutique(id: CatSuit) {
       collar();
       break;
     case "harbor":
-      shell(body, trim, [
+      dressPanel(trim, [
         [0, 0.28],
         [0.605, 0.28],
         [0.607, 0.34],
         [0.571, 0.63],
         [0, 0.64],
       ]);
-      band(body, navy, 0.628, 0.575, 0.041);
+      band(bodice, navy, 0.628, 0.575, 0.041);
       band(body, cream, 0.341, 0.605, 0.012);
       for (const s of [-1, 1]) {
         line(
-          body,
+          bodice,
           navy,
           0.052,
           [s * 0.34, 1.051, 0.335],
           [s * 0.24, 0.924, 0.43],
           [0, 0.816, 0.519],
         );
-        ball(body, plate(gold), s * 0.22, 0.48, 0.505, 0.036);
+        ball(body, plate(gold), s * 0.22, 0.48, 0.453, 0.036);
       }
       knot(0, 0.807, 0.554);
       break;

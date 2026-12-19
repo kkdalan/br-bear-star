@@ -41,12 +41,15 @@ const profile = Array.from({ length: heightSegments + 1 }, (_, i) => {
     heel: foot.forward + position.getZ(right) * foot.depth,
   };
 });
-export function footReach(angle: number) {
+export function footReach(angle: number, length = 1, depth = 1) {
   const s = Math.sin(angle),
     c = Math.cos(angle);
   let reach = 0;
   for (const p of profile)
-    reach = Math.max(reach, p.down * c + (s > 0 ? p.toe : p.heel) * s);
+    reach = Math.max(
+      reach,
+      length * p.down * c + depth * (s > 0 ? p.toe : p.heel) * s,
+    );
   return reach;
 }
 

@@ -32,7 +32,8 @@ function motionClock() {
 
 // Parallel edges, a shallow central ridge and a short chamfer at the tip.
 // Each face has its own normal so the bevel catches light while turning.
-function blade(p: T.Group) {
+const guardHeight = 0.249;
+function blade(p: T.Group, length: number) {
   const vertices: number[] = [];
   const cross = [
     [-0.121, 0],
@@ -45,7 +46,7 @@ function blade(p: T.Group) {
     [-0.096, -0.021],
   ];
   const rings = [
-    [0.249, 1],
+    [guardHeight, 1],
     [1.739, 1],
     [1.82, 0.68],
     [1.878, 0.16],
@@ -95,6 +96,11 @@ function blade(p: T.Group) {
   steel.customProgramCacheKey = () => "tideblade";
   const mesh = shape(p, geo, steel);
   mesh.name = "blade";
+  // Swap the apparent edge widths while keeping the hilt, guard and glints at their original size.
+  const width = length === 2 ? 1.3 : 1 / 1.3;
+  mesh.scale.x = width;
+  mesh.scale.y = length;
+  mesh.position.y = guardHeight * (1 - length);
   // Small, camera-facing pinpoints. Both sides of the blade remain visible.
   for (const [x, y, z, size] of [
     [0.123, 0.64, 0.018, 0.33],
@@ -129,13 +135,20 @@ function blade(p: T.Group) {
         #include <colorspace_fragment>
       }`,
     });
-    const glint = shape(p, new T.PlaneGeometry(size, size), flare, x, y, z);
+    const glint = shape(
+      p,
+      new T.PlaneGeometry(size, size),
+      flare,
+      y < 0.4 ? x : x * width,
+      y < 0.4 ? y : guardHeight + (y - guardHeight) * length,
+      z,
+    );
     glint.castShadow = glint.receiveShadow = false;
     glint.renderOrder = 6;
   }
 }
 
-function sword(p: T.Group) {
+function sword(p: T.Group, length = 1) {
   box(p, leather, 0, 0, 0, 0.116, 0.48, 0.112, 0.04);
   for (let i = 0; i < 8; i++)
     box(
@@ -150,8 +163,8 @@ function sword(p: T.Group) {
       0.013,
     ).rotation.z = -0.17;
   ball(p, gold, 0, -0.249, 0, 0.093);
-  blade(p);
-  box(p, gold, 0, 0.249, 0, 0.65, 0.104, 0.145, 0.046);
+  blade(p, length);
+  box(p, gold, 0, guardHeight, 0, 0.65, 0.104, 0.145, 0.046);
   for (const s of [-1, 1])
     ball(p, gold, s * 0.298, 0.292, 0, 0.064, 0.11, 0.075).rotation.z =
       -s * 0.44;
@@ -437,6 +450,7 @@ function portal(p: T.Group) {
 }
 const builders = {
   sword,
+  longSword: (p: T.Group) => sword(p, 2),
   wand,
   bow,
   pistol: (p: T.Group) => blaster(p, "pistol"),
@@ -461,7 +475,8 @@ export function held(id: Weapon) {
   const model = prop(id);
   model.scale.setScalar(id === "pistol" ? 1 : 0.82);
   // The handle origin lies inside the right paw. Lift blades away from the face.
-  if (id === "wand" || id === "sword") model.rotation.set(1.32, 0, -0.79);
+  if (id === "longSword") model.rotation.set(1.66, 0, -0.68);
+  else if (id === "wand" || id === "sword") model.rotation.set(1.32, 0, -0.79);
   else if (id === "bow") model.rotation.set(0.92, 2.32, -0.24);
   else model.rotation.set(0.82, 2.14, 0.21);
   return model;

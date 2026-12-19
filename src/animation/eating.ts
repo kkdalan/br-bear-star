@@ -10,7 +10,8 @@ const down = new Vector3(0, -1, 0);
 const { smoothstep, lerp } = MathUtils;
 const biteTime = 1.06;
 const interval = 1.33;
-const chewEnd = biteTime + 2 * interval + 0.91;
+const biteCount = 2;
+const chewEnd = biteTime + (biteCount - 1) * interval + 0.91;
 
 // Emit at the same contacts that remove the bite, close the jaw and lift the
 // heart. The animation clock can be paused or interrupted between contacts.
@@ -27,7 +28,7 @@ function mealCue(
     if (crosses(2.32)) return "swallow";
     if (crosses(2.62)) return "heart";
   } else {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < biteCount; i++) {
       if (crosses(biteTime + i * interval)) return "bite";
       if (crosses(biteTime + i * interval + 0.47)) return "chew";
     }
@@ -110,7 +111,7 @@ export class Eating {
     const index = MathUtils.clamp(
       Math.floor((t - biteTime + 0.53) / interval),
       0,
-      2,
+      biteCount - 1,
     );
     const at = biteTime + index * interval;
     const age = t - at;

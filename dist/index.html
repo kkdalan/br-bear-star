@@ -42,8 +42,8 @@
         visibility: hidden;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-BlISqP6S.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B-fPNmmd.css">
+    <script type="module" crossorigin src="./assets/index-wAVG6jqS.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DeTRY_AN.css">
   </head>
   <body class="opening loading">
     <div
@@ -315,6 +315,18 @@
           <span aria-live="polite">載入中…</span>
         </button>
         <button
+          id="new-game"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="restart"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21v-6C12 9 9 7 3 7c0 6 3 9 9 9m0-4c0-6 3-9 10-9 0 6-3 9-10 9M6 21h12" />
+          </svg>
+          新遊戲
+        </button>
+        <button
           id="guide-button"
           aria-haspopup="dialog"
           aria-controls="guide"
@@ -345,6 +357,16 @@
           系統設定
         </button>
       </nav>
+      <dialog id="restart" aria-labelledby="restart-title" aria-describedby="restart-note">
+        <section>
+          <h2 id="restart-title">要開始新遊戲嗎？</h2>
+          <p id="restart-note">目前的遊戲進度會被覆蓋，無法復原。<br />畫面、聲音和操作設定會保留。</p>
+          <div>
+            <button id="restart-cancel" type="button" autofocus>取消</button>
+            <button id="restart-confirm" type="button">開始新遊戲</button>
+          </div>
+        </section>
+      </dialog>
       <dialog id="guide" aria-labelledby="guide-title">
         <section>
           <div class="shortcut-title">
@@ -372,8 +394,10 @@
             <dd>長按方向鍵逐漸加速，按住 Shift 移動或把搖桿推到底可直接跑</dd>
             <dt>動作</dt>
             <dd id="action-keys"></dd>
+            <dt>戰鬥</dt>
+            <dd>X 攻擊，連按三次可連擊。Z 後撤，配合方向鍵可閃避。按住 C 防禦，看準撞擊前一瞬間按 C 可精準格擋。</dd>
             <dt>鏡頭</dt>
-            <dd>向上拖曳看星空，向下俯瞰。滾輪或雙指縮放，C 回正</dd>
+            <dd>向上拖曳看星空，向下俯瞰。滾輪或雙指縮放，V 回正</dd>
             <dt>旅行</dt>
             <dd>按 T 選目的地。凌晨沿雲梯步行往返，深夜走進星光升空，走回第一座星台中央的光圈返程</dd>
             <dt>游泳</dt>

@@ -77,7 +77,12 @@ function knit(color: number, columns: number, rows: number, rib = false) {
   }
   return cloth;
 }
-export function hoodie(body: T.Group, cat: boolean, style?: BearStyle) {
+export function hoodie(
+  body: T.Group,
+  cat: boolean,
+  style?: BearStyle,
+  flare = 0,
+) {
   const color = style?.color ?? (cat ? 0xffabb8 : 0x7fc2fa),
     cloth = fabric(color, 144, 56),
     trim = style?.trim ?? (cat ? 0xee879b : 0x509cd9),
@@ -97,7 +102,10 @@ export function hoodie(body: T.Group, cat: boolean, style?: BearStyle) {
     const y = pos.getY(i),
       a = Math.atan2(pos.getX(i), pos.getZ(i));
     const crease = Math.sin(10 * a + 5 * y) + 0.42 * Math.cos(16 * a - 4 * y);
-    const volume = 1 + 0.019 * crease * Math.exp(-Math.pow((y - 0.62) * 5, 2));
+    const volume =
+      1 +
+      flare * (1 - T.MathUtils.smoothstep(y, 0.41, 0.68)) +
+      0.019 * crease * Math.exp(-Math.pow((y - 0.62) * 5, 2));
     pos.setX(i, pos.getX(i) * volume);
     pos.setZ(i, pos.getZ(i) * volume);
     const ao =
@@ -110,7 +118,9 @@ export function hoodie(body: T.Group, cat: boolean, style?: BearStyle) {
   geo.setAttribute("color", new T.Float32BufferAttribute(tones, 3));
   geo.computeVertexNormals();
   (top.material as T.MeshStandardMaterial).vertexColors = true;
-  finishHem(body, cloth, trim, thread);
+  const hem = flare ? group(body) : body;
+  if (flare) hem.scale.set(1 + flare, 1, 1 + flare);
+  finishHem(hem, cloth, trim, thread);
   if (style && !style.hood) {
     // Scoop the front below the shoulders and bind the edge with a flat band.
     for (let i = 0; i < pos.count; i++) {

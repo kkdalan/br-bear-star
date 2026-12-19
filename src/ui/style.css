@@ -170,6 +170,39 @@ aside button {
   height: 54px;
   gap: 8px;
 }
+#guard,
+#dodge,
+#attack,
+#flight {
+  display: none;
+}
+@media (pointer: coarse) {
+  #actions {
+    position: relative;
+  }
+  #actions #guard,
+  #actions #dodge,
+  #actions #attack,
+  #actions #flight {
+    display: flex;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+  }
+  #actions #guard {
+    left: 64px;
+    touch-action: none;
+  }
+  #actions #dodge {
+    left: 128px;
+  }
+  #actions #attack {
+    left: 192px;
+  }
+  #flight.landing svg {
+    transform: rotate(180deg);
+  }
+}
 kbd {
   font: 700 13px system-ui;
   border-radius: 7px;

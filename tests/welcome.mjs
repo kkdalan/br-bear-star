@@ -23,13 +23,13 @@ export async function checkWelcome(page) {
   assert(await page.locator("footer").isHidden());
   await press("Escape");
   assert(await page.locator("#island-map").isHidden());
-  const checkStack = async () => {
+  const checkStack = async (count = 3) => {
     const boxes = await page
       .locator("#welcome nav button")
       .evaluateAll((buttons) =>
         buttons.map((button) => button.getBoundingClientRect().toJSON()),
       );
-    assert.equal(boxes.length, 3);
+    assert.equal(boxes.length, count);
     for (const [i, box] of boxes.entries()) {
       assert(box.left >= 0 && box.right <= page.viewportSize().width);
       assert(box.top >= 0 && box.bottom <= page.viewportSize().height);
@@ -98,18 +98,59 @@ export async function checkWelcome(page) {
       game.orbit.distance > 28 &&
       game.orbit.camera.position.y > 15,
   );
-  await press("c");
+  await press("v");
   await wait(
     () => game.orbit.zoom === 1 && Math.abs(game.orbit.distance - 9) < 0.03,
   );
   await page.reload();
   await ready();
   assert.equal(await title.textContent(), "繼續遊戲");
+  await checkStack(4);
+  const saved = () =>
+    page.evaluate(() => localStorage.getItem("BrBearStar.island.v2"));
+  const before = await saved();
+  await press("ArrowDown");
+  assert(await page.locator("#new-game:focus").count());
+  await press("Enter");
+  assert(await page.locator("#restart-cancel:focus").count());
+  await press("Enter");
+  assert(await page.locator("#restart").isHidden());
+  await page.click("#new-game");
+  await press("Escape");
+  assert(await page.locator("#restart").isHidden());
+  assert.equal(await saved(), before);
   await page.click("#system-settings");
   await radio("speed", 1).check();
   await press("Escape");
   await page.click("#play");
+  await page.evaluate(() => {
+    game.actors[0].vitals.damage(18);
+    game.actors[0].supplies.take("healthPotion");
+  });
+  await page.reload();
+  await ready();
+  assert.equal(JSON.parse(await saved()).vitals.bear.hp, 82);
+  await press("Enter");
+  await wait(() => !document.querySelector("#welcome"));
+  assert.equal(await page.evaluate(() => game.actors[0].vitals.hp), 82);
+  await page.reload();
+  await ready();
+  await page.click("#new-game");
+  await press("ArrowRight");
+  await press("Enter");
+  await wait(() => !document.querySelector("#welcome"));
+  const fresh = JSON.parse(await saved());
+  assert.equal(fresh.active, "bear");
+  assert.equal(fresh.vitals.bear.hp, 100);
+  assert.equal(fresh.supplies.bear.healthPotion, 100);
+  assert.equal(fresh.minutes, 990);
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("BrBearStar.preferences")).speed,
+    ),
+    1,
+  );
   console.log(
-    "PASS: title, keyboard navigation, guide, settings, persistence, zoom speed, wide view, reset, continue",
+    "PASS: title, guide, settings, camera reset, continue, cancel and confirm new game",
   );
 }

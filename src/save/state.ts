@@ -1,3 +1,5 @@
+import type { Counts } from "../items/supplies";
+import type { SavedVitals } from "../characters/vitals";
 import type { Loadout } from "../items/wardrobe";
 import { bankContains } from "../physics/clouds";
 import { migrateCoasts } from "./continent";
@@ -16,6 +18,10 @@ type Position = [number, number, number];
 type Save = {
   active: string;
   points: Record<string, Position>;
+  supplyProgress?: Record<string, number>;
+  supplies?: Record<string, Counts>;
+  potionPack?: boolean;
+  vitals?: Record<string, SavedVitals>;
   outfits?: Record<string, Loadout>;
   explored?: number[];
   gridRadius?: number;
@@ -86,15 +92,30 @@ export function save(
   active: number,
   journal: Journal,
   clock: GameClock,
+  mode: "update" | "replace" = "update",
 ) {
   try {
-    const prior = read(),
+    const prior = mode === "replace" ? undefined : read(),
       points = { ...prior?.points },
       layers = { ...prior?.layers };
+    const supplyProgress = { ...prior?.supplyProgress };
+    const supplies = { ...prior?.supplies };
+    const vitals = { ...prior?.vitals };
     const outfits = { ...prior?.outfits };
     const swimHeight = { ...prior?.swimHeight };
     const waterReturns = { ...prior?.waterReturns };
-    for (const { pos, model, layer, swimming, waterReturn } of actors) {
+    for (const {
+      pos,
+      model,
+      layer,
+      swimming,
+      waterReturn,
+      vitals: stats,
+      supplies: bag,
+    } of actors) {
+      supplyProgress[model.spec.id] = bag.progress;
+      supplies[model.spec.id] = bag.snapshot();
+      vitals[model.spec.id] = stats.snapshot();
       outfits[model.spec.id] = model.wardrobe.current;
       waterReturns[model.spec.id] = waterReturn;
       swimHeight[model.spec.id] = swimming.altitude;
@@ -113,6 +134,10 @@ export function save(
         active: actors[active].model.spec.id,
         points,
         outfits,
+        vitals,
+        supplies,
+        potionPack: true,
+        supplyProgress,
         layers,
         swimHeight,
         waterReturns,
@@ -127,8 +152,13 @@ export function save(
     /* The game remains playable without storage. */
   }
 }
-export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
-  const data = read();
+export function restore(
+  actors: Actor[],
+  journal: Journal,
+  clock: GameClock,
+  startOver = false,
+) {
+  const data = startOver ? undefined : read();
   clock.restore(data?.minutes, data?.watchPinned);
   journal.restore(data?.explored, data?.gridRadius, data?.otherPages);
   const groups: Record<Layer, Vector3[]> = {
@@ -143,6 +173,12 @@ export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
       const { model, pos } = actor;
       const spot = savedSpot(data, model.spec.id);
       if (!!spot !== saved) continue;
+      actor.supplies.restore(
+        data?.supplies?.[model.spec.id],
+        data?.supplyProgress?.[model.spec.id],
+      );
+      if (!data?.potionPack) actor.supplies.stockPotions();
+      actor.vitals.restore(data?.vitals?.[model.spec.id]);
       model.wardrobe.set(data?.outfits?.[model.spec.id] ?? {});
       actor.layer = spot?.layer ?? "surface";
       actor.onCloud = spot?.onCloud ?? false;
@@ -212,6 +248,8 @@ export function restore(actors: Actor[], journal: Journal, clock: GameClock) {
     0,
     actors.findIndex((a) => a.model.spec.id === data?.active),
   );
+  const grown = !!actors[selected].model.wardrobe.current.grown;
+  for (const actor of actors) actor.model.wardrobe.setGrown(grown);
   useLayer(actors[selected].layer);
   return selected;
 }

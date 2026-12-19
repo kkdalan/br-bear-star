@@ -105,10 +105,12 @@ export function setup(
     action(e.code);
   };
   window.onkeyup = (e) => {
+    if (e.code === "KeyC") action("liftGuard");
     swimHolds.delete(e.code);
     if (keys.delete(e.code) && buttons.has(e.code)) updateArrowHold();
   };
   const clearInput = () => {
+    action("releaseGuard");
     clearSwim();
     keys.clear();
     taps.clear();

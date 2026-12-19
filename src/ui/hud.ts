@@ -50,7 +50,7 @@ export function hud(action: (key: string) => void) {
   spin.innerHTML = icon(
     '<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/><circle cx="12" cy="12" r="2"/>',
   );
-  spin.onclick = () => action("KeyC");
+  spin.onclick = () => action("KeyV");
   full.innerHTML = icon('<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>');
   full.onclick = async () => {
     try {
@@ -86,31 +86,69 @@ export function hud(action: (key: string) => void) {
     if (key !== "jump" && key !== "sit") b.onclick = () => action(key);
     bar.append(b);
   }
+  // Keep flight accessible without a keyboard on touch screens.
+  const flight = document.createElement("button");
+  flight.id = "flight";
+  flight.innerHTML =
+    icon('<path d="M3 18 12 3l9 15-9-4zM12 14v7"/>') + "<span>起飛</span>";
+  flight.onclick = () => action("KeyR");
+  const attack = document.createElement("button");
+  attack.id = "attack";
+  attack.innerHTML =
+    icon('<path d="M4 20 8 16M5 13l6 6M8 12l9-9h4v4l-9 9zM12 12l5-5"/>') +
+    "<span>攻擊</span>";
+  attack.onclick = () => action("KeyX");
+  const dodge = document.createElement("button");
+  dodge.id = "dodge";
+  dodge.innerHTML =
+    icon('<path d="M3 12h14m-6-6 6 6-6 6M3 6h4M3 18h4M16 4l7 8-7 8"/>') +
+    "<span>閃避</span>";
+  dodge.onclick = () => action("KeyZ");
+  const guard = document.createElement("button");
+  guard.id = "guard";
+  guard.innerHTML =
+    icon('<path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM12 7v9M8 11h8"/>') +
+    "<span>防禦</span>";
+  guard.onpointerdown = (e) => {
+    guard.setPointerCapture(e.pointerId);
+    action("KeyC");
+  };
+  guard.onlostpointercapture = () => action("liftGuard");
+  bar.append(flight, guard, dodge, attack);
+
   const controls = Array.from(
-    bar.querySelectorAll<HTMLButtonElement>("button"),
+    bar.querySelectorAll<HTMLButtonElement>("button[data-action]"),
   );
   const original = controls.map((button) => ({
     path: button.querySelector("path")!.getAttribute("d")!,
     label: button.getAttribute("aria-label")!,
   }));
-  let last = false;
-  function water(swimming: boolean) {
-    if (swimming === last) return;
-    last = swimming;
+  let last = "ground";
+  function water(swimming: boolean, flying: boolean) {
+    const mode = flying ? "air" : swimming ? "water" : "ground";
+    if (mode === last) return;
+    last = mode;
+    flight.querySelector("span")!.textContent = flying ? "降落" : "起飛";
+    flight.classList.toggle("landing", flying);
     for (const [index, button] of controls.entries()) {
       const key = button.dataset.action;
       const vertical = key === "jump" || key === "sit";
-      button.disabled = key === "eat" && swimming;
+      button.disabled = key === "eat" && (swimming || flying);
       if (!vertical) continue;
       const up = key === "jump";
-      const { path, label } = swimming
+      const { path, label } = flying
         ? {
-            label: up ? "上浮" : "下潛",
-            path: up
-              ? "M12 16V3m-6 6 6-6 6 6M3 20q2-3 5 0t5 0t5 0t4 0"
-              : "M12 8v13m-6-6 6 6 6-6M3 4q2-3 5 0t5 0t5 0t4 0",
+            label: up ? "上升" : "下降",
+            path: up ? "M12 21V3m-7 7 7-7 7 7" : "M12 3v18m-7-7 7 7 7-7",
           }
-        : original[index];
+        : swimming
+          ? {
+              label: up ? "上浮" : "下潛",
+              path: up
+                ? "M12 16V3m-6 6 6-6 6 6M3 20q2-3 5 0t5 0t5 0t4 0"
+                : "M12 8v13m-6-6 6 6 6-6M3 4q2-3 5 0t5 0t5 0t4 0",
+            }
+          : original[index];
       button.querySelector("path")!.setAttribute("d", path);
       button.setAttribute("aria-label", label);
       button.childNodes[1].textContent = label;

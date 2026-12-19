@@ -162,7 +162,7 @@ try {
   });
   console.log("1200x760 headless Chrome close-up FPS (60 frames):", fps);
   await page.screenshot({ path: "/tmp/toys.png" });
-  await press("c");
+  await press("v");
   await page.keyboard.down("w");
   await wait(() => game.actors[0].pos.z < -4);
   assert.deepEqual((await positions())[1], stopped[1]);
@@ -186,7 +186,7 @@ try {
   await page.mouse.up();
   await page.mouse.wheel(0, -90);
   await wait(() => game.orbit.yaw < -1 && game.orbit.zoom > 1);
-  await press("c");
+  await press("v");
   await press("e");
   await press("q");
   await wait(
@@ -254,6 +254,8 @@ try {
     await press("ArrowDown");
   }
   await press("Escape");
+  assert(await page.locator("#game-menu").isVisible());
+  await press("Tab");
   await page.waitForSelector("#actions button", { timeout: 6000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/offline.png" });

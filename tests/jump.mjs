@@ -46,7 +46,7 @@ export async function checkJump(page) {
         peak = Math.max(peak, actor.pos.y - y);
         if (frame === 5) actor.jump(); // Airborne input cannot restart the arc.
         const offset = elapsed - toApex;
-        const acceleration = offset < 0 ? 9.81 : 9.81 * 2.25;
+        const acceleration = offset < 0 ? 9.81 : 9.81 * 4;
         error = Math.max(
           error,
           Math.abs(actor.up + acceleration * offset),
@@ -80,10 +80,10 @@ export async function checkJump(page) {
   for (const [index, fps] of [30, 60, 120].entries()) {
     const { peak, elapsed } = flat[index];
     const ascent = 4 / 9.81;
-    const descent = ascent / Math.sqrt(2.25);
+    const descent = ascent / Math.sqrt(4);
     assert(Math.abs(peak - 4 ** 2 / (2 * 9.81)) < 0.002);
     assert(elapsed >= ascent + descent && elapsed < ascent + descent + 1 / fps);
-    assert(peak > 0.8 && elapsed - ascent < 0.31);
+    assert(peak > 0.8 && elapsed - ascent < 0.25);
   }
   assert(coast.distance > 3 && coast.distance < 4.5);
   assert(uphill.elapsed > 0.2 && uphill.elapsed < flat[1].elapsed);

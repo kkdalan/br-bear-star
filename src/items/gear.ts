@@ -15,15 +15,21 @@ type Entry = [
 const catalog: Entry[] = [
   [
     { slot: "hand", id: "sword" },
-    "長劍",
+    "短劍",
     "Tideblade",
     "光沿著筆直的銀藍劍刃流動，金色護手上鑲著海色寶石。",
+  ],
+  [
+    { slot: "hand", id: "longSword" },
+    "長劍",
+    "Long Tideblade",
+    "劍刃是短劍的兩倍長，適合拉開距離，揮出大幅度的劈砍。",
   ],
   [
     { slot: "body", id: "armor" },
     "盔甲",
     "Dawn Guard",
-    "圓肩甲配上金邊胸甲，胸前嵌著湖藍色的水晶。",
+    "圓肩甲配上金邊胸甲，胸前嵌著湖藍色的水晶。穿上後摔傷減半。",
   ],
   [
     { slot: "hand", id: "wand" },
@@ -107,7 +113,7 @@ const catalog: Entry[] = [
     { slot: "body", id: "checkHat" },
     "格紋貝雷裙",
     "Midnight Check",
-    "斜戴毛球貝雷帽，紅蝴蝶結配黑白格紋裙和黑靴。",
+    "斜戴毛球貝雷帽，珍珠項鍊搭配黑白格紋裙和黑靴。",
   ],
   [
     { slot: "body", id: "tweed" },
@@ -138,12 +144,6 @@ const catalog: Entry[] = [
     "港灣條紋裙",
     "Harbor Day",
     "紅白條紋搭配淺藍短裙，海軍領繫上紅緞帶。",
-  ],
-  [
-    { slot: "body", id: "shutter" },
-    "晴空小攝影師",
-    "Sky Blue Photographer",
-    "白短袖搭配天藍吊帶短褲，斜背一台復古小相機。",
   ],
   [
     { slot: "body", id: "pupCoral" },
@@ -261,7 +261,7 @@ export const gear = catalog.map(
       root.rotation.y = part.slot === "tool" ? -0.34 : -0.26;
       if (part.slot === "hand")
         root.rotation.z =
-          part.id === "sword" || part.id === "wand"
+          part.id === "sword" || part.id === "longSword" || part.id === "wand"
             ? -0.43
             : part.id === "bow"
               ? 0.23

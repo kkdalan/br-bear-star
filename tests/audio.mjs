@@ -203,7 +203,7 @@ async function actions(url) {
       await cues(),
       kind === "drink"
         ? ["sip", "sip", "sip", "gulp", "sparkle"]
-        : [kind, "chew", kind, "chew", kind, "chew", "sparkle"],
+        : [kind, "chew", kind, "chew", "sparkle"],
     );
   }
   await key("b");

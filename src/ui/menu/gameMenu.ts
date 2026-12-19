@@ -1,5 +1,8 @@
+import { profileVitals } from "../vitals";
+import { energyFor } from "../../characters/vitals";
 import { portalMenu } from "./portalMenu";
 import type { PortalStop } from "../../world/journeys/portal";
+import { catStyle } from "../../items/garments";
 import { contents, initialItem } from "../../items/inventory";
 import type { BagItem } from "../../items/types";
 import type { GameClock } from "../../environment/clock";
@@ -146,13 +149,12 @@ export function gameMenu(game: GameActions) {
     notice.textContent = run ? "Tab 返回後" + label + "　× 取消" : "";
   }
   notice.onclick = () => queue();
-  function close() {
+  function close(run = pending) {
     leavePage();
     window.removeEventListener("keydown", navigate, true);
     dialog.close();
     document.body.classList.remove("in-menu");
     trigger.blur();
-    const run = pending;
     queue();
     run?.();
   }
@@ -175,22 +177,30 @@ export function gameMenu(game: GameActions) {
       );
     } else if (page === "bag" && useItem) {
       const item = bag[cursor];
-      if (item.category === "food" || item.id === "portal") {
+      if (item.category === "food") return close(useItem);
+      if (item.id === "portal") {
         queue("使用" + item.name, useItem);
         return;
       }
       useItem();
+      if (item.supply) {
+        const qty = game.actors[game.active()].supplies.count(item.supply);
+        const badge = rows[cursor].querySelector(".supply-count")!;
+        badge.textContent = "×" + qty;
+        badge.classList.toggle("empty", !qty);
+      }
       rows.forEach((row, i) => {
         const part = bag[i].wear;
         const equipped =
           !!part && game.actors[game.active()].model.wardrobe.wearing(part);
         row.classList.toggle("equipped", equipped);
-        row.title = equipped ? "穿戴中" : "";
+        if (!row.classList.contains("age-locked"))
+          row.title = equipped ? "穿戴中" : "";
       });
-      preview();
+      preview(item.id === "timeMachine");
     }
   }
-  function preview() {
+  function preview(showChange = false) {
     const active = game.active(),
       spec = cast[active];
     if (page === "travel") {
@@ -220,26 +230,88 @@ export function gameMenu(game: GameActions) {
       models[cursor].wardrobe.set(wardrobe.current);
       viewer.preview(models[cursor]);
       text.innerHTML = characterInfo(subject, wardrobe.outfit);
+      text
+        .querySelector(".profile-name")!
+        .insertAdjacentHTML(
+          "afterend",
+          profileVitals(game.actors[cursor].vitals),
+        );
+      text
+        .querySelector(".profile-name small")!
+        .append(wardrobe.current.grown ? " · 長大版" : " · 幼年版");
       thumbnail(text.querySelector("canvas")!, subject.snack.favorite);
+      text.insertAdjacentHTML(
+        "beforeend",
+        '<div class="supply-progress">距離下次補給　' +
+          game.actors[cursor].supplies.remaining +
+          " m</div>",
+      );
       primary.disabled = cursor === active;
       action = primary.disabled ? "使用中" : "切換角色";
     } else {
       const item = bag[cursor];
       const wardrobe = game.actors[active].model.wardrobe;
-      if (item.wear?.slot === "body") {
+      if (rows[cursor].classList.contains("age-locked")) {
         const mannequin = models[active];
-        mannequin.wardrobe.set({ body: item.wear.id });
+        mannequin.wardrobe.set(wardrobe.current);
+        viewer.preview(mannequin);
+        text.innerHTML = itemInfo(item, game.clock);
+        useItem = undefined;
+        primary.disabled = true;
+        primary.textContent = "長大後才能穿";
+        viewer.tick(0);
+        return;
+      }
+      if (showChange) {
+        models[active].wardrobe.set(wardrobe.current);
+        viewer.preview(models[active]);
+      } else if (item.wear?.slot === "body") {
+        const mannequin = models[active];
+        mannequin.wardrobe.set({
+          grown: wardrobe.current.grown,
+          body: item.wear.id,
+        });
         viewer.preview(mannequin);
       } else viewer.preview(item.preview(game.clock));
       text.innerHTML = itemInfo(item, game.clock);
-      const command = item.action({
-        wardrobe,
-        openDoor: game.placeDoor,
-        owner: spec,
-        clock: game.clock,
-        airborne: game.actors[active].airborne || game.actors[active].afloat,
-        offerSnack: game.offerSnack,
-      });
+      if (item.id === "timeMachine") {
+        text.querySelector(".profile-name small")!.textContent =
+          spec.name + " · " + (wardrobe.current.grown ? "長大版" : "幼年版");
+      }
+      const { supplies, vitals } = game.actors[active];
+      if (item.restores)
+        text.insertAdjacentHTML(
+          "beforeend",
+          profileVitals(vitals, item.restores),
+        );
+      if ("snack" in item.icon) {
+        const energy = energyFor(item.icon.snack, spec.snack.favorite);
+        text.insertAdjacentHTML(
+          "beforeend",
+          profileVitals(vitals, "sp") +
+            '<div class="meal-benefit">體力 +' +
+            energy +
+            " SP</div>",
+        );
+      }
+      const command =
+        item.supply && !supplies.count(item.supply)
+          ? { label: "已用完", use: undefined }
+          : item.action({
+              vitals,
+              supplies,
+              wardrobe,
+              switchAge(grown) {
+                for (const actor of game.actors)
+                  actor.model.wardrobe.setGrown(grown);
+              },
+              openDoor: game.placeDoor,
+              owner: spec,
+              clock: game.clock,
+              airborne:
+                game.actors[active].airborne || game.actors[active].afloat,
+              offerSnack: game.offerSnack,
+            });
       useItem = command.use;
       primary.disabled = !useItem;
       action = command.label;
@@ -356,12 +428,29 @@ export function gameMenu(game: GameActions) {
       };
       const item = bag[i];
       if (page !== "bag") return;
+      if (item.supply) {
+        const qty = game.actors[game.active()].supplies.count(item.supply);
+        const badge = document.createElement("span");
+        badge.className = "supply-count" + (!qty ? " empty" : "");
+        badge.textContent = "×" + qty;
+        btn.lastElementChild!.before(badge);
+      }
       if (
         item.wear &&
         game.actors[game.active()].model.wardrobe.wearing(item.wear)
       ) {
         btn.classList.add("equipped");
         btn.title = "穿戴中";
+      }
+      if (
+        catStyle(item.id) &&
+        !game.actors[game.active()].model.wardrobe.current.grown
+      ) {
+        btn.classList.add("age-locked");
+        btn.title = "長大後才能穿";
+        const note = document.createElement("small");
+        note.textContent = btn.title;
+        btn.children[1].append(note);
       }
       if ("snack" in item.icon)
         thumbnail(btn.querySelector("canvas")!, item.icon.snack);

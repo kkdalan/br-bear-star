@@ -1,3 +1,5 @@
+import type { Supplies } from "../items/supplies";
+import { energyFor } from "../characters/vitals";
 import type { WebGLRenderer } from "three";
 import type { CharacterSpec } from "../characters/friends";
 import { choices, menu, type SnackKind } from "../food/menu";
@@ -18,7 +20,7 @@ export function snackTray(
     <div class="snack-grid">${choices
       .map(
         (kind) => `<button type="button" data-food="${kind}">
-      <canvas aria-hidden="true"></canvas><span>${menu[kind].name}</span>
+      <canvas aria-hidden="true"></canvas><span>${menu[kind].name}</span><small class="meal-benefit"></small>
       <svg class="favorite" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21C9 18 1 13 1 7.6A5.8 5.8 0 0 1 12 5a5.8 5.8 0 0 1 11 2.6C23 13 15 18 12 21Z"/></svg>
     </button>`,
       )
@@ -49,9 +51,16 @@ export function snackTray(
     if (step) {
       e.preventDefault();
       const index = buttons.findIndex((b) => b === document.activeElement);
-      buttons[
-        (Math.max(index, 0) + step + buttons.length) % buttons.length
-      ].focus();
+      for (let i = 1; i <= buttons.length; i++) {
+        const next =
+          buttons[
+            (Math.max(0, index) + (step + buttons.length) * i) % buttons.length
+          ];
+        if (!next.disabled) {
+          next.focus();
+          break;
+        }
+      }
     }
     if (e.code === "KeyB" && !e.repeat) close();
   };
@@ -60,17 +69,25 @@ export function snackTray(
     get open() {
       return panel.open;
     },
-    show(spec: CharacterSpec) {
+    show(spec: CharacterSpec, supplies: Supplies) {
       if (!ready) {
         foodPreviews(renderer, [...panel.querySelectorAll("canvas")]);
         ready = true;
       }
       panel.querySelector("h2")!.textContent = spec.name + "的點心盤";
-      buttons.forEach((b, i) =>
-        b.classList.toggle("preferred", choices[i] === spec.snack.favorite),
-      );
+      buttons.forEach((b, i) => {
+        const kind = choices[i],
+          qty = supplies.count(kind);
+        b.disabled = !qty;
+        b.querySelector("span")!.textContent = menu[kind].name + " ×" + qty;
+        b.querySelector(".meal-benefit")!.textContent = qty
+          ? "SP +" + energyFor(kind, spec.snack.favorite)
+          : "已用完";
+        b.classList.toggle("preferred", kind === spec.snack.favorite);
+      });
       panel.showModal();
-      buttons[choices.indexOf(spec.snack.favorite)].focus({
+      const favorite = buttons[choices.indexOf(spec.snack.favorite)];
+      (favorite.disabled ? buttons.find((b) => !b.disabled) : favorite)?.focus({
         preventScroll: true,
       });
     },

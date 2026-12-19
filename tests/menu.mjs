@@ -91,7 +91,7 @@ export async function checkMenu(page) {
   await key("ArrowRight");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "任意門");
   await key("ArrowRight");
-  assert.equal(await menu.locator(".menu-row").first().textContent(), "長劍");
+  assert.equal(await menu.locator(".menu-row").first().textContent(), "短劍");
   await key("ArrowRight");
   assert.equal(await menu.locator(".menu-row").count(), 10);
   assert.equal(
@@ -110,6 +110,7 @@ export async function checkMenu(page) {
   }
   await openSection("裝備");
   assert.deepEqual(await menu.locator(".menu-row").allTextContents(), [
+    "短劍",
     "長劍",
     "盔甲",
     "魔法杖",
@@ -120,7 +121,8 @@ export async function checkMenu(page) {
     "狙擊槍",
   ]);
   await key("Enter");
-  assert.deepEqual(await worn(), { body: "pupHoodPine", hand: "sword" });
+  assert.equal((await worn()).body, "pupHoodPine");
+  assert.equal((await worn()).hand, "sword");
   await openSection("裝備");
   await key("Enter");
   assert.equal((await worn()).hand, undefined);
@@ -191,8 +193,7 @@ export async function checkMenu(page) {
   assert.equal(await menu.locator(".profile-name h2").textContent(), "御飯糰");
   await menu.getByRole("button", { name: "草莓牛奶" }).click();
   await menu.locator(".menu-cta").click();
-  assert(await menu.isVisible());
-  await key("Tab");
+  assert(await menu.isHidden());
   await page.waitForFunction(() => game.actors[2].eating.kind === "drink");
   await key("Tab");
   const paused = await frozen();

@@ -173,3 +173,43 @@ export const soaring = () => {
   }
   return c;
 };
+
+// Air displaced by a paw, the ring of a passing blade, and a separate contact sound.
+export const swish = () =>
+  new Clip(0.198)
+    .air(0, 0.153, 720, 3620, 0.43, 0.046, 5)
+    .air(0.014, 0.159, 147, 825, 0.66, 0.049, 6);
+export const cutAir = () => swish().note(0.036, 0.124, 2130, 660, 0.052, 0.012);
+export const smack = () =>
+  new Clip(0.284)
+    .air(0, 0.075, 680, 4120, 0.58, 0.001)
+    .air(0.002, 0.109, 87, 1090, 0.68, 0.003)
+    .note(0.004, 0.25, 215, 49, 0.45, 0.002, 7, 3);
+export const ringHit = () =>
+  smack()
+    .note(0.002, 0.265, 1702, 1533, 0.094, 0.001, 6)
+    .note(0, 0.151, 2916, 2844, 0.051, 0.001);
+export const hop = () =>
+  new Clip(0.182)
+    .note(0, 0.148, 196, 472, 0.114, 0.003, 4)
+    .air(0.004, 0.1, 210, 670, 0.28);
+
+export const coil = () =>
+  new Clip(0.92)
+    .note(0, 0.84, 86, 313, 0.12, 0.14, 2, 3)
+    .air(0.05, 0.76, 190, 2300, 0.25, 0.33);
+export const launch = () =>
+  new Clip(0.32)
+    .note(0, 0.27, 184, 56, 0.39, 0.004, 6, 3)
+    .air(0, 0.24, 320, 4200, 0.62, 0.024);
+// The dry snap cues the deflection; the upper partials ring past the rebound.
+export const clang = () =>
+  new Clip(0.92)
+    .air(0, 0.054, 420, 7200, 0.32, 0.001, 5)
+    .note(0, 0.14, 301, 134, 0.36, 0.001, 5)
+    .note(0.002, 0.77, 906, 892, 0.29, 0.001, 4.9)
+    .note(0.002, 0.88, 1448, 1438, 0.255, 0.0015, 4.4)
+    .note(0, 0.52, 2270, 2245, 0.18, 0.0008, 4.6)
+    .note(0.001, 0.38, 3075, 3020, 0.134, 0.001, 4.4)
+    .note(0.008, 0.22, 4371, 4311, 0.089, 0.002, 5)
+    .note(0.063, 0.52, 1446, 1438, 0.062, 0.003, 5);

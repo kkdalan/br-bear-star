@@ -204,10 +204,10 @@ try {
         !!game.actors[0].model.root.parent.getObjectByName("highland-overlook"),
     ),
   );
-  await page.keyboard.press("c");
+  await page.keyboard.press("v");
   await drag(641, 88);
   assert((await state()).tilt > 0.99);
-  await page.keyboard.press("c");
+  await page.keyboard.press("v");
   console.log(
     "PASS: hillside approach, long climb, bird's-eye view, zenith and reset",
   );

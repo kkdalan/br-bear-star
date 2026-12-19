@@ -1,0 +1,345 @@
+#vitals {
+  position: fixed;
+  bottom: max(5%, env(safe-area-inset-bottom));
+  left: 3%;
+  width: max-content;
+  font-size: clamp(13px, 1.02vw, 16px);
+  pointer-events: auto;
+  color: #fffef8;
+  text-shadow:
+    0 1px 2px #211511,
+    0 0 4px #271811d9,
+    0 2px 7px #1e100db3;
+  -webkit-text-stroke: 0.1em #31211bd9;
+  paint-order: stroke fill;
+}
+#vitals .gauge-num small {
+  color: #fffbee;
+}
+#vitals .low .gauge-num b {
+  color: #ffeb8b;
+}
+/* Keep the same pitch when the maximum grows. Only menu tracks stretch. */
+#vitals .gauge-track {
+  flex: none;
+  grid-template-columns: repeat(var(--cells), 0.75em);
+  height: 0.85em;
+  gap: 2px;
+}
+#vitals .gauge-track > span {
+  background: #241b22ad;
+  box-shadow:
+    0 0 0 1px #281926bd,
+    0 1px 3px #170d1599,
+    inset 0 1px 2px #21181375;
+}
+.gauges {
+  display: grid;
+  gap: 0.32em;
+  font:
+    800 0.9em ui-rounded,
+    "Arial Rounded MT Bold",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #5a392b;
+  letter-spacing: 0;
+}
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  height: 1.54em;
+  min-width: 0;
+}
+.gauge[data-vital="hp"] {
+  --light: #ff9a82;
+  --deep: #ff305c;
+  --rim: #c41944;
+  --shine: #ff326244;
+  --delay: 0s;
+}
+.gauge[data-vital="mp"] {
+  --light: #5cefff;
+  --deep: #138aff;
+  --rim: #1a5fea;
+  --shine: #00acff55;
+  --delay: 0.45s;
+}
+.gauge[data-vital="sp"] {
+  --light: #b1f64b;
+  --deep: #11d971;
+  --rim: #009f69;
+  --shine: #00e28255;
+  --delay: 0.9s;
+}
+.gauge b {
+  font-weight: 850;
+}
+.gauge > b {
+  width: 1.84em;
+  font-size: 1em;
+  text-align: left;
+}
+.gauge > b > span {
+  display: inline-block;
+  width: 0.85em;
+}
+.gauge-track {
+  flex: 1;
+  min-width: 0;
+  height: 1em;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  gap: max(2px, 0.16em);
+}
+.gauge-track > span {
+  background: #dfd3c1;
+  border-radius: 0.19em;
+  box-shadow:
+    0 0 0 1px #764b3440,
+    inset 0 1px 2px #75462145;
+}
+.gauge-track i {
+  display: block;
+  position: relative;
+  height: 100%;
+  /* A partial cell stays proportional as the value changes by one point. */
+  width: clamp(0%, calc(var(--fill) * var(--cells) - var(--slot) * 100%), 100%);
+  border-radius: inherit;
+  background: linear-gradient(
+      180deg,
+      #fffa,
+      #fff1 28%,
+      transparent 33%,
+      #48002213 74%,
+      #fff3 86%
+    ),
+    linear-gradient(105deg, var(--deep), var(--light));
+  box-shadow:
+    inset 0 -0.14em 0 var(--rim),
+    inset 0 1px 0 #fffe,
+    0 0 0.38em var(--shine);
+  transition: width 0.18s ease-out;
+}
+.gauge-track i:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+        115deg,
+        transparent 30%,
+        #fffd 45%,
+        #fff4 55%,
+        transparent 70%
+      )
+      160% 0/200% 100% no-repeat,
+    linear-gradient(90deg, white, #fff6) 45% 17%/72% 13% no-repeat;
+}
+.gauge-track:after {
+  content: "";
+  position: absolute;
+  top: -6%;
+  left: max(0%, calc(var(--fill) - 0.82em));
+  width: min(0.78em, var(--fill));
+  height: 112%;
+  transition: left 0.18s ease-out;
+  background: #fff;
+  clip-path: polygon(
+    50% 0,
+    60% 35%,
+    70% 44%,
+    100% 50%,
+    70% 57%,
+    59% 66%,
+    50% 100%,
+    40% 66%,
+    30% 57%,
+    0 50%,
+    30% 44%,
+    40% 35%
+  );
+}
+@keyframes gauge-sheen {
+  0% {
+    background-position:
+      160% 0,
+      45% 17%;
+  }
+  10%,
+  100% {
+    background-position:
+      -60% 0,
+      45% 17%;
+  }
+}
+@keyframes gauge-star {
+  0%,
+  18%,
+  100% {
+    scale: 0.56;
+    opacity: 0.56;
+  }
+  32% {
+    scale: 1.18;
+    opacity: 1;
+  }
+  54% {
+    scale: 0.73;
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-track i:before {
+    animation: gauge-sheen 4.8s calc(var(--delay) + var(--slot) * 0.13s) linear
+      infinite;
+  }
+  .gauge-track:after {
+    animation: gauge-star 4.8s var(--delay) ease-in-out infinite;
+  }
+}
+.gauge-num {
+  width: 4.45em;
+  text-align: right;
+  white-space: nowrap;
+}
+.gauge-num small {
+  color: #856647;
+  font: 0.82em system-ui;
+  font-weight: 700;
+  margin-left: 0.13em;
+}
+.gauge.low .gauge-num b {
+  color: #b13b30;
+}
+.vital-note {
+  position: absolute;
+  bottom: calc(100% + 0.7em);
+  left: 0;
+  color: #fff5cd;
+  white-space: nowrap;
+  font: 700 1em system-ui;
+}
+body[data-hud="shown"] #vitals {
+  bottom: calc(5% + 84px);
+}
+body[data-hud="hidden"] #vitals,
+.clean #vitals {
+  display: none;
+}
+#game-menu .profile .gauges {
+  margin: 0.65em 0;
+}
+#game-menu .profile .gauge {
+  height: 1.42em;
+}
+#game-menu .supply-count {
+  margin-left: auto;
+  font:
+    800 0.86em ui-rounded,
+    system-ui;
+  padding: 0.13em 0.49em;
+  border-radius: 1em;
+  background: #aa68231a;
+  color: #745132;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#game-menu .supply-count.empty {
+  color: #a65c49;
+}
+#game-menu .meal-benefit,
+.snack-grid .meal-benefit {
+  color: #247855;
+  font-weight: 800;
+}
+.snack-grid .meal-benefit {
+  font-size: 12px;
+}
+.snack-grid button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  body[data-hud="shown"] #vitals {
+    bottom: calc(5% + 118px);
+  }
+  #vitals {
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) {
+  body[data-hud="auto"] #vitals {
+    bottom: calc(5% + clamp(82px, 24vw, 106px) + 12px);
+  }
+}
+@media (max-height: 500px) {
+  #vitals {
+    font-size: 11px;
+  }
+  #game-menu .profile .gauges {
+    font-size: 11px;
+    gap: 0.06em;
+    margin: 0.28em 0;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #game-menu .profile .gauges {
+    font-size: 11px;
+    max-width: 260px;
+    margin: 0.36em 0;
+    gap: 0.08em;
+  }
+}
+@media (max-width: 730px) and (orientation: landscape) {
+  #game-menu .profile .gauges {
+    font-size: 10px;
+  }
+}
+#recovery:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #1f1b2b;
+  color: #fff8de;
+  display: grid;
+  place-items: center;
+  font-size: clamp(18px, 2.4vw, 34px);
+  letter-spacing: 0.08em;
+  opacity: 0;
+}
+.supply-progress {
+  margin-top: 1.15em;
+  padding-top: 0.9em;
+  border-top: 2px dotted #c1a37766;
+  font-size: 0.8em;
+  color: #387568;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+@keyframes mana-low {
+  50% {
+    filter: brightness(1.65);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #vitals [data-vital="mp"].low .gauge-track {
+    animation: mana-low 1.5s ease-in-out infinite;
+  }
+}
+#game-menu
+  .menu-row[aria-pressed="true"]:has(.supply-count)
+  > .menu-icon:last-child {
+  display: none;
+}
+@media (max-height: 540px), (max-width: 900px) and (orientation: portrait) {
+  .supply-progress {
+    font-size: 11px;
+    padding: 0;
+    margin-top: 0.4em;
+    border: 0;
+  }
+}

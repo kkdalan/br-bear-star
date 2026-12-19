@@ -6,8 +6,17 @@ import { Motion } from "./motion";
 import { Music } from "./music";
 import {
   bell,
+  swish,
+  cutAir,
+  smack,
+  ringHit,
+  hop,
+  coil,
+  launch,
+  clang,
   cloth,
   dive,
+  gulp,
   paddle,
   soaring,
   sparkle,
@@ -96,6 +105,39 @@ class GameAudio {
   }
   select() {
     this.mix?.play(sparkle, "ui", 0.61, 0.88);
+  }
+  swing(mode: number, step: number) {
+    this.mix?.play(
+      mode ? cutAir : swish,
+      "effects",
+      step === 3 ? 1.1 : 0.78,
+      (mode === 2 ? 0.83 : 1.08) * (step === 2 ? 1.12 : 1),
+    );
+  }
+  strike(mode: number, step: number) {
+    this.mix?.play(
+      mode ? ringHit : smack,
+      "effects",
+      step === 3 ? 1.05 : 0.85,
+      step === 3 ? 0.79 : 1,
+    );
+  }
+  deflect(perfect: boolean) {
+    this.mix?.play(clang, "effects", perfect ? 1.14 : 0.58, perfect ? 1 : 0.74);
+  }
+  mushroom(windup: boolean, heavy: boolean) {
+    if (heavy) {
+      this.mix?.play(windup ? coil : launch, "effects", 0.93);
+      return;
+    }
+    this.mix?.play(hop, "effects", windup ? 0.77 : 0.36, windup ? 0.68 : 1.29);
+  }
+  potion() {
+    const mix = this.mix;
+    if (!mix) return;
+    // The bag pauses world sounds. UI still follows the effects volume.
+    mix.play(gulp, "ui", 1.1, 1.04);
+    mix.play(sparkle, "ui", 0.84, 1.12, 0, mix.now + 0.22);
   }
   start() {
     this.mix?.play(sparkle, "ui", 0.77, 0.75);

@@ -6,16 +6,16 @@ export async function checkEating(page) {
   const open = () =>
     page.getByRole("button", { name: "吃東西", exact: true }).click();
   const tray = page.locator("#snack-tray");
+  // The preceding pathfinding run may have attracted a mushroom.
+  await page.evaluate(() => game.enemy.reset());
   await key("1");
   await open();
-  assert.deepEqual(await tray.locator("[data-food] span").allTextContents(), [
-    "炸雞",
-    "御飯糰",
-    "草莓牛奶",
-    "甜甜圈",
-    "鯛魚燒",
-    "抹茶蛋糕",
-  ]);
+  assert.deepEqual(
+    (await tray.locator("[data-food] span").allTextContents()).map(
+      (text) => text.split(" ×")[0],
+    ),
+    ["炸雞", "御飯糰", "草莓牛奶", "甜甜圈", "鯛魚燒", "抹茶蛋糕"],
+  );
   await key("Escape");
   assert(
     (await tray.isHidden()) && (await page.locator("#island-map").isHidden()),
@@ -66,9 +66,9 @@ export async function checkEating(page) {
   await key("b");
   assert.equal(
     await tray
-      .locator(".preferred:focus")
+      .locator(".preferred:focus span")
       .textContent()
-      .then((s) => s.trim()),
+      .then((s) => s.split(" ×")[0]),
     "炸雞",
   );
   await key("Enter");
@@ -104,7 +104,7 @@ export async function checkEating(page) {
               chewingPeaks.push(frame);
             }
 
-            if ([90, 170, 250].includes(frame)) {
+            if ([90, 170].includes(frame)) {
               const count = (frame - 10) / 80;
               if (
                 !meal.visible ||
@@ -143,8 +143,8 @@ export async function checkEating(page) {
         }
         if (
           menu[kind].motion === "bite" &&
-          (bites !== 3 ||
-            chewingPeaks.length !== 3 ||
+          (bites !== 2 ||
+            chewingPeaks.length !== 2 ||
             chewingPeaks.some(
               (frame, i) => i > 0 && frame - chewingPeaks[i - 1] < 38,
             ))
@@ -168,6 +168,6 @@ export async function checkEating(page) {
   });
   assert.deepEqual(issues, []);
   console.log(
-    "PASS: snack tray, keyboard, pause, three bites with distinct cut edges, steady scale and chewing, interruptions, paw contact, straws, recovery for all 18 meals",
+    "PASS: snack tray, keyboard, pause, two bites with distinct cut edges, steady scale and chewing, interruptions, paw contact, straws, recovery for all 18 meals",
   );
 }

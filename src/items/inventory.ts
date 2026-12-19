@@ -1,10 +1,12 @@
+import { potions } from "./potions";
+import { timeMachine } from "./timeMachine";
 import { catStyle, defaultOwner } from "./garments";
 import { gear } from "./gear";
 import type { CharacterSpec } from "../characters/friends";
 import type { BagItem } from "./types";
 import { foodItems } from "./food";
 
-const sharedItems = [...foodItems, ...gear];
+const sharedItems = [...foodItems, ...gear, timeMachine, ...potions];
 function shelf(owner: string) {
   return sharedItems.filter(({ id }) => {
     if (id.startsWith("pup")) return owner === "dog";

@@ -25,7 +25,7 @@ export const arrowPace = {
 export const jumpSettings = {
   gravity: 9.81,
   takeoffSpeed: 4,
-  fallGravityScale: 2.25,
+  fallGravityScale: 4,
   airSteering: 3.5,
   airDrag: 0.45,
 };

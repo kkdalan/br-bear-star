@@ -36,6 +36,8 @@ export async function checkMovement(page) {
   const place = async (x, z, pitch = 0.131, zoom = 1) => {
     await page.evaluate(
       ([x, z, pitch, zoom]) => {
+        // Reset any pursuing mushroom along with the actor positions.
+        game.enemy.reset();
         game.actors.forEach((a, i) => {
           a.velocity.setScalar(0);
           if (i === 2) a.pos.set(15, 0, -4);
@@ -171,19 +173,22 @@ export async function checkMovement(page) {
   );
   assert(Math.abs((await position())[0] - 3.5) < 0.06);
   console.log("PASS: walked around stationary kitten");
-  await place(3, -7, 0.49, 0.72);
+  // The tree at (6, -7) now sits in an ambush. Use the same trunk radius
+  // at (11, -14) to isolate pathfinding from combat knockback.
+  await place(8, -14, 1, 0.6);
   await page.evaluate(() => {
-    game.actors[1].pos.set(3, 0, -5);
-    game.orbit.center.set(3, 1.49, -6);
+    game.actors[1].pos.set(8, 0, -12);
+    game.orbit.yaw = 0.53;
+    game.orbit.center.set(8, 1.49, -13);
   });
   await page.waitForTimeout(150);
-  await clickAt(8, -7);
+  await clickAt(13, -14);
   const clearance = await page.evaluate(async () => {
     let nearest = Infinity;
     const deadline = performance.now() + 5500;
     while (game.walk.target && performance.now() < deadline) {
       const hero = game.actors[0].pos;
-      nearest = Math.min(nearest, Math.hypot(hero.x - 6, hero.z + 7));
+      nearest = Math.min(nearest, Math.hypot(hero.x - 11, hero.z + 14));
       await new Promise(requestAnimationFrame);
     }
     return nearest;
@@ -191,7 +196,7 @@ export async function checkMovement(page) {
   assert(clearance >= 1.409 && clearance < 2.0, "tree clearance " + clearance);
   const final = await position();
   assert.equal(await target(), undefined);
-  assert(Math.hypot(final[0] - 8, final[2] + 7) < 0.06);
+  assert(Math.hypot(final[0] - 13, final[2] + 14) < 0.06);
   await page.waitForTimeout(350);
   assert.deepEqual(await position(), final);
   console.log("PASS: clicked across tree, detoured and stopped", {

@@ -1,3 +1,5 @@
+import type { Supplies, Supply } from "./supplies";
+import type { Vitals } from "../characters/vitals";
 import type { Wearable } from "./gear";
 import type { wardrobe } from "./wardrobe";
 import type { Group } from "three";
@@ -12,7 +14,10 @@ export type Category =
   | "clothing"
   | "collectible";
 export interface ItemContext {
+  vitals: Vitals;
+  supplies: Supplies;
   wardrobe: ReturnType<typeof wardrobe>;
+  switchAge: (grown: boolean) => void;
   openDoor: () => void;
   owner: CharacterSpec;
   clock: GameClock;
@@ -33,6 +38,8 @@ export interface BagItem {
   readonly name: string;
   readonly subtitle: string;
   readonly description?: string;
+  readonly supply?: Supply;
+  readonly restores?: "hp" | "mp" | "sp";
   readonly wear?: Wearable;
   readonly icon:
     | { svg: string }

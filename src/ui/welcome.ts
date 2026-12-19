@@ -9,13 +9,17 @@ export function welcome(
   actors: Actor[],
   scenery: Object3D[],
   settings: () => void,
-  start: () => void,
+  start: (startOver: boolean) => void,
 ) {
   const root = document.querySelector<HTMLElement>("#welcome")!;
   const play = root.querySelector<HTMLButtonElement>("#play")!;
   const help = root.querySelector<HTMLButtonElement>("#guide-button")!;
   const system = root.querySelector<HTMLButtonElement>("#system-settings")!;
   const guide = root.querySelector<HTMLDialogElement>("#guide")!;
+  const newGame = root.querySelector<HTMLButtonElement>("#new-game")!;
+  const restart = root.querySelector<HTMLDialogElement>("#restart")!;
+  const cancel = restart.querySelector<HTMLButtonElement>("#restart-cancel")!;
+  const confirm = restart.querySelector<HTMLButtonElement>("#restart-confirm")!;
   const menu = [play, help, system];
   const camera = new PerspectiveCamera(31, 1, 0.05, 440);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -75,7 +79,26 @@ export function welcome(
   }
   window.addEventListener("keydown", navigate, true);
   guide.onkeydown = (e) => e.stopPropagation();
-  play.onclick = () => {
+  newGame.onclick = () => restart.showModal();
+  cancel.onclick = () => restart.close();
+  restart.onclick = (e) => {
+    if (e.target === restart) restart.close();
+  };
+  restart.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      e.preventDefault();
+      (e.code === "ArrowLeft" ? cancel : confirm).focus();
+    }
+    if (e.repeat && (e.key === "Enter" || e.code === "Space"))
+      e.preventDefault();
+  };
+  play.onclick = () => enter(false);
+  confirm.onclick = () => {
+    restart.close();
+    enter(true);
+  };
+  function enter(startOver: boolean) {
     window.removeEventListener("keydown", navigate, true);
     for (const prop of hidden) prop.visible = true;
     for (const a of actors) {
@@ -87,8 +110,8 @@ export function welcome(
     }
     root.remove();
     document.body.classList.remove("opening");
-    start();
-  };
+    start(startOver);
+  }
 
   let landscape = false;
   let nextWave = 0,
@@ -128,9 +151,10 @@ export function welcome(
     ready() {
       if (!play.disabled) return;
       document.body.classList.remove("loading");
-      play.querySelector("span")!.textContent = hasSave(actors)
-        ? "繼續遊戲"
-        : "開始遊戲";
+      const saved = hasSave(actors);
+      play.querySelector("span")!.textContent = saved ? "繼續遊戲" : "開始遊戲";
+      if (saved) menu.splice(1, 0, newGame);
+      else newGame.remove();
       for (const button of menu) button.disabled = false;
     },
   };
