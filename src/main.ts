@@ -1,3 +1,4 @@
+import { footprints } from "./render/footprints";
 import { starFlight } from "./animation/starFlight";
 import { placePortal } from "./animation/portal";
 import { audio } from "./audio/gameAudio";
@@ -446,6 +447,7 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 resize();
+const trackPaws = footprints();
 const transformStar = starFlight(scene);
 const displacement = new T.Vector3();
 function frame(now: number) {
@@ -554,6 +556,7 @@ function frame(now: number) {
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
+  trackPaws(hero, time, dt, travel.busy);
   const swimming = hero.afloat;
   if (!swimming) clearSwim();
   select.water(swimming);

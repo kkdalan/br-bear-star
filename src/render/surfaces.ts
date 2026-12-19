@@ -1,3 +1,4 @@
+import { printShader, printUniforms } from "./pawRelief";
 import * as T from "three";
 import { seaLevel } from "../world/regions/lagoon/basin";
 import grass from "./maps/grass_path_2.jpg";
@@ -45,7 +46,7 @@ export function terrainMaterial(
   });
   mat.customProgramCacheKey = () => "soil-" + biome + (coastal ? "-coast" : "");
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, weather, {
+    Object.assign(s.uniforms, weather, printUniforms, {
       bedrock: { value: textures.rock },
       fertile: {
         value: snow
@@ -74,6 +75,7 @@ export function terrainMaterial(
     s.fragmentShader =
       v +
       air +
+      printShader +
       "uniform sampler2D fertile, dry, grains, bedrock;\n" +
       s.fragmentShader
         .replace(
@@ -162,6 +164,9 @@ export function terrainMaterial(
       `
           : ""
       }
+      float pressed=indentation(xz);
+      diffuseColor.rgb*=mix(vec3(1.),${snow ? "vec3(.43,.59,.74)" : "vec3(.58,.45,.32)"},pressed);
+      relief-=pressed*1.65;
     `,
         )
         .replace(
