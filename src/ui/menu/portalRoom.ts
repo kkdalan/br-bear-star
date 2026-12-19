@@ -21,7 +21,7 @@ function dais() {
         float ring=exp(-abs(r-.411)*450.)+.7*exp(-abs(r-.385)*550.);
         vec3 glass=mix(vec3(.43,.91,1.),vec3(.95,.61,1.),.5+v.x);
         float glow=exp(-abs(r-.41)*52.);
-        float alpha=.49*(1.-smoothstep(.39,.42,r))+.47*glow+ring;
+        float alpha=.21*(1.-smoothstep(.39,.42,r))+.23*glow+.64*ring;
         float shadow=contact*exp(-105.*dot(v-vec2(.04,-.12),v-vec2(.04,-.12)));
         gl_FragColor=vec4(mix(glass+ring+.18*glow,vec3(.21,.06,.47),shadow),alpha+.31*shadow);
       }`,

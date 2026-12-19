@@ -86,6 +86,28 @@ export const turn = () =>
     .air(0.004, 0.14, 1620, 5700, 0.28, 0.036)
     .air(0.06, 0.21, 375, 1500, 0.32, 0.055)
     .grains(0.17, 0.08, 12, 2400, 0.095);
+// A rising breath and a sequence of glass harmonics as the sill clears the ground.
+export const portalRise = () => {
+  const sound = new Clip(1.32)
+    .air(0, 1.15, 180, 1450, 0.26, 0.48)
+    .air(0.22, 0.95, 1200, 5300, 0.15, 0.52)
+    .note(0, 1.12, 147, 587, 0.077, 0.27, 2.8, 0.7);
+  [294, 440, 587, 740, 880, 1175].forEach((pitch, i) => {
+    const at = 0.035 + i * (0.216 - 0.009 * i);
+    sound.note(at, 0.42, pitch, pitch, 0.094, 0.015);
+    sound.note(at, 0.23, pitch * 2.01, pitch * 2, 0.027);
+  });
+  return sound;
+};
+
+export const portalOpen = () =>
+  new Clip(1.16)
+    .air(0, 0.51, 450, 3400, 0.28, 0.12)
+    .note(0, 0.91, 587, 587, 0.118)
+    .note(0.044, 0.92, 880, 880, 0.087)
+    .note(0.118, 1, 1479, 1479, 0.071)
+    .note(0.19, 0.71, 2352, 2349, 0.036);
+
 export const sparkle = () =>
   new Clip(0.81)
     .note(0, 0.53, 784, 784, 0.095)

@@ -240,8 +240,11 @@ body.placing-door #stage {
 .portal-places button:focus i {
   transform: scale(1.04);
   box-shadow:
-    0 0 0 3px #fffabe,
-    0 0 16px 4px #ffee8dc2;
+    0 0 0 2px #ffed94,
+    0 0 0 5px #ffb300,
+    0 0 0 6px #fff3ac,
+    0 0 10px 8px #ffb000ed,
+    0 0 25px 12px #ff92009c;
 }
 .portal-places button:focus b {
   color: #fff8a8;
@@ -292,8 +295,10 @@ body.placing-door #stage {
   transform: scale(1.27);
   transition: transform 0.75s cubic-bezier(0.18, 0.8, 0.23, 1);
   box-shadow:
-    0 0 0 4px #fff,
-    0 0 48px 14px #fff1b8;
+    0 0 0 3px #fff8cd,
+    0 0 0 6px #ffc126,
+    0 0 14px 9px #ffb000,
+    0 0 48px 14px #ffcd62;
 }
 .pulling .chosen i:before {
   content: "";

@@ -347,7 +347,11 @@ function action(k: string) {
     actors[active].combat.cancel();
     return travel.interact();
   }
-  if (k === "KeyP") return pauseMenu.openDoor();
+  if (k === "KeyP") {
+    pauseMenu.openDoor();
+    audio.portal("open");
+    return;
+  }
   if (k === "KeyT") return pauseMenu.show("travel");
   if (k === "Tab") {
     pauseMenu.show();

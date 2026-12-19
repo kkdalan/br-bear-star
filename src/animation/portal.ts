@@ -11,6 +11,7 @@ import {
   AdditiveBlending,
   type WebGLRenderer,
 } from "three";
+import { audio } from "../audio/gameAudio";
 import { rainbow } from "../render/rainbow";
 import { seaLevel } from "../world/regions/lagoon/basin";
 import type { Actor } from "../characters/controller";
@@ -181,6 +182,8 @@ export function placePortal(
       elapsed += dt;
       const rise = smoothstep(elapsed, 0.28, 1.42);
       const open = smoothstep(elapsed, 1.48, 2.02);
+      if (rise > 0 && !door.visible) audio.portal("rise");
+      if (open > 0 && leaf.rotation.y === 0) audio.portal("open");
       const reach =
         smoothstep(elapsed, 0.1, 0.45) * (1 - smoothstep(elapsed, 1.12, 1.51));
       const walk = MathUtils.clamp((elapsed - 1.98) / 1.16, 0, 1);

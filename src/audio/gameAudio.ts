@@ -18,6 +18,8 @@ import {
   dive,
   gulp,
   paddle,
+  portalRise,
+  portalOpen,
   soaring,
   sparkle,
   splash,
@@ -131,6 +133,10 @@ class GameAudio {
       return;
     }
     this.mix?.play(hop, "effects", windup ? 0.77 : 0.36, windup ? 0.68 : 1.29);
+  }
+  portal(phase: "rise" | "open") {
+    // The entrance pauses world audio. Both buses follow the effects slider.
+    this.mix?.play(phase === "rise" ? portalRise : portalOpen, "ui", 0.9);
   }
   potion() {
     const mix = this.mix;
