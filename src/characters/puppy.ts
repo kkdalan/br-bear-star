@@ -2,6 +2,7 @@ import * as T from "three";
 import { ball, group, line } from "../core/shapes";
 import { coat, muzzleCream } from "./coat";
 import { beadEye, roundedHead, type CharacterSpec } from "./friends";
+import { foot } from "./feet";
 import { groom } from "./groom";
 import { defaultPuppyShirt } from "./outfits";
 import { polish } from "./textiles";
@@ -161,9 +162,20 @@ export const puppy: CharacterSpec = {
     };
   },
   animate(
-    { ears, tail, head },
+    { ears, tail, head, torso, legs, wardrobe },
     { time, phase, stride, pet, air, wave, step, pressure },
   ) {
+    // Swing the hem forward around the shoulders to clear the raised paw.
+    const shirt =
+      !wardrobe.current.body || wardrobe.current.body.startsWith("pup");
+    const lift = Math.max(legs[0].position.y, legs[1].position.y) - foot.hip;
+    const tilt = shirt ? 0.175 * stride + 0.065 * Math.abs(step) : 0;
+    torso.rotation.x = -tilt;
+    torso.position.z = Math.sin(tilt);
+    torso.position.y =
+      1 -
+      Math.cos(tilt) +
+      (shirt ? 0.28 * Math.max(0, lift) * Math.min(1, stride) : 0);
     const flop =
       Math.sin(phase * 2 - 0.9) * stride * 0.061 + pressure * 0.63 + air * 0.19;
     ears.forEach((ear, i) => {
