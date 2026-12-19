@@ -42,6 +42,7 @@ export const foodItems: readonly BagItem[] = choices.map((kind): BagItem => {
       if (airborne) return { label: "落地後才能享用" };
       return {
         label: "給" + owner.name + (recipe.motion === "sip" ? "喝" : "吃"),
+        inWorld: true,
         use: () => offerSnack(kind),
       };
     },

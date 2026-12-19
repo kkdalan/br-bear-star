@@ -232,15 +232,15 @@ export const kitten: CharacterSpec = {
   tail(body) {
     const tail = group(body, 0, 0.552, -0.404);
     // The resting tail points straight back along local -Z.
-    const tip = new T.Vector3(0, 0.215, -0.97);
+    const tip = new T.Vector3(0, 0.247, -1.116);
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(),
-      new T.Vector3(0, 0.008, -0.33),
-      new T.Vector3(0, 0.064, -0.684),
+      new T.Vector3(0, 0.009, -0.38),
+      new T.Vector3(0, 0.074, -0.787),
       tip,
     ]);
     const tube = new T.TubeGeometry(curve, 48, 0.145, 20);
-    groom(shape(tail, tube, coat(gray, "tail")), 4200, 0.046, false);
+    groom(shape(tail, tube, coat(gray, "tail")), 4830, 0.046, false);
     ball(tail, coat(0x93818c), tip.x, tip.y, tip.z, 0.146);
 
     return tail;

@@ -134,11 +134,19 @@ async function actions(url) {
         k,
       ]),
     );
+    for (const [surface, voice] of Object.entries(fx.walkingFeet))
+      voices.set(voice, surface);
+    const steps = new Set(Object.values(fx.walkingFeet));
     const start = Mixer.prototype.play;
     window.heard = [];
     Mixer.prototype.play = function (voice, bus, ...args) {
       if (bus === "effects" && voices.has(voice)) {
-        heard.push({ name: voices.get(voice), time: this.now });
+        heard.push({
+          name: voices.get(voice),
+          time: this.now,
+          walking: steps.has(voice),
+          level: args[0],
+        });
       }
       return start.call(this, voice, bus, ...args);
     };
@@ -179,11 +187,17 @@ async function actions(url) {
   await page.keyboard.down("ArrowUp");
   await wait(() => heard.length >= 3);
   await page.keyboard.up("ArrowUp");
+  const step = await page.evaluate(() => heard.find((v) => v.walking));
+  assert(step && step.level > 0 && step.level < 0.6);
   await wait(() => game.actors[0].velocity.length() < 0.08);
   await clear();
   await key("Space");
   await key("Space");
   await wait(() => heard.some((v) => v.name === "settle"));
+  const landing = await page.evaluate(
+    () => heard[heard.findIndex((v) => v.name === "settle") - 1],
+  );
+  assert(landing && !landing.walking && landing.level > step.level);
   assert.equal((await cues()).filter((v) => v === "leap").length, 1);
   assert.equal((await cues()).filter((v) => v === "settle").length, 1);
   for (const kind of ["chicken", "onigiri", "matcha", "drink"]) {
@@ -214,7 +228,7 @@ async function actions(url) {
   assert.deepEqual(await cues(), []);
   await key("t");
   await key("Enter");
-  await page.keyboard.press("Tab");
+  assert(await page.locator("#game-menu").isHidden());
   await wait(() => !game.travel.busy && game.actors[1].pos.z > 135);
   await clear();
   await moveTo(page, 56, 146);

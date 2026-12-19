@@ -17,7 +17,7 @@ export function portalMenu(teleport: (stop: PortalStop) => void) {
   dialog.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <div class="portal-dust" aria-hidden="true"></div>
-    <div class="portal-heading"><h2>彩虹世界</h2>
+    <div class="portal-heading"><h2>時空轉移</h2>
     <button type="button" aria-label="關閉任意門">${icon("close")}</button></div>
     <div class="portal-places"></div>
     <div class="portal-groups" role="group" aria-label="切換區域"></div>`;

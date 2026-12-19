@@ -133,9 +133,14 @@ export async function checkMenu(page) {
     page.evaluate(() => game.actors.map((a) => [a.layer, a.pos.x, a.pos.z]));
   const origin = await positions();
   await openSection("道具");
-  await key("Enter");
   assert(await menu.isVisible());
-  await key("Tab");
+  await menu.locator(".menu-cta").click();
+  assert(await menu.isHidden());
+  assert(await page.locator("body.placing-door").count());
+  await key("Escape");
+  assert.equal(await page.locator("body.placing-door").count(), 0);
+  await openSection("道具");
+  await key("Enter");
   const door = page.getByRole("dialog", { name: "任意門" });
   assert(await menu.isHidden());
   assert(await page.locator("body.placing-door").count());
@@ -163,6 +168,7 @@ export async function checkMenu(page) {
   assert.deepEqual(raised.scale, buried.scale);
   await door.waitFor({ state: "visible", timeout: 20000 });
   assert.equal(await doorway(), null);
+  assert.equal(await door.locator("h2").textContent(), "時空轉移");
   const bubbles = door.locator(".portal-places img");
   assert.equal(await bubbles.count(), 24);
   await bubbles.evaluateAll((images) =>

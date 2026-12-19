@@ -32,6 +32,12 @@ export interface ItemPreview {
   tick?: (time: number) => void;
   dispose?: () => void;
 }
+export interface ItemAction {
+  label: string;
+  use?: () => void;
+  // Resume the world before starting a character action.
+  inWorld?: boolean;
+}
 export interface BagItem {
   readonly id: string;
   readonly category: Category;
@@ -46,7 +52,7 @@ export interface BagItem {
     | { snack: SnackKind }
     | { model: () => Group };
   preview(clock: GameClock): ItemPreview;
-  action(context: ItemContext): { label: string; use?: () => void };
+  action(context: ItemContext): ItemAction;
   // Optional readout in the profile, e.g. a digital clock.
   readout?(clock: GameClock): string;
 }

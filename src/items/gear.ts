@@ -71,7 +71,7 @@ const catalog: Entry[] = [
     { slot: "tool", id: "portal" },
     "任意門",
     "Rainbow Door",
-    "走進彩虹世界，點選泡泡就能瞬間移動。散步時按 P 可直接選泡泡。",
+    "走進任意門，點選目的地泡泡就能進行時空轉移。散步時按 P 可直接選泡泡。",
   ],
   [
     { slot: "body", id: "bearDefault" },
@@ -283,7 +283,8 @@ export const gear = catalog.map(
       wear: part.slot === "tool" ? undefined : part,
       preview: () => display(model()),
       action({ wardrobe, openDoor }) {
-        if (part.slot === "tool") return { label: "使用", use: openDoor };
+        if (part.slot === "tool")
+          return { label: "使用", inWorld: true, use: openDoor };
         const worn = wardrobe.wearing(part);
         if (defaultOwner(part.id))
           return {

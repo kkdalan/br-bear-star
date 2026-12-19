@@ -9,7 +9,17 @@ function pad(low = 125) {
     .air(0, 0.155, 58, 335, 0.55, 0.009)
     .air(0.026, 0.106, 155, 710, 0.27);
 }
-export const feet = {
+
+// Shorter, softer compression for walking. Keep the same surface rustle
+// as a full impact, with a separate cached sample for each gait.
+function lightPad(low = 125) {
+  return new Clip(0.37)
+    .note(0.009, 0.096, low * 1.75, low * 0.95, 0.08, 0.008, 5, 3)
+    .air(0, 0.102, 140, 425, 0.26, 0.012)
+    .air(0.021, 0.088, 220, 810, 0.21);
+}
+
+const pawSounds = (pad: (low?: number) => Clip) => ({
   grass: () =>
     pad()
       .air(0.01, 0.2, 1360, 4400, 0.26, 0.026)
@@ -45,7 +55,9 @@ export const feet = {
     pad(148)
       .note(0.015, 0.33, 1046.5, 1046.5, 0.062)
       .note(0.02, 0.28, 1568, 1568, 0.03),
-};
+});
+export const feet = pawSounds(pad);
+export const walkingFeet = pawSounds(lightPad);
 export type Surface = keyof typeof feet;
 
 export const leap = () =>

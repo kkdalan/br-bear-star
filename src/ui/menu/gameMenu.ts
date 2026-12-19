@@ -4,7 +4,7 @@ import { portalMenu } from "./portalMenu";
 import type { PortalStop } from "../../world/journeys/portal";
 import { catStyle } from "../../items/garments";
 import { contents, initialItem } from "../../items/inventory";
-import type { BagItem } from "../../items/types";
+import type { BagItem, ItemAction } from "../../items/types";
 import type { GameClock } from "../../environment/clock";
 import type { WebGLRenderer } from "three";
 import type { Actor } from "../../characters/controller";
@@ -97,7 +97,7 @@ export function gameMenu(game: GameActions) {
       <div class="menu-map"></div>
       <div class="menu-settings paper"></div>
     </div>
-    <div class="menu-hints"><div></div><button type="button" class="menu-pending" hidden></button><div></div></div>`;
+    <div class="menu-hints"><div></div><div></div></div>`;
   document.body.append(dialog);
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
     dialog.querySelector<T>(selector)!;
@@ -123,7 +123,7 @@ export function gameMenu(game: GameActions) {
   let inventory: BagItem[] = [];
   let section = 0;
   let bag: BagItem[] = [];
-  let useItem: (() => void) | undefined;
+  let itemAction: ItemAction | undefined;
   let thumbnails: HTMLCanvasElement[] | undefined;
   const icons = new Map<string, HTMLCanvasElement>();
   function thumbnail(canvas: HTMLCanvasElement, kind: SnackKind) {
@@ -141,21 +141,12 @@ export function gameMenu(game: GameActions) {
     detachMap = undefined;
     viewer?.clear();
   }
-  const notice = find<HTMLButtonElement>(".menu-pending");
-  let pending: (() => void) | undefined;
-  function queue(label?: string, run?: () => void) {
-    pending = run;
-    notice.hidden = !run;
-    notice.textContent = run ? "Tab 返回後" + label + "　× 取消" : "";
-  }
-  notice.onclick = () => queue();
-  function close(run = pending) {
+  function close(run?: () => void) {
     leavePage();
     window.removeEventListener("keydown", navigate, true);
     dialog.close();
     document.body.classList.remove("in-menu");
     trigger.blur();
-    queue();
     run?.();
   }
   function confirm() {
@@ -165,24 +156,15 @@ export function gameMenu(game: GameActions) {
     }
     if (!rows.length || page === "map" || primary.disabled) return;
     if (page === "characters") {
-      queue();
       game.selectActor(cursor);
       renderList();
       return;
     }
-    if (page === "travel") {
-      const destination = cursor;
-      queue("前往" + destinations[destination].name, () =>
-        game.travel(destination),
-      );
-    } else if (page === "bag" && useItem) {
+    if (page === "travel") return close(() => game.travel(cursor));
+    if (page === "bag" && itemAction?.use) {
+      if (itemAction.inWorld) return close(itemAction.use);
       const item = bag[cursor];
-      if (item.category === "food") return close(useItem);
-      if (item.id === "portal") {
-        queue("使用" + item.name, useItem);
-        return;
-      }
-      useItem();
+      itemAction.use();
       if (item.supply) {
         const qty = game.actors[game.active()].supplies.count(item.supply);
         const badge = rows[cursor].querySelector(".supply-count")!;
@@ -256,7 +238,7 @@ export function gameMenu(game: GameActions) {
         mannequin.wardrobe.set(wardrobe.current);
         viewer.preview(mannequin);
         text.innerHTML = itemInfo(item, game.clock);
-        useItem = undefined;
+        itemAction = undefined;
         primary.disabled = true;
         primary.textContent = "長大後才能穿";
         viewer.tick(0);
@@ -294,7 +276,7 @@ export function gameMenu(game: GameActions) {
             " SP</div>",
         );
       }
-      const command =
+      itemAction =
         item.supply && !supplies.count(item.supply)
           ? { label: "已用完", use: undefined }
           : item.action({
@@ -312,9 +294,8 @@ export function gameMenu(game: GameActions) {
                 game.actors[active].airborne || game.actors[active].afloat,
               offerSnack: game.offerSnack,
             });
-      useItem = command.use;
-      primary.disabled = !useItem;
-      action = command.label;
+      primary.disabled = !itemAction.use;
+      action = itemAction.label;
     }
     primary.innerHTML = action + (primary.disabled ? "" : icon("arrow"));
     viewer.tick(0);
@@ -388,7 +369,7 @@ export function gameMenu(game: GameActions) {
     renderList();
   }
   function renderList() {
-    useItem = undefined;
+    itemAction = undefined;
     list.scrollLeft = list.scrollTop = 0;
     list.innerHTML = items(page, game.active(), game.map.names(), bag)
       .map(
