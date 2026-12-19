@@ -1,6 +1,989 @@
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,3 +1,8 @@
++import { recovery } from "./animation/recovery";
++import { contents } from "./items/inventory";
++import { flightStars } from "./animation/flightStars";
++import { vitalHud } from "./ui/vitals";
++import { jumpCost, flightCost } from "./characters/vitals";
+ import { footprints } from "./render/footprints";
+ import { starFlight } from "./animation/starFlight";
+ import { placePortal } from "./animation/portal";
+@@ -77,7 +82,7 @@
+ function cameraTarget() {
+   const focus = actors[active].pos,
+     center = focus.clone();
+-  if (actors[active].onCloud) {
++  if (actors[active].onCloud || actors[active].magic) {
+     orbit.groupWidth = 4.8;
+     return center;
+   }
+@@ -153,6 +158,7 @@
+       hero.submerged ? hero.swimming.altitude : 0,
+       hero.onCloud,
+       clock.isDawn,
++      !!hero.magic,
+     );
+   }
+ }
+@@ -237,6 +243,8 @@
+   if (index !== active) {
+     clearSwim();
+     const previous = actors[active];
++    statusHud.reset();
++    if (previous.magic) previous.magic.landing = true;
+     previous.velocity.setScalar(0);
+     previous.wave = 0;
+     previous.eating.stop();
+@@ -265,12 +273,14 @@
+ function offerSnack(kind: SnackKind) {
+   walk.cancel();
+   const hero = actors[active];
++  if (!hero.supplies.count(kind) || hero.afloat || hero.airborne) return;
+   hero.wave = 0;
+   hero.eating.start(kind, orbit.yaw);
+ }
+ const snacks = snackTray(renderer, offerSnack);
+ let entrance: ReturnType<typeof placePortal> | undefined;
+ function action(k: string) {
++  if (rescue.active) return;
+   if (entrance) {
+     if (k === "Escape") {
+       entrance.dispose();
+@@ -307,6 +317,27 @@
+     if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
+   }
+   const actor = actors[active];
++  if (k === "KeyR") {
++    if (actor.magic) {
++      actor.magic.landing = true;
++      return;
++    }
++    if (actor.submerged || actor.onCloud) {
++      statusHud.notify(actor.submerged ? "先浮出水面再起飛" : "走下雲梯再起飛");
++      return;
++    }
++    if (!actor.takeOff())
++      statusHud.notify("起飛需要 " + flightCost.start + " MP");
++    else {
++      walk.cancel();
++      clearSwim();
++    }
++    return;
++  }
++  if (actor.magic && (k === "jump" || k === "sit")) {
++    actor.magic.nudge(k === "jump" ? 1 : -1);
++    return;
++  }
+   if (actor.afloat) {
+     if (k === "sit" || k === "jump") {
+       actor.swimming.fin(k === "jump" ? 1 : -1, actor.submerged);
+@@ -317,7 +348,7 @@
+   if (k === "eat" && !actors[active].airborne) {
+     stopInput();
+     audio.page();
+-    snacks.show(actors[active].model.spec);
++    snacks.show(actor.model.spec, actor.supplies);
+   }
+   if (k === "sit") {
+     walk.cancel();
+@@ -328,8 +359,10 @@
+     actors[active].wave = 1.85;
+   }
+   if (k === "jump") {
+-    actors[active].sitting = false;
+-    actors[active].jump();
++    if (!actor.airborne) {
++      if (actor.jump()) actor.sitting = false;
++      else statusHud.notify("跳躍需要 " + jumpCost + " SP");
++    }
+   }
+   if (k === "KeyC") {
+     orbit.yaw = 0;
+@@ -337,7 +370,10 @@
+     orbit.zoom = 1;
+   }
+ }
++const rescue = recovery();
+ const select = hud(action);
++const statusHud = vitalHud(() => action("KeyR"));
++const stars = flightStars();
+ const shortcuts = shortcutPanel(stopInput, resize);
+ const updateWatch = watchDisplay(clock);
+ const pauseMenu = gameMenu({
+@@ -373,6 +409,7 @@
+   orbit.center.y = heightAt(orbit.center.x, orbit.center.z, a.onCloud) + 1.49;
+ });
+ const paused = () =>
++  rescue.active ||
+   !!entrance ||
+   title.open ||
+   map.open ||
+@@ -382,7 +419,7 @@
+ const clearInput = setup(
+   action,
+   () => paused() || travel.busy,
+-  () => actors[active].afloat,
++  () => actors[active].afloat || !!actors[active].magic,
+ );
+ const cancelPointer = scenePointer(
+   canvas,
+@@ -481,6 +518,19 @@
+     requestAnimationFrame(frame);
+     return;
+   }
++  if (rescue.active && !document.hidden) {
++    const a = actors[active];
++    time += dt;
++    if (rescue.tick(a, time, dt, others)) {
++      statusHud.reset();
++      saveTrip();
++    }
++    statusHud.update(a.vitals, dt);
++    orbit.update(a.pos, dt, false, 0, a.onCloud, clock.isDawn);
++    draw(orbit.camera);
++    requestAnimationFrame(frame);
++    return;
++  }
+   if (paused() || document.hidden) {
+     if (pauseMenu.open) pauseMenu.tick(dt);
+     requestAnimationFrame(frame);
+@@ -488,7 +538,7 @@
+   }
+   time += dt;
+   if (!travel.busy) clock.advance(elapsed);
+-  const transit = travel.tick(dt, swimAxis());
++  const transit = travel.tick(dt, actors[active].magic ? 0 : swimAxis());
+   starReveal.value = T.MathUtils.smoothstep(travel.ascentProgress, 0.5, 0.7);
+   updateWatch();
+   const hero = actors[active];
+@@ -498,6 +548,17 @@
+       ? new T.Vector3()
+       : input(orbit.yaw, hero.abilities);
+   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
++  if (!travel.busy && !hero.magic) {
++    const { walk, run } = hero.abilities;
++    dir.clampLength(0, walk + (run - walk) * hero.vitals.pace);
++  }
++  if (!travel.busy) rescue.remember(hero);
++  const wasFlying = !!hero.magic;
++  const wasSwimming = hero.afloat;
++  const wasDiving = wasSwimming && swimAxis() < 0;
++  const sprint = dir.length() > hero.abilities.walk + 0.05;
++  const startX = hero.pos.x,
++    startZ = hero.pos.z;
+   if (dir.lengthSq() > 0.001) {
+     hero.sitting = false;
+     hero.eating.stop();
+@@ -544,7 +605,16 @@
+         for (const contact of actor.contacts) contact.visible = false;
+       }
+       audio.follow(actor, dt, impact, travel.busy);
+-    } else actor.tick(t, dt);
++    } else if (actor.magic)
++      actor.tick(
++        t,
++        dt,
++        undefined,
++        actors
++          .filter((a) => a !== actor && a.layer === actor.layer)
++          .map((a) => a.pos),
++      );
++    else actor.tick(t, dt);
+   });
+   if (
+     (hero.sitting || hero.wave > 0 || hero.eating.kind) &&
+@@ -556,10 +626,48 @@
+     root.rotation.y +=
+       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
+   }
++  if (!travel.busy && !wasFlying) {
++    const moving =
++      Math.hypot(hero.pos.x - startX, hero.pos.z - startZ) > 0.1 * dt;
++    const effort =
++      (sprint && moving && !hero.airborne ? (wasSwimming ? 5 : 4) : 0) +
++      (wasDiving ? 2 : 0);
++    hero.vitals.tick(
++      dt,
++      effort,
++      !moving && !hero.airborne && !hero.eating.kind && !swimAxis(),
++      hero.sitting,
++    );
++  }
++  if (!travel.busy && dir.lengthSq() > 0.001) {
++    const distance = Math.min(
++      12 * dt,
++      Math.hypot(hero.pos.x - startX, hero.pos.z - startZ),
++    );
++    const supply = hero.supplies.explore(distance);
++    if (supply) {
++      const item = contents(hero.model.spec).find(
++        (item) => item.supply === supply,
++      );
++      if (item) statusHud.notify("探索補給　" + item.name + " +1");
++    }
++  }
++  if (!travel.busy && hero.vitals.hp === 0) {
++    walk.cancel();
++    stopInput();
++    rescue.start(hero);
++  }
++  if (wasFlying && !hero.magic) clearSwim();
++  statusHud.update(
++    hero.vitals,
++    dt,
++    hero.magic ? (hero.magic.landing ? "land" : "glide") : undefined,
++  );
++  stars(hero);
+   trackPaws(hero, time, dt, travel.busy);
+   const swimming = hero.afloat;
+-  if (!swimming) clearSwim();
+-  select.water(swimming);
++  if (!swimming && !hero.magic) clearSwim();
++  select.water(swimming, !!hero.magic);
+   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
+   // Apply the cinematic motion only while rendering. Save data, physics
+   // and the return point keep the character's actual ground position.
+@@ -578,6 +686,7 @@
+         Math.max(0, transit),
+       hero.onCloud,
+       clock.isDawn,
++      !!hero.magic,
+     );
+   if (travel.ferry) {
+     const { yaw, position } = travel.ferry;
+--- /dev/null
++++ b/src/ui/vitals.ts
+@@ -0,0 +1,104 @@
++import { maximum, type Vitals, type Vital } from "../characters/vitals";
++import "./vitals.css";
++
++const keys: Vital[] = ["hp", "mp", "sp"];
++const labels = { hp: "生命值", mp: "魔力", sp: "體力" };
++const segmentCount = Math.ceil(maximum / 10);
++const segments = Array.from(
++  { length: segmentCount },
++  (_, i) => `<span style="--slot:${i}"><i></i></span>`,
++).join("");
++const fill = (value: number) => (value / maximum) * 100 + "%";
++
++function row(key: Vital, value: number, live: boolean) {
++  const spell = live && key === "mp",
++    tag = spell ? "button" : "div";
++  const title = spell
++    ? ' type="button" aria-label="飛行魔法，起飛或降落" title="飛行魔法（R） · 起飛 5 MP，飛行每秒 1～3 MP"'
++    : "";
++  const label = key.toUpperCase();
++  return `<${tag} class="gauge" data-vital="${key}"${title}><b><span>${label[0]}</span>${label.slice(1)}</b><span class="gauge-track" aria-hidden="true" style="--cells:${segmentCount};--fill:${fill(value)}">${segments}</span><span class="gauge-num"><b>${value}</b><small>/${maximum}</small></span></${tag}>`;
++}
++function shown(value: number) {
++  return value > 0 ? Math.max(1, Math.floor(value + 1e-7)) : 0;
++}
++export function profileVitals(stats: Vitals, key?: Vital) {
++  return (
++    '<div class="gauges">' +
++    (key ? [key] : keys).map((k) => row(k, shown(stats[k]), false)).join("") +
++    "</div>"
++  );
++}
++export function vitalHud(cast: () => void) {
++  const panel = document.createElement("div");
++  panel.id = "vitals";
++  panel.className = "gauges";
++  panel.innerHTML =
++    keys.map((k) => row(k, maximum, true)).join("") +
++    '<span class="vital-note" role="status" hidden></span>';
++  document.querySelector("header")!.append(panel);
++  panel.querySelector("button")!.onclick = cast;
++  const bars = keys.map((key, i) => {
++    const el = panel.children[i] as HTMLElement;
++    return {
++      el,
++      key,
++      track: el.querySelector<HTMLElement>(".gauge-track")!,
++      number: el.querySelector(".gauge-num b")!,
++      last: -1,
++    };
++  });
++  const note = panel.querySelector<HTMLElement>(".vital-note")!;
++  let message = "",
++    remaining = 0;
++  return {
++    reset() {
++      remaining = 0;
++      for (const b of bars) b.last = -1;
++    },
++    notify(text: string) {
++      message = text;
++      remaining = 2;
++    },
++    update(stats: Vitals, dt: number, flight?: "glide" | "land") {
++      for (const bar of bars) {
++        const n = shown(stats[bar.key]);
++        if (n === bar.last) continue;
++        if (
++          bar.last >= 0 &&
++          n - bar.last >= 5 &&
++          !matchMedia("(prefers-reduced-motion: reduce)").matches
++        )
++          bar.track.animate(
++            [{ filter: "brightness(1.8)" }, { filter: "none" }],
++            { duration: 550 },
++          );
++        bar.last = n;
++        bar.track.style.setProperty("--fill", fill(n));
++        bar.number.textContent = String(n);
++        bar.el.classList.toggle("low", n <= 20);
++        if (bar.key !== "mp")
++          bar.el.title = labels[bar.key] + " " + n + " / " + maximum;
++      }
++      remaining -= dt;
++      const text =
++        remaining > 0
++          ? message
++          : flight
++            ? flight === "land"
++              ? "正在降落"
++              : stats.mp <= 20
++                ? "魔力偏低 · R 降落"
++                : "飛行中　R 降落"
++            : stats.hp <= 0
++              ? "正在恢復…"
++              : stats.sp <= 0
++                ? "休息一下，或吃點東西"
++                : "";
++      if (note.textContent !== text) {
++        note.hidden = !text;
++        note.textContent = text;
++      }
++    },
++  };
++}
+--- /dev/null
++++ b/src/ui/vitals.css
+@@ -0,0 +1,371 @@
++#vitals {
++  position: fixed;
++  bottom: max(5%, env(safe-area-inset-bottom));
++  left: 3%;
++  width: max-content;
++  font-size: clamp(13px, 1.02vw, 16px);
++  pointer-events: none;
++  color: #fffef8;
++  text-shadow:
++    0 1px 2px #211511,
++    0 0 4px #271811d9,
++    0 2px 7px #1e100db3;
++  -webkit-text-stroke: 0.1em #31211bd9;
++  paint-order: stroke fill;
++}
++#vitals .gauge-num small {
++  color: #fffbee;
++}
++#vitals .low .gauge-num b {
++  color: #ffeb8b;
++}
++/* Keep the same pitch when the maximum grows. Only menu tracks stretch. */
++#vitals .gauge-track {
++  flex: none;
++  grid-template-columns: repeat(var(--cells), 0.75em);
++  height: 0.85em;
++  gap: 2px;
++}
++#vitals .gauge-track > span {
++  background: #241b22ad;
++  box-shadow:
++    0 0 0 1px #281926bd,
++    0 1px 3px #170d1599,
++    inset 0 1px 2px #21181375;
++}
++.gauges {
++  display: grid;
++  gap: 0.32em;
++  font:
++    800 0.9em ui-rounded,
++    "Arial Rounded MT Bold",
++    system-ui,
++    sans-serif;
++  font-variant-numeric: tabular-nums;
++  color: #5a392b;
++  letter-spacing: 0;
++}
++.gauge {
++  display: flex;
++  align-items: center;
++  gap: 0.42em;
++  height: 1.54em;
++  min-width: 0;
++}
++.gauge[data-vital="hp"] {
++  --light: #ff9a82;
++  --deep: #ff305c;
++  --rim: #c41944;
++  --shine: #ff326244;
++  --delay: 0s;
++}
++.gauge[data-vital="mp"] {
++  --light: #5cefff;
++  --deep: #138aff;
++  --rim: #1a5fea;
++  --shine: #00acff55;
++  --delay: 0.45s;
++}
++.gauge[data-vital="sp"] {
++  --light: #b1f64b;
++  --deep: #11d971;
++  --rim: #009f69;
++  --shine: #00e28255;
++  --delay: 0.9s;
++}
++.gauge b {
++  font-weight: 850;
++}
++.gauge > b {
++  width: 1.84em;
++  font-size: 1em;
++  text-align: left;
++}
++.gauge > b > span {
++  display: inline-block;
++  width: 0.85em;
++}
++.gauge-track {
++  flex: 1;
++  min-width: 0;
++  height: 1em;
++  position: relative;
++  display: grid;
++  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
++  gap: max(2px, 0.16em);
++}
++.gauge-track > span {
++  background: #dfd3c1;
++  border-radius: 0.19em;
++  box-shadow:
++    0 0 0 1px #764b3440,
++    inset 0 1px 2px #75462145;
++}
++.gauge-track i {
++  display: block;
++  position: relative;
++  height: 100%;
++  /* A partial cell stays proportional as the value changes by one point. */
++  width: clamp(0%, calc(var(--fill) * var(--cells) - var(--slot) * 100%), 100%);
++  border-radius: inherit;
++  background: linear-gradient(
++      180deg,
++      #fffa,
++      #fff1 28%,
++      transparent 33%,
++      #48002213 74%,
++      #fff3 86%
++    ),
++    linear-gradient(105deg, var(--deep), var(--light));
++  box-shadow:
++    inset 0 -0.14em 0 var(--rim),
++    inset 0 1px 0 #fffe,
++    0 0 0.38em var(--shine);
++  transition: width 0.18s ease-out;
++}
++.gauge-track i:before {
++  content: "";
++  position: absolute;
++  inset: 0;
++  border-radius: inherit;
++  background:
++    linear-gradient(
++        115deg,
++        transparent 30%,
++        #fffd 45%,
++        #fff4 55%,
++        transparent 70%
++      )
++      160% 0/200% 100% no-repeat,
++    linear-gradient(90deg, white, #fff6) 45% 17%/72% 13% no-repeat;
++}
++.gauge-track:after {
++  content: "";
++  position: absolute;
++  top: -6%;
++  left: max(0%, calc(var(--fill) - 0.82em));
++  width: min(0.78em, var(--fill));
++  height: 112%;
++  transition: left 0.18s ease-out;
++  background: #fff;
++  clip-path: polygon(
++    50% 0,
++    60% 35%,
++    70% 44%,
++    100% 50%,
++    70% 57%,
++    59% 66%,
++    50% 100%,
++    40% 66%,
++    30% 57%,
++    0 50%,
++    30% 44%,
++    40% 35%
++  );
++}
++@keyframes gauge-sheen {
++  0% {
++    background-position:
++      160% 0,
++      45% 17%;
++  }
++  10%,
++  100% {
++    background-position:
++      -60% 0,
++      45% 17%;
++  }
++}
++@keyframes gauge-star {
++  0%,
++  18%,
++  100% {
++    scale: 0.56;
++    opacity: 0.56;
++  }
++  32% {
++    scale: 1.18;
++    opacity: 1;
++  }
++  54% {
++    scale: 0.73;
++    opacity: 0.72;
++  }
++}
++@media (prefers-reduced-motion: no-preference) {
++  .gauge-track i:before {
++    animation: gauge-sheen 4.8s calc(var(--delay) + var(--slot) * 0.13s) linear
++      infinite;
++  }
++  .gauge-track:after {
++    animation: gauge-star 4.8s var(--delay) ease-in-out infinite;
++  }
++}
++.gauge-num {
++  width: 4.45em;
++  text-align: right;
++  white-space: nowrap;
++}
++.gauge-num small {
++  color: #856647;
++  font: 0.82em system-ui;
++  font-weight: 700;
++  margin-left: 0.13em;
++}
++.gauge.low .gauge-num b {
++  color: #b13b30;
++}
++#vitals button.gauge {
++  position: relative;
++  width: 100%;
++  font: inherit;
++  text-shadow: inherit;
++  paint-order: stroke fill;
++  padding: 0;
++  box-shadow: none;
++  background: none;
++  pointer-events: auto;
++}
++#vitals button.gauge:before {
++  content: "";
++  position: absolute;
++  inset: -0.22em -0.5em;
++}
++#vitals button.gauge:hover {
++  transform: none;
++  filter: brightness(1.15);
++}
++#vitals button.gauge:active {
++  transform: scale(0.98);
++}
++.vital-note {
++  position: absolute;
++  bottom: calc(100% + 0.7em);
++  left: 0;
++  color: #fff5cd;
++  white-space: nowrap;
++  font: 700 1em system-ui;
++}
++body[data-hud="shown"] #vitals {
++  bottom: calc(5% + 84px);
++}
++body[data-hud="hidden"] #vitals,
++.clean #vitals {
++  display: none;
++}
++#game-menu .profile .gauges {
++  margin: 0.65em 0;
++}
++#game-menu .profile .gauge {
++  height: 1.42em;
++}
++#game-menu .supply-count {
++  margin-left: auto;
++  font:
++    800 0.86em ui-rounded,
++    system-ui;
++  padding: 0.13em 0.49em;
++  border-radius: 1em;
++  background: #aa68231a;
++  color: #745132;
++  letter-spacing: 0;
++  white-space: nowrap;
++}
++#game-menu .supply-count.empty {
++  color: #a65c49;
++}
++#game-menu .meal-benefit,
++.snack-grid .meal-benefit {
++  color: #247855;
++  font-weight: 800;
++}
++.snack-grid .meal-benefit {
++  font-size: 12px;
++}
++.snack-grid button:disabled {
++  opacity: 0.55;
++  cursor: default;
++}
++@media (max-width: 720px), (pointer: coarse) {
++  body[data-hud="shown"] #vitals {
++    bottom: calc(5% + 118px);
++  }
++  #vitals {
++    font-size: 11px;
++  }
++  #vitals button.gauge {
++    height: 2.12em;
++  }
++}
++@media (pointer: coarse) {
++  body[data-hud="auto"] #vitals {
++    bottom: calc(5% + clamp(82px, 24vw, 106px) + 12px);
++  }
++}
++@media (max-height: 500px) {
++  #vitals {
++    font-size: 11px;
++  }
++  #game-menu .profile .gauges {
++    font-size: 11px;
++    gap: 0.06em;
++    margin: 0.28em 0;
++  }
++}
++@media (max-width: 900px) and (orientation: portrait) {
++  #game-menu .profile .gauges {
++    font-size: 11px;
++    max-width: 260px;
++    margin: 0.36em 0;
++    gap: 0.08em;
++  }
++}
++@media (max-width: 730px) and (orientation: landscape) {
++  #game-menu .profile .gauges {
++    font-size: 10px;
++  }
++}
++#recovery:not([hidden]) {
++  position: fixed;
++  inset: 0;
++  z-index: 120;
++  background: #1f1b2b;
++  color: #fff8de;
++  display: grid;
++  place-items: center;
++  font-size: clamp(18px, 2.4vw, 34px);
++  letter-spacing: 0.08em;
++  opacity: 0;
++}
++.supply-progress {
++  margin-top: 1.15em;
++  padding-top: 0.9em;
++  border-top: 2px dotted #c1a37766;
++  font-size: 0.8em;
++  color: #387568;
++  font-weight: 800;
++  letter-spacing: 0;
++}
++@keyframes mana-low {
++  50% {
++    filter: brightness(1.65);
++  }
++}
++@media (prefers-reduced-motion: no-preference) {
++  #vitals [data-vital="mp"].low .gauge-track {
++    animation: mana-low 1.5s ease-in-out infinite;
++  }
++}
++#game-menu
++  .menu-row[aria-pressed="true"]:has(.supply-count)
++  > .menu-icon:last-child {
++  display: none;
++}
++@media (max-height: 540px), (max-width: 900px) and (orientation: portrait) {
++  .supply-progress {
++    font-size: 11px;
++    padding: 0;
++    margin-top: 0.4em;
++    border: 0;
++  }
++}
+--- a/src/ui/hud.ts
++++ b/src/ui/hud.ts
+@@ -93,24 +93,30 @@
+     path: button.querySelector("path")!.getAttribute("d")!,
+     label: button.getAttribute("aria-label")!,
+   }));
+-  let last = false;
+-  function water(swimming: boolean) {
+-    if (swimming === last) return;
+-    last = swimming;
++  let last = "ground";
++  function water(swimming: boolean, flying: boolean) {
++    const mode = flying ? "air" : swimming ? "water" : "ground";
++    if (mode === last) return;
++    last = mode;
+     for (const [index, button] of controls.entries()) {
+       const key = button.dataset.action;
+       const vertical = key === "jump" || key === "sit";
+-      button.disabled = key === "eat" && swimming;
++      button.disabled = key === "eat" && (swimming || flying);
+       if (!vertical) continue;
+       const up = key === "jump";
+-      const { path, label } = swimming
++      const { path, label } = flying
+         ? {
+-            label: up ? "上浮" : "下潛",
+-            path: up
+-              ? "M12 16V3m-6 6 6-6 6 6M3 20q2-3 5 0t5 0t5 0t4 0"
+-              : "M12 8v13m-6-6 6 6 6-6M3 4q2-3 5 0t5 0t5 0t4 0",
++            label: up ? "上升" : "下降",
++            path: up ? "M12 21V3m-7 7 7-7 7 7" : "M12 3v18m-7-7 7 7 7-7",
+           }
+-        : original[index];
++        : swimming
++          ? {
++              label: up ? "上浮" : "下潛",
++              path: up
++                ? "M12 16V3m-6 6 6-6 6 6M3 20q2-3 5 0t5 0t5 0t4 0"
++                : "M12 8v13m-6-6 6 6 6-6M3 4q2-3 5 0t5 0t5 0t4 0",
++            }
++          : original[index];
+       button.querySelector("path")!.setAttribute("d", path);
+       button.setAttribute("aria-label", label);
+       button.childNodes[1].textContent = label;
+--- a/src/ui/snackTray.ts
++++ b/src/ui/snackTray.ts
+@@ -1,3 +1,5 @@
++import type { Supplies } from "../items/supplies";
++import { energyFor } from "../characters/vitals";
+ import type { WebGLRenderer } from "three";
+ import type { CharacterSpec } from "../characters/friends";
+ import { choices, menu, type SnackKind } from "../food/menu";
+@@ -18,7 +20,7 @@
+     <div class="snack-grid">${choices
+       .map(
+         (kind) => `<button type="button" data-food="${kind}">
+-      <canvas aria-hidden="true"></canvas><span>${menu[kind].name}</span>
++      <canvas aria-hidden="true"></canvas><span>${menu[kind].name}</span><small class="meal-benefit"></small>
+       <svg class="favorite" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21C9 18 1 13 1 7.6A5.8 5.8 0 0 1 12 5a5.8 5.8 0 0 1 11 2.6C23 13 15 18 12 21Z"/></svg>
+     </button>`,
+       )
+@@ -49,9 +51,16 @@
+     if (step) {
+       e.preventDefault();
+       const index = buttons.findIndex((b) => b === document.activeElement);
+-      buttons[
+-        (Math.max(index, 0) + step + buttons.length) % buttons.length
+-      ].focus();
++      for (let i = 1; i <= buttons.length; i++) {
++        const next =
++          buttons[
++            (Math.max(0, index) + (step + buttons.length) * i) % buttons.length
++          ];
++        if (!next.disabled) {
++          next.focus();
++          break;
++        }
++      }
+     }
+     if (e.code === "KeyB" && !e.repeat) close();
+   };
+@@ -60,17 +69,25 @@
+     get open() {
+       return panel.open;
+     },
+-    show(spec: CharacterSpec) {
++    show(spec: CharacterSpec, supplies: Supplies) {
+       if (!ready) {
+         foodPreviews(renderer, [...panel.querySelectorAll("canvas")]);
+         ready = true;
+       }
+       panel.querySelector("h2")!.textContent = spec.name + "的點心盤";
+-      buttons.forEach((b, i) =>
+-        b.classList.toggle("preferred", choices[i] === spec.snack.favorite),
+-      );
++      buttons.forEach((b, i) => {
++        const kind = choices[i],
++          qty = supplies.count(kind);
++        b.disabled = !qty;
++        b.querySelector("span")!.textContent = menu[kind].name + " ×" + qty;
++        b.querySelector(".meal-benefit")!.textContent = qty
++          ? "SP +" + energyFor(kind, spec.snack.favorite)
++          : "已用完";
++        b.classList.toggle("preferred", kind === spec.snack.favorite);
++      });
+       panel.showModal();
+-      buttons[choices.indexOf(spec.snack.favorite)].focus({
++      const favorite = buttons[choices.indexOf(spec.snack.favorite)];
++      (favorite.disabled ? buttons.find((b) => !b.disabled) : favorite)?.focus({
+         preventScroll: true,
+       });
+     },
+--- a/src/config/settings.ts
++++ b/src/config/settings.ts
+@@ -25,7 +25,7 @@
+ export const jumpSettings = {
+   gravity: 9.81,
+   takeoffSpeed: 4,
+-  fallGravityScale: 2.25,
++  fallGravityScale: 4,
+   airSteering: 3.5,
+   airDrag: 0.45,
+ };
+--- a/src/camera/orbit.ts
++++ b/src/camera/orbit.ts
+@@ -125,6 +125,7 @@
+     clearance: number,
+     onCloud = false,
+     cloudOpen = false,
++    flying = false,
+   ) {
+     this.launch = undefined;
+     const cam = this.camera;
+@@ -148,18 +149,24 @@
+     const rise = Math.max(0, clearance - headroom);
+     const floor = heightAt(target.x, target.z, onCloud);
+     // Follow the swimmer at the waterline instead of sinking with the seabed.
+-    const focusY =
+-      (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
+-      (sitting && !clearance ? 1.17 : 1.49) +
+-      skyline +
+-      rise;
++    const focusY = flying
++      ? target.y + 1.49 + skyline
++      : (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
++        (sitting && !clearance ? 1.17 : 1.49) +
++        skyline +
++        rise;
+     this.center.lerp(
+       new T.Vector3(target.x, focusY, target.z),
+-      1 - Math.exp(-dt * 6),
++      1 - Math.exp(-dt * (flying ? 13 : 6)),
+     );
+     // Catch a fast downhill landing without speeding up horizontal tracking.
+     if (clearance > 0 && this.center.y > focusY)
+-      this.center.y = T.MathUtils.damp(this.center.y, focusY, 6, dt);
++      this.center.y = T.MathUtils.damp(
++        this.center.y,
++        focusY,
++        flying ? 12 : 6,
++        dt,
++      );
+     this.center.y = Math.max(
+       this.center.y,
+       heightAt(this.center.x, this.center.z, onCloud) + 0.92,
+--- /dev/null
++++ b/src/animation/flightStars.ts
+@@ -0,0 +1,78 @@
++import * as T from "three";
++import type { Actor } from "../characters/controller";
++
++// Give each point a white core and keep the colour in the soft outer light.
++function glint(tint: string) {
++  const canvas = document.createElement("canvas");
++  canvas.width = canvas.height = 128;
++  const c = canvas.getContext("2d")!;
++  c.translate(64, 64);
++  const halo = c.createRadialGradient(0, 0, 0, 0, 0, 64);
++  halo.addColorStop(0, "#ffffff");
++  halo.addColorStop(0.2, tint + "db");
++  halo.addColorStop(0.47, tint + "5c");
++  halo.addColorStop(1, tint + "00");
++  c.fillStyle = halo;
++  c.fillRect(-64, -64, 128, 128);
++  const core = c.createRadialGradient(0, 0, 5, 0, 0, 37);
++  core.addColorStop(0, "white");
++  core.addColorStop(0.48, "#fffff7");
++  core.addColorStop(1, tint);
++  c.fillStyle = core;
++  c.beginPath();
++  c.moveTo(0, -37);
++  for (let i = 0; i < 4; i++) {
++    c.quadraticCurveTo(3, -3, 37, 0);
++    c.rotate(Math.PI / 2);
++  }
++  c.fill();
++  const texture = new T.CanvasTexture(canvas);
++  texture.colorSpace = T.SRGBColorSpace;
++  return texture;
++}
++
++export function flightStars() {
++  const gold = glint("#ffdb52"),
++    blue = glint("#56edff");
++  const group = new T.Group();
++  const stars = Array.from({ length: 16 }, (_, i) => {
++    const star = new T.Sprite(
++      new T.SpriteMaterial({
++        map: i % 3 ? gold : blue,
++        transparent: true,
++        depthWrite: false,
++        toneMapped: false,
++        fog: false,
++      }),
++    );
++    group.add(star);
++    return star;
++  });
++  return (actor: Actor) => {
++    const flight = actor.magic;
++    if (!flight) {
++      group.removeFromParent();
++      return;
++    }
++    if (group.parent !== actor.model.root) actor.model.root.add(group);
++    const t = flight.age;
++    const lean = Math.sin(actor.model.body.rotation.x);
++    const fade = Math.min(1, flight.height + 0.15);
++    stars.forEach((s, i) => {
++      const u = (t * 0.78 + i * 0.38197) % 1;
++      const angle = t * 1.9 + i * 2.4;
++      const r = 0.8 + 0.27 * Math.sin(angle * 0.58);
++      // Rise around the feet and drift behind the shoulders in forward flight.
++      s.position.set(
++        r * Math.cos(angle),
++        0.15 + u * (2.6 - 0.75 * lean),
++        r * Math.sin(angle) - lean * (0.65 + 1.65 * u),
++      );
++      const pulse = (0.5 + 0.5 * Math.sin(t * (7 + (i % 4)) + i * 2.4)) ** 3;
++      const life = T.MathUtils.smoothstep(Math.min(u, 1 - u), 0, 0.19);
++      s.scale.setScalar((0.2 + 0.036 * (i % 4)) * (0.86 + 0.32 * pulse));
++      s.material.opacity = life * fade * (0.78 + 0.22 * pulse);
++      s.material.rotation = 0.24 * Math.sin(2 * angle);
++    });
++  };
++}
 --- a/src/animation/pose.ts
 +++ b/src/animation/pose.ts
-@@ -2,6 +2,14 @@
+@@ -1,11 +1,21 @@
++import { glide } from "./glide";
+ import { foot, footReach } from "../characters/feet";
  import { Stuffing } from "./stuffing";
  import type { Friend } from "../characters/friends";
  import { MathUtils } from "three";
@@ -15,9 +998,16 @@
  export class Pose {
    stuffing = new Stuffing();
    private quiet = 0;
-@@ -22,6 +30,29 @@
+   private relax = 0;
++  private drive = 0;
+   phase = 0;
+   stride = 0;
+   sit = 0;
+@@ -21,16 +31,44 @@
+     height: number,
      verticalSpeed: number,
      atRest = true,
++    flying = false,
    ) {
 +    const grown = f.wardrobe.current.grown;
 +    const grownCat = grown && f.spec.id === "cat";
@@ -44,20 +1034,45 @@
 +    f.torso.position.y = 0;
      const smooth = (a: number, b: number) => MathUtils.damp(a, b, 12, dt);
      this.phase += dt * (6 + speed * 1.37);
-     this.stride = smooth(this.stride, Math.min(speed / 3, 1.34));
-@@ -54,8 +85,10 @@
+-    this.stride = smooth(this.stride, Math.min(speed / 3, 1.34));
++    this.stride = smooth(this.stride, flying ? 0 : Math.min(speed / 3, 1.34));
++    this.drive = flying
++      ? MathUtils.damp(this.drive, Math.min(1, speed / 11), 7, dt)
++      : 0;
+     this.sit = smooth(this.sit, +seated);
+     this.air = MathUtils.smoothstep(height, 0, 0.32);
+     this.wave = smooth(this.wave, +waving);
+     const { phase: p, sit: s, wave: w, air: a } = this;
+     // Tuck on the way up, extend the legs and look down before contact.
+-    const tuck = a * MathUtils.smoothstep(verticalSpeed, -3.2, -0.45);
++    const jump = flying ? 0 : a;
++    const tuck = jump * MathUtils.smoothstep(verticalSpeed, -3.2, -0.45);
+     const k = this.stride * (1 - a);
+     this.quiet =
+       seated && atRest && !waving && speed < 0.08 ? this.quiet + dt : 0;
+@@ -54,8 +92,11 @@
        step,
      );
      f.body.scale.set(1 + pressure * 0.43, 1 - pressure, 1 + pressure * 0.43);
 -    f.head.position.y = f.spec.headHeight - pressure * 0.18 - 0.04 * sigh;
 +    f.head.position.y =
 +      headLift + f.spec.headHeight - pressure * 0.18 - 0.04 * sigh;
++    f.body.position.z = 0;
      f.body.position.y =
 +      (length - 1) * (foot.drop + foot.height) * (1 - s) +
        0.005 +
        0.006 * breath +
        0.032 * k * Math.cos(p * 2) -
-@@ -79,12 +112,17 @@
+@@ -69,7 +110,7 @@
+         0.018 * breath +
+         0.16 * sigh -
+         0.12 * tuck +
+-        0.1 * (a - tuck),
++        0.1 * (jump - tuck),
+       f.spec.look * (1 - Math.min(1, k)) - 0.042 * Math.sin(t * 1.6),
+       roll +
+         0.037 * Math.sin(t * 1.9) +
+@@ -79,12 +120,17 @@
      for (let i = 0; i < 2; i++) {
        const side = i * 2 - 1,
          raised = i === 0 ? w : 0;
@@ -76,7 +1091,7 @@
        f.legs[i].position.y =
          foot.hip +
          0.024 * s -
-@@ -93,9 +131,8 @@
+@@ -93,9 +139,8 @@
          (1 - s) *
            (1 - a) *
            (lift +
@@ -88,16 +1103,321 @@
              0.032 * k * Math.cos(p * 2));
        f.legs[i].rotation.x = swing - s * 1.49 - tuck * (0.34 + 0.3 * side);
        f.arms[i].position.z = 0.17 * raised;
-@@ -143,5 +180,6 @@
+@@ -111,7 +156,7 @@
+         side *
+           (0.29 +
+             0.035 * breath +
+-            0.53 * a +
++            0.53 * jump +
+             0.27 * tuck +
+             raised * (1.91 + 0.31 * Math.sin(t * 14))),
+         "ZXY",
+@@ -143,5 +188,7 @@
        wave: w,
        pressure,
      });
++    if (flying) glide(f, t, height, verticalSpeed, this.drive, w);
 +    f.torso.position.y -= 0.36 * (heightScale - 1);
    }
  }
+--- /dev/null
++++ b/src/animation/recovery.ts
+@@ -0,0 +1,67 @@
++import { MathUtils, Vector3 } from "three";
++import type { Actor } from "../characters/controller";
++import { free } from "../physics/move";
++import { heightAt } from "../world/layout";
++
++// Keep a stable point on the same layer, normally the last step before a fall.
++export function recovery() {
++  const safe = new WeakMap<
++    Actor,
++    { layer: Actor["layer"]; cloud: boolean; pos: Vector3 }
++  >();
++  const shade = document.createElement("div");
++  shade.id = "recovery";
++  shade.hidden = true;
++  shade.setAttribute("role", "status");
++  document.body.append(shade);
++  let elapsed = 0;
++  return {
++    get active() {
++      return !shade.hidden;
++    },
++    remember(a: Actor) {
++      if (a.airborne || a.afloat || a.vitals.hp <= 0) return;
++      const prior = safe.get(a);
++      if (!prior || prior.layer !== a.layer || prior.cloud !== a.onCloud)
++        safe.set(a, { layer: a.layer, cloud: a.onCloud, pos: a.pos.clone() });
++      else prior.pos.copy(a.pos);
++    },
++    start(a: Actor) {
++      elapsed = 0;
++      a.ground();
++      shade.hidden = false;
++      shade.textContent = a.model.spec.name + "累倒了，休息一下…";
++    },
++    tick(a: Actor, time: number, dt: number, others: Vector3[]) {
++      elapsed += dt;
++      const k = MathUtils.smoothstep(elapsed, 0, 0.72);
++      shade.style.opacity = String(
++        MathUtils.smoothstep(elapsed, 0.4, 1.12) *
++          (1 - MathUtils.smoothstep(elapsed, 1.6, 2.28)),
++      );
++      a.pose.update(a.model, time, dt, 0, true, false, 0, 0);
++      a.model.body.rotation.z += k * 1.22;
++      a.model.body.position.y += k * 0.32;
++      a.model.eyes.forEach((eye) => (eye.visible = false));
++      a.model.lids.forEach((lid) => (lid.visible = true));
++      if (elapsed < 1.18) return false;
++      if (a.vitals.hp === 0) {
++        const spot = safe.get(a);
++        if (
++          spot &&
++          spot.layer === a.layer &&
++          spot.cloud === a.onCloud &&
++          (a.onCloud || free(spot.pos.x, spot.pos.z, others))
++        )
++          a.pos.copy(spot.pos);
++        a.pos.y = heightAt(a.pos.x, a.pos.z, a.onCloud);
++        a.vitals.replenish("hp", 30);
++        shade.textContent = "恢復了 30 HP";
++      }
++      a.pose.update(a.model, time, dt, 0, false, false, 0, 0);
++      if (elapsed < 2.28) return false;
++      shade.hidden = true;
++      return true;
++    },
++  };
++}
+--- /dev/null
++++ b/src/animation/glide.ts
+@@ -0,0 +1,40 @@
++import { MathUtils } from "three";
++import type { Friend } from "../characters/friends";
++
++// Applied to the relaxed pose after the character-specific ear and tail motion.
++export function glide(
++  f: Friend,
++  time: number,
++  height: number,
++  verticalSpeed: number,
++  drive: number,
++  wave: number,
++) {
++  const lift = MathUtils.smoothstep(height, 0, 1.45);
++  const climb = MathUtils.clamp(verticalSpeed / 5.5, -1, 1);
++  const sway = Math.sin(time * 2.65);
++  const lean =
++    lift * (0.41 + 0.65 * drive - 0.11 * Math.max(0, climb) + 0.025 * sway);
++
++  // Pitch around the chest so the feet trail without pushing the head
++  // a whole body length away from the camera's tracking point.
++  const pivot = f.head.position.y * 0.64;
++  f.body.rotation.x += lean;
++  f.body.position.z = -pivot * Math.sin(lean);
++  f.body.position.y += pivot * (1 - Math.cos(lean)) + 0.052 * lift * sway;
++  f.head.rotation.x -= 0.95 * lean + lift * (0.05 + 0.21 * climb);
++  f.head.rotation.y *= 1 - drive * lift;
++  if (f.spec.id === "cat") f.tail.rotation.x -= lean * 0.96;
++
++  const drift = Math.sin(time * 2.65 - 0.85);
++  for (let i = 0; i < 2; i++) {
++    const side = i * 2 - 1;
++    f.legs[i].rotation.x +=
++      lift * (0.22 + 0.12 * drive + side * (0.09 + 0.075 * drift));
++    const free = i === 0 ? 1 - wave : f.wardrobe.current.hand ? 0 : 1;
++    f.arms[i].rotation.x += free * lift * (0.12 + 0.34 * drive - 0.055 * drift);
++    f.arms[i].rotation.z +=
++      side * free * lift * (0.35 + 0.39 * drive + 0.07 * sway);
++    if (f.spec.id === "dog") f.ears[i].rotation.x += lift * drive * 0.38;
++  }
++}
+--- a/src/audio/motion.ts
++++ b/src/audio/motion.ts
+@@ -87,14 +87,11 @@
+     } else if (airborne && !previous.airborne) {
+       m.play(contact(), "effects", 0.61, rate);
+       m.play(fx.leap, "effects", 1, rate);
+-    } else if (impact > 0) {
+-      m.play(
+-        contact(),
+-        "effects",
+-        Math.min(1.21, 0.52 + impact * 0.109),
+-        rate * 0.86,
+-      );
+-      m.play(fx.settle, "effects", 0.48, rate);
++    } else if (impact > 0 || (previous.airborne && !airborne)) {
++      // Magic brakes to zero at touchdown, so it has no jump impact.
++      const level = impact > 0 ? Math.min(1.21, 0.52 + impact * 0.109) : 0.95;
++      m.play(contact(), "effects", level, rate * 0.86);
++      if (!wet) m.play(fx.settle, "effects", 0.48, rate);
+       this.cooldown = 0.128;
+     } else if (
+       !airborne &&
+--- a/src/audio/gameAudio.ts
++++ b/src/audio/gameAudio.ts
+@@ -8,6 +8,7 @@
+   bell,
+   cloth,
+   dive,
++  gulp,
+   paddle,
+   soaring,
+   sparkle,
+@@ -97,6 +98,13 @@
+   select() {
+     this.mix?.play(sparkle, "ui", 0.61, 0.88);
+   }
++  potion() {
++    const mix = this.mix;
++    if (!mix) return;
++    // The bag pauses world sounds. UI still follows the effects volume.
++    mix.play(gulp, "ui", 1.1, 1.04);
++    mix.play(sparkle, "ui", 0.84, 1.12, 0, mix.now + 0.22);
++  }
+   start() {
+     this.mix?.play(sparkle, "ui", 0.77, 0.75);
+   }
+--- /dev/null
++++ b/src/physics/magicFlight.ts
+@@ -0,0 +1,132 @@
++import { MathUtils, Vector3 } from "three";
++import { flightCost, type Vitals } from "../characters/vitals";
++import { free, move } from "./move";
++import { navigable } from "../world/archipelago/regions";
++
++// A cubic ease-out reaches the surface at zero speed. Work backwards from
++// current clearance so crossing a slope or the waterline never needs a timer.
++const landingSpeed = 18;
++const brakeHeight = 3.3;
++const brakeDuration = (3 * brakeHeight) / landingSpeed;
++
++function landingHeight(clearance: number, dt: number) {
++  const above = Math.max(0, clearance - brakeHeight);
++  const brakingTime = dt - above / landingSpeed;
++  if (brakingTime <= 0) return clearance - landingSpeed * dt;
++  const remaining = Math.cbrt(Math.min(1, clearance / brakeHeight));
++  return (
++    brakeHeight * Math.max(0, remaining - brakingTime / brakeDuration) ** 3
++  );
++}
++
++// Magic holds a world altitude, rather than tracing every bump in the terrain.
++export class MagicFlight {
++  height = 0;
++  age = 0;
++  speed = 0;
++  landing = false;
++  private lifting = true;
++  private impulse = 0;
++  private safe: Vector3;
++  private destination?: Vector3;
++  constructor(start: Vector3) {
++    this.safe = start.clone();
++  }
++  nudge(direction: number) {
++    if (!this.landing) this.impulse = direction * 0.18;
++  }
++  move(pos: Vector3, delta: Vector3, others: readonly Vector3[]) {
++    if (this.landing) return;
++    if (this.height < 6 && free(pos.x, pos.z, others)) {
++      move(pos, delta, others);
++      this.safe.copy(pos);
++      return;
++    }
++    const x = pos.x + delta.x,
++      z = pos.z + delta.z;
++    if (navigable(x, z)) {
++      pos.x = x;
++      pos.z = z;
++    }
++    if (free(pos.x, pos.z, others)) this.safe.copy(pos);
++  }
++  // Over a roof or another plush, glide to nearby clear ground before descending.
++  private findClear(pos: Vector3, others: readonly Vector3[]) {
++    if (free(pos.x, pos.z, others)) return;
++    for (let i = 1; i <= 1800; i++) {
++      const d = 0.35 * Math.sqrt(i),
++        a = i * 2.4;
++      const x = pos.x + d * Math.cos(a),
++        z = pos.z + d * Math.sin(a);
++      if (free(x, z, others)) return new Vector3(x, 0, z);
++    }
++    return this.safe;
++  }
++  steerLanding(pos: Vector3, others: readonly Vector3[], dt: number) {
++    if (!this.landing) return;
++    this.destination ??= this.findClear(pos, others);
++    if (!this.destination) return;
++    const dx = this.destination.x - pos.x,
++      dz = this.destination.z - pos.z;
++    const fraction = Math.min(
++      1,
++      (6 * dt) / Math.max(0.001, Math.hypot(dx, dz)),
++    );
++    pos.x += dx * fraction;
++    pos.z += dz * fraction;
++    if (fraction === 1) this.destination = undefined;
++  }
++  step(
++    dt: number,
++    previousY: number,
++    floor: number,
++    axis: number,
++    moving: boolean,
++    clear: boolean,
++    stats: Vitals,
++  ) {
++    this.age += dt;
++    if (!axis && this.impulse !== 0) axis = Math.sign(this.impulse);
++    this.impulse =
++      Math.sign(this.impulse) * Math.max(0, Math.abs(this.impulse) - dt);
++    if (axis || previousY >= floor + 2.6) this.lifting = false;
++    if (!this.landing) {
++      const cost =
++        axis > 0
++          ? flightCost.climb
++          : axis < 0
++            ? flightCost.descend
++            : moving
++              ? flightCost.move
++              : flightCost.hover;
++      stats.spendMana(Math.min(stats.mp, cost * dt));
++      if (stats.mp < 1e-7) {
++        stats.mp = 0;
++        this.landing = true;
++      }
++    }
++    const descending = this.landing || axis < 0;
++    const clearance = previousY - floor;
++    let height: number;
++    if (this.landing) {
++      // Ease into the drop from a hover or climb, then follow the braking curve.
++      const speed = MathUtils.damp(this.speed, -landingSpeed, 24, dt);
++      height = Math.max(clearance + speed * dt, landingHeight(clearance, dt));
++      if (dt > 0) this.speed = (height - clearance) / dt;
++    } else {
++      let target = axis > 0 ? 5.5 : this.lifting ? 4.5 : 0;
++      if (axis < 0)
++        target = -Math.min(10, Math.sqrt(9 + 66 * Math.max(0, clearance)));
++      this.speed = MathUtils.damp(this.speed, target, descending ? 13 : 9, dt);
++      height = clearance + this.speed * dt;
++    }
++    if (clear && height <= 0 && descending) return true;
++    if (!clear && axis < 0 && height < 7) this.landing = true;
++    this.height = MathUtils.clamp(
++      height,
++      clear ? (descending ? 0 : 0.18) : 6.5,
++      42,
++    );
++    return false;
++  }
++}
 --- a/src/items/inventory.ts
 +++ b/src/items/inventory.ts
-@@ -1,10 +1,11 @@
+@@ -1,10 +1,12 @@
++import { potions } from "./potions";
 +import { timeMachine } from "./timeMachine";
  import { catStyle, defaultOwner } from "./garments";
  import { gear } from "./gear";
@@ -106,10 +1426,82 @@
  import { foodItems } from "./food";
  
 -const sharedItems = [...foodItems, ...gear];
-+const sharedItems = [...foodItems, ...gear, timeMachine];
++const sharedItems = [...foodItems, ...gear, timeMachine, ...potions];
  function shelf(owner: string) {
    return sharedItems.filter(({ id }) => {
      if (id.startsWith("pup")) return owner === "dog";
+--- /dev/null
++++ b/src/items/supplies.ts
+@@ -0,0 +1,69 @@
++import type { SnackKind } from "../food/menu";
++
++const potionIds = [
++  "healthPotion",
++  "largeHealthPotion",
++  "manaPotion",
++  "largeManaPotion",
++  "energyPotion",
++] as const;
++export type Supply = SnackKind | (typeof potionIds)[number];
++export type Counts = Partial<Record<Supply, number>>;
++const refillLimit = 3;
++const potionCount = 100;
++const startingStock: Counts = Object.fromEntries(
++  potionIds.map((id) => [id, potionCount]),
++);
++export const supplyDistance = 300;
++export class Supplies {
++  private counts: Counts = {};
++  private metres = 0;
++  explore(distance: number) {
++    this.metres += distance;
++    if (this.metres < supplyDistance) return;
++    this.metres %= supplyDistance;
++    let next: Supply | undefined;
++    for (const key of Object.keys(this.counts) as Supply[]) {
++      if (this.count(key) < (next ? this.count(next) : refillLimit)) next = key;
++    }
++    if (next) this.add(next);
++    return next;
++  }
++  get remaining() {
++    return Math.ceil(supplyDistance - this.metres);
++  }
++  restore(counts?: Counts, metres = 0) {
++    this.metres =
++      Number.isFinite(metres) && metres >= 0 ? metres % supplyDistance : 0;
++    this.counts = { ...counts };
++  }
++  // Top up legacy saves once. Later loads keep the remaining doses, including zero.
++  stockPotions() {
++    for (const id of potionIds)
++      this.counts[id] = Math.max(this.count(id), potionCount);
++  }
++  get progress() {
++    return this.metres;
++  }
++  snapshot() {
++    return { ...this.counts };
++  }
++  count(id: Supply) {
++    const n = this.counts[id];
++    return typeof n === "number" && Number.isSafeInteger(n) && n >= 0
++      ? n
++      : (startingStock[id] ?? refillLimit);
++  }
++  add(id: Supply, quantity = 1) {
++    const total = this.count(id) + quantity;
++    if (!Number.isSafeInteger(total) || quantity <= 0) return false;
++    this.counts[id] = total;
++    return true;
++  }
++  take(id: Supply) {
++    const count = this.count(id);
++    if (!count) return false;
++    this.counts[id] = count - 1;
++    return true;
++  }
++}
 --- a/src/items/garments.ts
 +++ b/src/items/garments.ts
 @@ -7,7 +7,7 @@
@@ -761,14 +2153,187 @@
 +};
 --- a/src/items/types.ts
 +++ b/src/items/types.ts
-@@ -13,6 +13,7 @@
+@@ -1,3 +1,5 @@
++import type { Supplies, Supply } from "./supplies";
++import type { Vitals } from "../characters/vitals";
+ import type { Wearable } from "./gear";
+ import type { wardrobe } from "./wardrobe";
+ import type { Group } from "three";
+@@ -12,7 +14,10 @@
+   | "clothing"
    | "collectible";
  export interface ItemContext {
++  vitals: Vitals;
++  supplies: Supplies;
    wardrobe: ReturnType<typeof wardrobe>;
 +  switchAge: (grown: boolean) => void;
    openDoor: () => void;
    owner: CharacterSpec;
    clock: GameClock;
+@@ -33,6 +38,8 @@
+   readonly name: string;
+   readonly subtitle: string;
+   readonly description?: string;
++  readonly supply?: Supply;
++  readonly restores?: "hp" | "mp" | "sp";
+   readonly wear?: Wearable;
+   readonly icon:
+     | { svg: string }
+--- /dev/null
++++ b/src/items/potions.ts
+@@ -0,0 +1,152 @@
++import * as T from "three";
++import { audio } from "../audio/gameAudio";
++import { ball, box, group, lathe, shape } from "../core/shapes";
++import { maximum } from "../characters/vitals";
++import { metal, timber } from "./materials";
++import type { BagItem } from "./types";
++
++function flask(key: "hp" | "mp" | "sp", large: boolean) {
++  const hp = key === "hp",
++    sp = key === "sp";
++  const root = new T.Group();
++  const glass = new T.MeshPhysicalMaterial({
++    color: 0xfffeff,
++    transparent: true,
++    opacity: 0.23,
++    roughness: 0.1,
++    clearcoat: 1,
++    depthWrite: false,
++  });
++  const liquid = new T.MeshPhysicalMaterial({
++    color: hp ? 0xe33250 : sp ? 0x27b070 : 0x237de9,
++    emissive: hp ? 0x520016 : sp ? 0x063b24 : 0x001754,
++    roughness: 0.18,
++    clearcoat: 1,
++  });
++  const gold = metal(0xf8b947),
++    ivory = metal(0xfff1ca, 0.22);
++  const ring = (r: number, w: number, y: number, m: T.Material) => {
++    shape(root, new T.TorusGeometry(r, w, 12, 64), m, 0, y).rotation.x =
++      Math.PI / 2;
++  };
++  lathe(root, glass, [
++    [0, -1],
++    [0.41, -1],
++    [0.67, -0.88],
++    [0.86, -0.54],
++    [0.88, -0.18],
++    [0.76, 0.16],
++    [0.48, 0.37],
++    [0.32, 0.5],
++    [0.32, 0.79],
++    [0.38, 0.83],
++    [0.36, 0.91],
++    [0.26, 0.91],
++  ]);
++  lathe(root, liquid, [
++    [0, -0.94],
++    [0.43, -0.94],
++    [0.62, -0.84],
++    [0.8, -0.53],
++    [0.82, -0.2],
++    [0.735, 0.08],
++    [0.67, 0.108],
++    [0.53, 0.09],
++    [0, 0.09],
++  ]);
++  ring(0.53, 0.047, -0.953, gold);
++  ring(0.34, 0.054, 0.545, gold);
++  ring(0.356, 0.038, 0.82, gold);
++  ring(0.34, 0.045, 0.66, liquid);
++  lathe(root, timber(0xb27748), [
++    [0, 0.75],
++    [0.27, 0.75],
++    [0.275, 0.91],
++    [0.32, 0.96],
++    [0.306, 1.1],
++    [0.25, 1.125],
++    [0, 1.125],
++  ]);
++  const badge = group(root, 0, -0.355, 0.823);
++  ball(badge, gold, 0, 0, 0, 0.32, 0.32, 0.062);
++  ball(badge, ivory, 0, 0, 0.036, 0.272, 0.272, 0.057);
++  if (hp) {
++    for (const angle of [0, Math.PI / 2])
++      box(badge, liquid, 0, 0, 0.103, 0.115, 0.39, 0.048, 0.022).rotation.z =
++        angle;
++  } else {
++    const gem = shape(badge, new T.OctahedronGeometry(0.2), liquid, 0, 0, 0.12);
++    gem.scale.set(0.74, 1.13, 0.38);
++  }
++  if (large) {
++    ring(0.29, 0.047, 1.07, gold);
++    ring(0.8, 0.036, -0.67, gold);
++  } else if (!sp) root.scale.setScalar(0.82);
++  const bubbles = group(root);
++  for (let i = 0; i < 6; i++) {
++    const r = 0.018 + 0.009 * (i % 3);
++    ball(
++      bubbles,
++      ivory,
++      (i % 2 ? 1 : -1) * (0.37 + 0.043 * i),
++      0,
++      0.58 - (i % 3) * 0.057,
++      r,
++    );
++  }
++  return { root, bubbles };
++}
++
++const recipes = [
++  ["healthPotion", "hp", 30, "小型回復藥", "Small Health Potion"],
++  ["largeHealthPotion", "hp", 80, "大型回復藥", "Large Health Potion"],
++  ["manaPotion", "mp", 30, "小型魔力藥", "Small Mana Potion"],
++  ["largeManaPotion", "mp", 80, "大型魔力藥", "Large Mana Potion"],
++  ["energyPotion", "sp", 60, "體力藥", "Stamina Potion"],
++] as const;
++export const potions = recipes.map(
++  ([id, key, amount, name, subtitle]): BagItem => {
++    const label = { hp: "生命值", mp: "魔力", sp: "體力" }[key];
++    const bottle = () => flask(key, amount === 80);
++    let model: ReturnType<typeof flask> | undefined;
++    return {
++      id,
++      supply: id,
++      restores: key,
++      category: "tool",
++      name,
++      subtitle,
++      description: "喝下一瓶，恢復 " + amount + " 點" + label + "。",
++      icon: { model: () => bottle().root },
++      preview() {
++        const { root, bubbles } = (model ??= bottle());
++        root.position.y = 1.22;
++        return {
++          root,
++          shadow: 0.64,
++          bob: 0.026,
++          tick(t) {
++            bubbles.children.forEach((b, i) => {
++              const phase = (i * 0.37 + t * 0.38) % 1;
++              b.position.y = -0.52 + 0.56 * phase;
++              b.scale.setScalar(
++                (0.022 + 0.006 * (i % 3)) * Math.sin(Math.PI * phase),
++              );
++            });
++          },
++        };
++      },
++      action({ vitals, supplies }) {
++        if (vitals[key] >= maximum) return { label: label + "已滿" };
++        return {
++          label: "使用",
++          use() {
++            if (vitals[key] >= maximum || !supplies.take(id)) return;
++            vitals.replenish(key, amount);
++            audio.potion();
++          },
++        };
++      },
++    };
++  },
++);
 --- a/src/items/wardrobe.ts
 +++ b/src/items/wardrobe.ts
 @@ -1,8 +1,18 @@
@@ -893,6 +2458,15 @@
      },
 --- a/src/items/gear.ts
 +++ b/src/items/gear.ts
+@@ -23,7 +23,7 @@
+     { slot: "body", id: "armor" },
+     "盔甲",
+     "Dawn Guard",
+-    "圓肩甲配上金邊胸甲，胸前嵌著湖藍色的水晶。",
++    "圓肩甲配上金邊胸甲，胸前嵌著湖藍色的水晶。穿上後摔傷減半。",
+   ],
+   [
+     { slot: "hand", id: "wand" },
 @@ -107,7 +107,7 @@
      { slot: "body", id: "checkHat" },
      "格紋貝雷裙",
@@ -915,6 +2489,91 @@
    ],
    [
      { slot: "body", id: "pupCoral" },
+--- /dev/null
++++ b/src/characters/vitals.ts
+@@ -0,0 +1,82 @@
++import type { SnackKind } from "../food/menu";
++
++export const maximum = 100;
++export const jumpCost = 6;
++export const flightCost = { start: 5, hover: 1, move: 2, climb: 3, descend: 1 };
++const foodEnergy: Record<SnackKind, number> = {
++  chicken: 45,
++  onigiri: 50,
++  drink: 25,
++  donut: 30,
++  taiyaki: 35,
++  matcha: 35,
++};
++export function energyFor(kind: SnackKind, favorite: SnackKind) {
++  return foodEnergy[kind] + (kind === favorite ? 15 : 0);
++}
++
++export type Vital = "hp" | "mp" | "sp";
++export type SavedVitals = Record<Vital, number> & { recoveryDelay: number };
++function bounded(value: unknown, limit: number, fallback: number) {
++  return typeof value === "number" && Number.isFinite(value)
++    ? Math.min(limit, Math.max(0, value))
++    : fallback;
++}
++
++// Each actor keeps the same stats across ages, outfits and world layers.
++export class Vitals {
++  hp = maximum;
++  mp = maximum;
++  sp = maximum;
++  private recoveryDelay = 0;
++  snapshot(): SavedVitals {
++    const { hp, mp, sp, recoveryDelay } = this;
++    return { hp, mp, sp, recoveryDelay };
++  }
++  restore(s?: Partial<SavedVitals>) {
++    this.hp = bounded(s?.hp, maximum, maximum);
++    this.mp = bounded(s?.mp, maximum, maximum);
++    this.sp = bounded(s?.sp, maximum, maximum);
++    this.recoveryDelay = bounded(s?.recoveryDelay, 3, 0);
++  }
++  replenish(key: Vital, amount: number) {
++    const before = this[key];
++    this[key] = Math.min(maximum, before + Math.max(0, amount));
++    return this[key] - before;
++  }
++  damage(amount: number) {
++    this.hp = Math.max(0, this.hp - Math.max(0, amount));
++  }
++  land(drop: number, armored: boolean) {
++    const hit = drop < 3 ? 0 : drop < 5 ? 10 : drop < 10 ? 25 : 50;
++    this.damage(armored ? hit / 2 : hit);
++  }
++  spendMana(cost: number) {
++    if (cost < 0 || cost > this.mp) return false;
++    this.mp -= cost;
++    return true;
++  }
++  get pace() {
++    return this.sp <= 0 ? 0 : this.sp <= 20 ? 0.55 : 1;
++  }
++  private exert(cost: number) {
++    this.sp = Math.max(0, this.sp - cost);
++    if (this.sp < 1e-7) this.sp = 0;
++    this.recoveryDelay = 3;
++  }
++  jump() {
++    if (this.sp < jumpCost) return false;
++    this.exert(jumpCost);
++    return true;
++  }
++  tick(dt: number, effort: number, resting: boolean, sitting: boolean) {
++    if (effort > 0 && this.sp > 0) {
++      this.exert(effort * dt);
++      return;
++    }
++    if (sitting) this.replenish("mp", dt);
++    const idle = Math.max(0, dt - this.recoveryDelay);
++    this.recoveryDelay = Math.max(0, this.recoveryDelay - dt);
++    if (resting && idle > 0) this.replenish("sp", idle * (sitting ? 6 : 3));
++  }
++}
 --- a/src/characters/outfits.ts
 +++ b/src/characters/outfits.ts
 @@ -77,7 +77,12 @@
@@ -1085,9 +2744,262 @@
 +  });
 +  return { body, feet, originals };
 +}
+--- a/src/characters/controller.ts
++++ b/src/characters/controller.ts
+@@ -1,3 +1,6 @@
++import { Supplies } from "../items/supplies";
++import { MagicFlight } from "../physics/magicFlight";
++import { Vitals, energyFor, flightCost } from "./vitals";
+ import { bankPin, followBend, keepOnBank, onBank } from "../physics/clouds";
+ import { StarCurrent } from "../physics/starlight";
+ import { Swimming } from "../animation/swimming";
+@@ -9,10 +12,31 @@
+ import { Pose } from "../animation/pose";
+ import { jumpSettings } from "../config/settings";
+ import { JumpMotion } from "../physics/jump";
+-import { move } from "../physics/move";
++import { move, free } from "../physics/move";
+ import { foot } from "./feet";
+ import type { Friend } from "./friends";
+ export class Actor {
++  readonly supplies = new Supplies();
++  readonly vitals = new Vitals();
++  private jumpPeak?: number;
++  magic?: MagicFlight;
++  takeOff() {
++    if (
++      this.magic ||
++      this.submerged ||
++      this.onCloud ||
++      !this.vitals.spendMana(flightCost.start)
++    )
++      return false;
++    this.eating.stop();
++    this.wave = 0;
++    this.sitting = false;
++    this.jumpPeak = undefined;
++    this.flight = new JumpMotion();
++    this.swimming.reset(false);
++    this.magic = new MagicFlight(this.pos);
++    return true;
++  }
+   layer: import("../world/regions/types").Layer = "surface";
+   onCloud = false;
+   swimming: Swimming;
+@@ -32,6 +56,8 @@
+   }
+   current = new StarCurrent();
+   ground() {
++    this.magic = undefined;
++    this.jumpPeak = undefined;
+     this.current.reset();
+     this.swimming.reset(this.submerged);
+     this.flight = new JumpMotion();
+@@ -87,21 +113,24 @@
+     return this.onCloud ? bankPin(this.pos) : this.pos;
+   }
+   get h() {
+-    return this.flight.height;
++    return this.magic?.height ?? this.flight.height;
+   }
+   get up() {
+-    return this.flight.speed;
++    return this.magic?.speed ?? this.flight.speed;
+   }
+   get airborne() {
+-    return this.flight.airborne;
++    return !!this.magic || this.flight.airborne;
+   }
+   jump() {
++    if (this.airborne || !this.vitals.jump()) return false;
++    this.jumpPeak = this.pos.y;
+     this.eating.stop();
+     const normal = groundNormal(this.pos.x, this.pos.z, this.onCloud);
+     this.flight.launch(
+       -normal.dot(this.velocity) / normal.y,
+       this.abilities.takeoff,
+     );
++    return true;
+   }
+   tick(
+     t: number,
+@@ -113,7 +142,11 @@
+     vertical = 0,
+   ) {
+     if (dir) {
+-      if (!waypoint && (this.onCloud || this.layer === "sky"))
++      if (this.magic) {
++        dir.multiplyScalar(1.85);
++        if (this.magic.landing) dir.setScalar(0);
++      }
++      if (!this.magic && !waypoint && (this.onCloud || this.layer === "sky"))
+         followBend(this.pos, dir, this.onCloud);
+       if (this.afloat) {
+         const { walk, run, swim, fastSwim } = this.abilities;
+@@ -139,7 +172,16 @@
+         Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 14));
+     }
+     const previousY = this.pos.y;
+-    if (dir) {
++    if (this.magic) {
++      this.current.reset();
++      if (dir)
++        this.magic.move(
++          this.pos,
++          this.velocity.clone().multiplyScalar(dt),
++          others ?? [],
++        );
++      this.magic.steerLanding(this.pos, others ?? [], dt);
++    } else if (dir) {
+       const delta = this.velocity.clone().multiplyScalar(dt);
+       if (this.layer === "stars" && !this.airborne)
+         this.current.carry(this.pos, dir, delta, dt, waypoint);
+@@ -152,15 +194,49 @@
+         onBank(this.pos, this.onCloud);
+     } else this.current.reset();
+     const floor = heightAt(this.pos.x, this.pos.z, this.onCloud);
+-    const impact = this.flight.step(dt, previousY, floor);
++    const sea =
++      this.layer === "surface" && !this.onCloud && floor < seaLevel - 0.4;
++    const base = sea
++      ? Math.max(floor, seaLevel + this.swimming.altitude)
++      : floor;
++    let impact = 0;
++    if (this.magic) {
++      const clear = free(this.pos.x, this.pos.z, others ?? []);
++      if (
++        this.magic.step(
++          dt,
++          previousY,
++          base,
++          vertical,
++          !!dir && dir.lengthSq() > 0.01,
++          clear,
++          this.vitals,
++        )
++      ) {
++        this.magic = undefined;
++        this.velocity.setScalar(0);
++        vertical = 0;
++      }
++    } else impact = this.flight.step(dt, previousY, floor);
+     const water = this.afloat;
++    if (this.jumpPeak !== undefined) {
++      this.jumpPeak = Math.max(this.jumpPeak, previousY);
++      if (!this.airborne) {
++        if (!water)
++          this.vitals.land(
++            this.jumpPeak - floor,
++            this.model.wardrobe.current.body === "armor",
++          );
++        this.jumpPeak = undefined;
++      }
++    }
+     if (water) {
+       this.sitting = false;
+       if (this.eating.kind) this.eating.stop();
+     }
+     this.pos.y = water
+       ? this.swimming.float(dt, vertical, floor, this.submerged)
+-      : floor + this.h;
++      : (this.magic ? base : floor) + this.h;
+     this.shadow.visible = !water;
+     if (impact > 0) this.pose.stuffing.land(impact);
+     const normal = groundNormal(
+@@ -183,8 +259,23 @@
+       this.h,
+       this.up,
+       !this.eating.kind && !water,
++      !!this.magic,
+     );
++    if (this.vitals.sp <= 50 && !water && !this.airborne) {
++      const pant = (this.vitals.sp <= 20 ? 0.029 : 0.012) * Math.sin(t * 7);
++      this.model.body.position.y += pant;
++      this.model.head.rotation.x += pant * 2;
++    }
+     this.eating.update(dt);
++    if (
++      this.eating.kind &&
++      this.eating.cue === "heart" &&
++      this.supplies.take(this.eating.kind)
++    )
++      this.vitals.replenish(
++        "sp",
++        energyFor(this.eating.kind, this.model.spec.snack.favorite),
++      );
+     this.swimming.pose(t, dt, speed, water, this.submerged, this.wave > 0);
+     this.model.body.updateMatrix();
+     this.model.legs.forEach((leg, i) => {
 --- a/src/save/state.ts
 +++ b/src/save/state.ts
-@@ -212,6 +212,8 @@
+@@ -1,3 +1,5 @@
++import type { Counts } from "../items/supplies";
++import type { SavedVitals } from "../characters/vitals";
+ import type { Loadout } from "../items/wardrobe";
+ import { bankContains } from "../physics/clouds";
+ import { migrateCoasts } from "./continent";
+@@ -16,6 +18,10 @@
+ type Save = {
+   active: string;
+   points: Record<string, Position>;
++  supplyProgress?: Record<string, number>;
++  supplies?: Record<string, Counts>;
++  potionPack?: boolean;
++  vitals?: Record<string, SavedVitals>;
+   outfits?: Record<string, Loadout>;
+   explored?: number[];
+   gridRadius?: number;
+@@ -91,10 +97,24 @@
+     const prior = read(),
+       points = { ...prior?.points },
+       layers = { ...prior?.layers };
++    const supplyProgress = { ...prior?.supplyProgress };
++    const supplies = { ...prior?.supplies };
++    const vitals = { ...prior?.vitals };
+     const outfits = { ...prior?.outfits };
+     const swimHeight = { ...prior?.swimHeight };
+     const waterReturns = { ...prior?.waterReturns };
+-    for (const { pos, model, layer, swimming, waterReturn } of actors) {
++    for (const {
++      pos,
++      model,
++      layer,
++      swimming,
++      waterReturn,
++      vitals: stats,
++      supplies: bag,
++    } of actors) {
++      supplyProgress[model.spec.id] = bag.progress;
++      supplies[model.spec.id] = bag.snapshot();
++      vitals[model.spec.id] = stats.snapshot();
+       outfits[model.spec.id] = model.wardrobe.current;
+       waterReturns[model.spec.id] = waterReturn;
+       swimHeight[model.spec.id] = swimming.altitude;
+@@ -113,6 +133,10 @@
+         active: actors[active].model.spec.id,
+         points,
+         outfits,
++        vitals,
++        supplies,
++        potionPack: true,
++        supplyProgress,
+         layers,
+         swimHeight,
+         waterReturns,
+@@ -143,6 +167,12 @@
+       const { model, pos } = actor;
+       const spot = savedSpot(data, model.spec.id);
+       if (!!spot !== saved) continue;
++      actor.supplies.restore(
++        data?.supplies?.[model.spec.id],
++        data?.supplyProgress?.[model.spec.id],
++      );
++      if (!data?.potionPack) actor.supplies.stockPotions();
++      actor.vitals.restore(data?.vitals?.[model.spec.id]);
+       model.wardrobe.set(data?.outfits?.[model.spec.id] ?? {});
+       actor.layer = spot?.layer ?? "surface";
+       actor.onCloud = spot?.onCloud ?? false;
+@@ -212,6 +242,8 @@
      0,
      actors.findIndex((a) => a.model.spec.id === data?.active),
    );
@@ -1113,16 +3025,68 @@
    );
  }
  
+--- a/src/items/food/index.ts
++++ b/src/items/food/index.ts
+@@ -8,6 +8,7 @@
+   const { subtitle, description } = recipe;
+   return {
+     id: kind,
++    supply: kind,
+     category: "food",
+     name: recipe.name,
+     subtitle,
+--- a/src/ui/menu/settings.ts
++++ b/src/ui/menu/settings.ts
+@@ -41,6 +41,8 @@
+     ["坐下 / 站起", keyLabel(layout.sit)],
+     ["揮手", keyLabel(layout.wave)],
+     ["吃東西", keyLabel(layout.eat)],
++    ["飛行魔法 · 起飛 / 降落", "R / 點 MP 條"],
++    ["飛行上升 / 下降", keyLabel(layout.jump) + " / " + keyLabel(layout.sit)],
+     ["切換角色", "1 – " + Math.min(9, cast.length)],
+     ["查看地圖", "Esc"],
+     ["旅行選單", "T"],
+@@ -62,7 +64,7 @@
+       .join("") +
+     '</div><p class="pointer-guide">' +
+     icon("mouse") +
+-    "在主畫面點地面散步，長按布偶摸摸牠。上拖看星空，下拖俯瞰，左右拖曳轉向。滾輪或雙指縮放。</p>"
++    "重摔會扣 HP，回復藥可補血。快跑、快游和跳躍消耗 SP，吃點心或休息可恢復。坐下可恢復 MP。起飛消耗 5 MP，飛行每秒消耗 1～3 MP，魔力耗盡時自動降落。</p><p class=pointer-guide>每種藥水起始 100 瓶。每探索 300 公尺，會為庫存低於 3 份的食物或藥水補回最缺的 1 份。吃到最愛的點心額外恢復 15 SP。</p><p class=pointer-guide>在主畫面點地面散步，長按布偶摸摸牠。上拖看星空，下拖俯瞰，左右拖曳轉向。滾輪或雙指縮放。</p>"
+   );
+ }
+ 
+@@ -99,7 +101,7 @@
+         value: mode,
+         labels: modes,
+         description:
+-          "自動模式下，電腦只顯示選單圖示，觸控螢幕保留操作按鈕。隱藏時仍可用鍵盤與滑鼠操作。",
++          "自動模式下，電腦顯示狀態條和選單圖示，觸控螢幕保留操作按鈕。隱藏時仍可用鍵盤與滑鼠操作。",
+         choose: (value: number) => {
+           mode = value;
+           applyMode();
 --- a/src/ui/menu/gameMenu.ts
 +++ b/src/ui/menu/gameMenu.ts
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,8 @@
++import { profileVitals } from "../vitals";
++import { energyFor } from "../../characters/vitals";
  import { portalMenu } from "./portalMenu";
  import type { PortalStop } from "../../world/journeys/portal";
 +import { catStyle } from "../../items/garments";
  import { contents, initialItem } from "../../items/inventory";
  import type { BagItem } from "../../items/types";
  import type { GameClock } from "../../environment/clock";
-@@ -185,12 +186,13 @@
+@@ -180,17 +183,24 @@
+         return;
+       }
+       useItem();
++      if (item.supply) {
++        const qty = game.actors[game.active()].supplies.count(item.supply);
++        const badge = rows[cursor].querySelector(".supply-count")!;
++        badge.textContent = "×" + qty;
++        badge.classList.toggle("empty", !qty);
++      }
+       rows.forEach((row, i) => {
+         const part = bag[i].wear;
          const equipped =
            !!part && game.actors[game.active()].model.wardrobe.wearing(part);
          row.classList.toggle("equipped", equipped);
@@ -1141,14 +3105,26 @@
      const active = game.active(),
        spec = cast[active];
      if (page === "travel") {
-@@ -220,20 +222,47 @@
+@@ -220,26 +230,88 @@
        models[cursor].wardrobe.set(wardrobe.current);
        viewer.preview(models[cursor]);
        text.innerHTML = characterInfo(subject, wardrobe.outfit);
 +      text
++        .querySelector(".profile-name")!
++        .insertAdjacentHTML(
++          "afterend",
++          profileVitals(game.actors[cursor].vitals),
++        );
++      text
 +        .querySelector(".profile-name small")!
 +        .append(wardrobe.current.grown ? " · 長大版" : " · 幼年版");
        thumbnail(text.querySelector("canvas")!, subject.snack.favorite);
++      text.insertAdjacentHTML(
++        "beforeend",
++        '<div class="supply-progress">距離下次補給　' +
++          game.actors[cursor].supplies.remaining +
++          " m</div>",
++      );
        primary.disabled = cursor === active;
        action = primary.disabled ? "使用中" : "切換角色";
      } else {
@@ -1179,19 +3155,69 @@
          viewer.preview(mannequin);
        } else viewer.preview(item.preview(game.clock));
        text.innerHTML = itemInfo(item, game.clock);
+-      const command = item.action({
+-        wardrobe,
+-        openDoor: game.placeDoor,
+-        owner: spec,
+-        clock: game.clock,
+-        airborne: game.actors[active].airborne || game.actors[active].afloat,
+-        offerSnack: game.offerSnack,
+-      });
 +      if (item.id === "timeMachine") {
 +        text.querySelector(".profile-name small")!.textContent =
 +          spec.name + " · " + (wardrobe.current.grown ? "長大版" : "幼年版");
 +      }
-       const command = item.action({
-         wardrobe,
-+        switchAge(grown) {
-+          for (const actor of game.actors) actor.model.wardrobe.setGrown(grown);
-+        },
-         openDoor: game.placeDoor,
-         owner: spec,
-         clock: game.clock,
-@@ -362,6 +391,16 @@
++      const { supplies, vitals } = game.actors[active];
++      if (item.restores)
++        text.insertAdjacentHTML(
++          "beforeend",
++          profileVitals(vitals, item.restores),
++        );
++      if ("snack" in item.icon) {
++        const energy = energyFor(item.icon.snack, spec.snack.favorite);
++        text.insertAdjacentHTML(
++          "beforeend",
++          profileVitals(vitals, "sp") +
++            '<div class="meal-benefit">體力 +' +
++            energy +
++            " SP</div>",
++        );
++      }
++      const command =
++        item.supply && !supplies.count(item.supply)
++          ? { label: "已用完", use: undefined }
++          : item.action({
++              vitals,
++              supplies,
++              wardrobe,
++              switchAge(grown) {
++                for (const actor of game.actors)
++                  actor.model.wardrobe.setGrown(grown);
++              },
++              openDoor: game.placeDoor,
++              owner: spec,
++              clock: game.clock,
++              airborne:
++                game.actors[active].airborne || game.actors[active].afloat,
++              offerSnack: game.offerSnack,
++            });
+       useItem = command.use;
+       primary.disabled = !useItem;
+       action = command.label;
+@@ -356,12 +428,29 @@
+       };
+       const item = bag[i];
+       if (page !== "bag") return;
++      if (item.supply) {
++        const qty = game.actors[game.active()].supplies.count(item.supply);
++        const badge = document.createElement("span");
++        badge.className = "supply-count" + (!qty ? " empty" : "");
++        badge.textContent = "×" + qty;
++        btn.lastElementChild!.before(badge);
++      }
+       if (
+         item.wear &&
+         game.actors[game.active()].model.wardrobe.wearing(item.wear)
        ) {
          btn.classList.add("equipped");
          btn.title = "穿戴中";
