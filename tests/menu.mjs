@@ -60,6 +60,8 @@ export async function checkMenu(page) {
   await page.waitForTimeout(200);
   assert.deepEqual(await frozen(), before);
   await key("Escape");
+  assert(await menu.isVisible());
+  await key("Tab");
   assert(
     (await menu.isHidden()) && (await page.locator("#island-map").isHidden()),
   );
@@ -68,7 +70,9 @@ export async function checkMenu(page) {
   await key("ArrowUp");
   await key("Enter");
   assert.equal(await active(), 2);
-  await key("Tab");
+  await pageIs("characters");
+  await key("Enter");
+  await pageIs("characters");
   await key("e");
   await pageIs("quests");
   assert.equal(await menu.getByRole("status").textContent(), "目前沒有任務");
@@ -77,19 +81,30 @@ export async function checkMenu(page) {
   await pageIs("bag");
   assert.deepEqual(
     await menu.locator(".bag-sections button").allTextContents(),
-    ["裝備", "食物", "道具", "服飾"],
+    ["服飾", "食物", "道具", "裝備"],
   );
+  assert.equal(
+    await menu.locator(".bag-sections [aria-pressed=true]").textContent(),
+    "服飾",
+  );
+  await key("ArrowRight");
   await key("ArrowRight");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "任意門");
   await key("ArrowRight");
-  assert.equal(await menu.locator(".menu-row").count(), 9);
+  assert.equal(await menu.locator(".menu-row").first().textContent(), "長劍");
+  await key("ArrowRight");
+  assert.equal(await menu.locator(".menu-row").count(), 10);
+  assert.equal(
+    await menu.locator(".menu-row").first().textContent(),
+    "檸檬黃上衣（預設）",
+  );
+  await menu.getByRole("button", { name: "森林綠帽 T" }).click();
   const worn = () => page.evaluate(() => game.actors[2].model.wardrobe.current);
-  await menu.getByRole("button", { name: "森林斗篷" }).click();
   assert.equal((await worn()).body, undefined);
   await key("Enter");
-  assert.equal((await worn()).body, "ranger");
+  assert.equal((await worn()).body, "pupHoodPine");
   async function openSection(name) {
-    await key("Tab");
+    if (await menu.isHidden()) await key("Tab");
     await menu.locator("#tab-bag").click();
     await menu.getByRole("button", { name, exact: true }).click();
   }
@@ -105,12 +120,11 @@ export async function checkMenu(page) {
     "狙擊槍",
   ]);
   await key("Enter");
-  assert.deepEqual(await worn(), { body: "ranger", hand: "sword" });
+  assert.deepEqual(await worn(), { body: "pupHoodPine", hand: "sword" });
   await openSection("裝備");
   await key("Enter");
   assert.equal((await worn()).hand, undefined);
   await openSection("服飾");
-  await menu.getByRole("button", { name: "森林斗篷" }).click();
   await key("Enter");
   assert.equal((await worn()).body, undefined);
   const positions = () =>
@@ -118,6 +132,8 @@ export async function checkMenu(page) {
   const origin = await positions();
   await openSection("道具");
   await key("Enter");
+  assert(await menu.isVisible());
+  await key("Tab");
   const door = page.getByRole("dialog", { name: "任意門" });
   assert(await menu.isHidden());
   assert(await page.locator("body.placing-door").count());
@@ -175,6 +191,8 @@ export async function checkMenu(page) {
   assert.equal(await menu.locator(".profile-name h2").textContent(), "御飯糰");
   await menu.getByRole("button", { name: "草莓牛奶" }).click();
   await menu.locator(".menu-cta").click();
+  assert(await menu.isVisible());
+  await key("Tab");
   await page.waitForFunction(() => game.actors[2].eating.kind === "drink");
   await key("Tab");
   const paused = await frozen();
@@ -224,7 +242,7 @@ export async function checkMenu(page) {
     await menu.locator(".menu-hints").innerText(),
     /前往|走過去/,
   );
-  await key("Escape");
+  await key("Tab");
   await key("Escape");
   assert.equal(await page.locator("#island-map [data-pin]").count(), 3);
   assert.equal(await page.locator("#island-map .marked").count(), 0);

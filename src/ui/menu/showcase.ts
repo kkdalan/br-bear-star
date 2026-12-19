@@ -24,7 +24,13 @@ export function displayRig(source: Friend): Friend {
     paws = source.paws.map(copy);
   return {
     torso,
-    wardrobe: wardrobe(torso, arms, paws),
+    wardrobe: wardrobe(
+      torso,
+      arms,
+      paws,
+      copy(source.head),
+      source.legs.map(copy),
+    ),
     spec: source.spec,
     root,
     body,

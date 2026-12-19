@@ -214,6 +214,7 @@ async function actions(url) {
   assert.deepEqual(await cues(), []);
   await key("t");
   await key("Enter");
+  await page.keyboard.press("Tab");
   await wait(() => !game.travel.busy && game.actors[1].pos.z > 135);
   await clear();
   await moveTo(page, 56, 146);

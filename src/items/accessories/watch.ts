@@ -19,7 +19,7 @@ let model: ReturnType<typeof bearWatch> | undefined;
 export const watch: BagItem = {
   id: "watch",
   category: "accessory",
-  name: "小熊的手錶",
+  name: "手錶",
   subtitle: "Bear’s Watch",
   icon: { svg: watchIcon },
   readout(clock) {

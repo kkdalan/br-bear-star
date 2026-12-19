@@ -1,3 +1,4 @@
+import { groom } from "./groom";
 import { wardrobe } from "../items/wardrobe";
 import type { BagItem } from "../items/types";
 import type { Abilities } from "./abilities";
@@ -38,6 +39,7 @@ export interface CharacterSpec {
   blinkThreshold?: number;
   curly: boolean;
   fur: () => Paint;
+  torsoFur?: () => Paint;
   // Return the resting mouth if the face needs it hidden during a bite.
   face: (head: T.Group, fur: Paint) => T.Group | void;
   ear: (head: T.Group, side: number, fur: Paint) => T.Group;
@@ -139,6 +141,32 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
     eyes.push(eye);
     lids.push(lid);
   }
+  // The default shirts replace the torso. Keep a fur layer under them
+  // that can be revealed without changing the paws or the animated rig.
+  const plush = ball(
+    torso,
+    spec.torsoFur?.() ?? fur,
+    0,
+    0.774,
+    0,
+    0.528,
+    0.548,
+    0.448,
+  );
+  plush.name = "natural-coat";
+  plush.visible = false;
+  groom(plush, 12800, 0.061, spec.curly);
+  for (const arm of arms) {
+    const upper = ball(arm, fur, 0, -0.162, 0, 0.176, 0.289, 0.18);
+    upper.name = "natural-coat";
+    upper.visible = false;
+    groom(
+      upper,
+      spec.curly ? 2300 : 3400,
+      spec.curly ? 0.058 : 0.12,
+      spec.curly,
+    );
+  }
   const pile: T.Object3D[] = [];
   root.traverse((o) => {
     if (o.name === "plush-pile") pile.push(o);
@@ -146,7 +174,7 @@ export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   return {
     spec,
     torso,
-    wardrobe: wardrobe(torso, arms, paws),
+    wardrobe: wardrobe(torso, arms, paws, head, legs),
     restingMouth,
     root,
     body,

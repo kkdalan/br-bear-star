@@ -78,9 +78,11 @@ export async function checkModules(browser, url) {
     await key("Tab");
     assert.equal(await page.locator(".menu-row").count(), 4);
     await page.click("#tab-bag");
+    await page.locator(".bag-sections button").filter({ hasText: "道具" }).click();
     assert.match(await page.locator(".profile-text").innerText(), /測試工具/);
     await key("Enter");
     assert.equal(await page.getAttribute("body", "data-used"), "guest");
+    await page.keyboard.press("Tab");
     await page.keyboard.down("ArrowDown");
     await page.waitForFunction(() => game.actors[3].velocity.length() > 1.54);
     await page.keyboard.up("ArrowDown");

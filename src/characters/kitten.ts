@@ -77,8 +77,10 @@ export const kitten: CharacterSpec = {
   sitOffset: 0.255,
   blinkThreshold: 0.32,
   curly: false,
-  fur: () => coat(0xfff9f5, "cream"),
-  face(head, fur) {
+  torsoFur: () => coat(gray, "kittenBelly"),
+  fur: () => coat(gray),
+  face(head) {
+    const fur = coat(0xfff9f5);
     groom(
       roundedHead(head, coat(gray, "kitten"), 0.927, 0.754, 0.77, 0.165, 0.058),
       32500,
@@ -87,11 +89,9 @@ export const kitten: CharacterSpec = {
       true,
     );
     const ribbon = bow(head, 0.604, 0.579, 0.453, 1.22);
+    ribbon.name = "kitten-ribbon";
     ribbon.rotation.set(-0.28, 0.42, -0.46);
-    // Two white cheek pads overlap the mouth, leaving a small open smile.
     const smile = group(head);
-    ball(smile, 0x971e2e, 0, -0.331, 0.726, 0.107, 0.087, 0.041);
-    ball(smile, 0xff7b86, 0, -0.381, 0.749, 0.064, 0.039, 0.014);
     for (const side of [-1, 1]) {
       const pad = ball(
         head,
@@ -105,7 +105,7 @@ export const kitten: CharacterSpec = {
       );
       pad.rotation.z = side * 0.11;
       line(
-        head,
+        smile,
         0x9a4049,
         0.0065,
         [0, -0.269, 0.787],

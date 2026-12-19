@@ -1,6 +1,6 @@
 import { Box3, Group, Vector3 } from "three";
 import type { BagItem } from "./types";
-import { outfitModel, type Suit } from "./garments";
+import { defaultOwner, outfitModel, type Suit } from "./garments";
 import { prop, type Weapon } from "./props";
 
 export type Wearable =
@@ -68,58 +68,178 @@ const catalog: Entry[] = [
     "走進彩虹世界，點選泡泡就能瞬間移動。散步時按 P 可直接選泡泡。",
   ],
   [
-    { slot: "body", id: "sailor" },
-    "水手服",
-    "Sea Breeze",
-    "海軍藍雙線滾邊，胸前繫著小紅領巾。",
+    { slot: "body", id: "bearDefault" },
+    "天空藍帽 T（預設）",
+    "Sky Blue Hoodie",
+    "小熊的天空藍帽 T，左胸繡著 Br.。",
   ],
   [
-    { slot: "body", id: "ranger" },
-    "森林斗篷",
-    "Woodland Scout",
-    "苔綠披肩別上兩片嫩葉，背後還有軟軟的風帽。",
+    { slot: "body", id: "dogDefault" },
+    "檸檬黃上衣（預設）",
+    "Lemon Yellow Tee",
+    "小狗的檸檬黃短袖，帶有水平細織紋。",
   ],
   [
-    { slot: "body", id: "berry" },
-    "草莓洋裝",
-    "Berry Picnic",
-    "粉紅草莓、奶油花邊和圓點裙襬，適合草地野餐。",
+    { slot: "body", id: "catDefault" },
+    "櫻花粉帽 T（預設）",
+    "Cherry Blossom Hoodie",
+    "小貓原本的粉紅帽 T，領口繫著蝴蝶結，胸前有小兔子。",
   ],
   [
-    { slot: "body", id: "varsity" },
-    "棒球外套",
-    "Home Team",
-    "紅色排釦外套拼接米白袖子，胸口繡著隊徽。",
+    { slot: "body", id: "bare" },
+    "不穿衣服",
+    "Natural Plush",
+    "收起衣服，露出柔軟的絨毛。",
   ],
   [
-    { slot: "body", id: "moon" },
-    "星月法袍",
-    "Moonlit Mage",
-    "紫色寬袖法袍，金線沿著衣襬繞了一圈。",
+    { slot: "body", id: "frostDot" },
+    "雪絨圓點裙",
+    "Snowdrop",
+    "銀灰圓點、珍珠領和一圈奶白絨毛，配上霧藍毛絨短靴。",
   ],
   [
-    { slot: "body", id: "bee" },
-    "蜜蜂裝",
-    "Honeybee",
-    "蜂蜜色條紋配上小領結，轉身看看背後的翅膀。",
+    { slot: "body", id: "snowCape" },
+    "冬夜披肩裙",
+    "Winter Waltz",
+    "星屑黑裙罩上雪白披肩，兩顆絨球垂在胸前。",
   ],
   [
-    { slot: "body", id: "tux" },
-    "紳士禮服",
-    "Black Tie",
-    "黑色翻領、紅色領結，還有一角白色口袋巾。",
+    { slot: "body", id: "checkHat" },
+    "格紋貝雷裙",
+    "Midnight Check",
+    "斜戴毛球貝雷帽，紅蝴蝶結配黑白格紋裙和黑靴。",
   ],
   [
-    { slot: "body", id: "festival" },
-    "祭典浴衣",
-    "Summer Festival",
-    "藍地白花，繫一條珊瑚色腰帶去逛夏日祭典。",
+    { slot: "body", id: "tweed" },
+    "黑莓珍珠裙",
+    "Blackberry Tweed",
+    "黑白粗花呢織進細金線，珍珠領配櫻桃紅蝴蝶結。",
   ],
   [
-    { slot: "body", id: "denim" },
-    "牛仔吊帶褲",
-    "Farm Day",
-    "橘色短袖搭配深藍丹寧，胸前縫了口袋和黃銅釦。",
+    { slot: "body", id: "vanilla" },
+    "香草圓點裙",
+    "Vanilla Cream",
+    "奶油底綴焦糖圓點，香檳色緞帶繫在腰間。",
+  ],
+  [
+    { slot: "body", id: "rose" },
+    "玫瑰披肩裙",
+    "Rose Petal",
+    "象牙白小披肩，搭配三層玫瑰粉花瓣裙襬。",
+  ],
+  [
+    { slot: "body", id: "picnic" },
+    "蘋果吊帶裙",
+    "Apple Orchard",
+    "紅白格紋襯衫配藍色吊帶裙，裙上縫了小蘋果。",
+  ],
+  [
+    { slot: "body", id: "harbor" },
+    "港灣條紋裙",
+    "Harbor Day",
+    "紅白條紋搭配淺藍短裙，海軍領繫上紅緞帶。",
+  ],
+  [
+    { slot: "body", id: "shutter" },
+    "晴空小攝影師",
+    "Sky Blue Photographer",
+    "白短袖搭配天藍吊帶短褲，斜背一台復古小相機。",
+  ],
+  [
+    { slot: "body", id: "pupCoral" },
+    "夏威夷花短袖",
+    "Aloha Hibiscus",
+    "橘色短袖上開滿紅白扶桑花，綠葉一路延伸到袖口。",
+  ],
+  [
+    { slot: "body", id: "pupLilac" },
+    "椰林白短袖",
+    "Palm Sunshine Tee",
+    "白色短袖上印著綠色椰子樹和金橘色太陽。",
+  ],
+  [
+    { slot: "body", id: "pupStripeBlue" },
+    "海藍橫紋衫",
+    "Puppy StripeBlue",
+    "海藍橫紋衫，保留小狗喜歡的寬鬆下襬。",
+  ],
+  [
+    { slot: "body", id: "pupStripeRed" },
+    "櫻紅橫紋衫",
+    "Puppy StripeRed",
+    "櫻紅橫紋衫，保留小狗喜歡的寬鬆下襬。",
+  ],
+  [
+    { slot: "body", id: "pupRibCream" },
+    "天藍羅紋衫",
+    "Sky Blue Rib Tee",
+    "天藍羅紋衫，保留小狗喜歡的寬鬆下襬。",
+  ],
+  [
+    { slot: "body", id: "pupRibMint" },
+    "淺綠羅紋衫",
+    "Light Green Rib Tee",
+    "淺綠羅紋衫，保留小狗喜歡的寬鬆下襬。",
+  ],
+  [
+    { slot: "body", id: "pupHoodPine" },
+    "森林綠帽 T",
+    "Puppy HoodPine",
+    "森林綠帽 T，保留小狗喜歡的寬鬆下襬。",
+  ],
+  [
+    { slot: "body", id: "pupHoodRose" },
+    "蜜桃粉帽 T",
+    "Puppy HoodRose",
+    "蜜桃粉帽 T，保留小狗喜歡的寬鬆下襬。",
+  ],
+  [
+    { slot: "body", id: "brWearClay" },
+    "陶紅短袖",
+    "Clay Tee",
+    "細緻平織，圓領短袖。",
+  ],
+  [
+    { slot: "body", id: "brWearMint" },
+    "薄荷短袖",
+    "Mint Tee",
+    "細緻平織，圓領短袖。",
+  ],
+  [
+    { slot: "body", id: "brWearStripeSea" },
+    "海軍藍羅紋短袖",
+    "Navy Rib Tee",
+    "水平羅紋，圓領短袖。",
+  ],
+  [
+    { slot: "body", id: "brWearStripeBerry" },
+    "莓果羅紋短袖",
+    "Berry Rib Tee",
+    "水平羅紋，圓領短袖。",
+  ],
+  [
+    { slot: "body", id: "brWearRibPine" },
+    "松綠羅紋帽 T",
+    "Pine Rib Hoodie",
+    "水平羅紋，柔軟連帽搭配雙抽繩。",
+  ],
+  [
+    { slot: "body", id: "brWearRibOat" },
+    "燕麥羅紋帽 T",
+    "Oat Rib Hoodie",
+    "水平羅紋，柔軟連帽搭配雙抽繩。",
+  ],
+  [
+    { slot: "body", id: "brWearHoodBlue" },
+    "晴藍帽 T",
+    "Blue Hoodie",
+    "細緻平織，柔軟連帽搭配雙抽繩。",
+  ],
+  [
+    { slot: "body", id: "brWearHoodHoney" },
+    "蜂蜜帽 T",
+    "Honey Hoodie",
+    "細緻平織，柔軟連帽搭配雙抽繩。",
   ],
 ];
 
@@ -165,6 +285,11 @@ export const gear = catalog.map(
       action({ wardrobe, openDoor }) {
         if (part.slot === "tool") return { label: "使用", use: openDoor };
         const worn = wardrobe.wearing(part);
+        if (defaultOwner(part.id))
+          return {
+            label: worn ? "已穿上" : "換回原裝",
+            use: () => wardrobe.set({ ...wardrobe.current, body: undefined }),
+          };
         return {
           label:
             part.slot === "hand"
@@ -173,7 +298,9 @@ export const gear = catalog.map(
                 : "裝備"
               : worn
                 ? "換回原裝"
-                : "穿上",
+                : part.id === "bare"
+                  ? "脫下衣服"
+                  : "穿上",
           use: () =>
             wardrobe.set({
               ...wardrobe.current,

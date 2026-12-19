@@ -188,7 +188,24 @@ body[data-hud="shown"] #menu-button {
   background: #ffda77;
   box-shadow: 0 -2px 18px #ffcf6380;
 }
-#game-menu .menu-close,
+#game-menu .menu-return {
+  position:absolute;
+  right:0;
+  font-size:clamp(12px,1.1vw,18px);
+  color:#fff9e9;
+}
+#game-menu .menu-pending[hidden],
+#game-menu .menu-hints:has(.menu-pending:not([hidden])) > div {
+  display:none;
+}
+#game-menu .menu-pending:not([hidden]) {
+  margin:auto;
+  padding:.4em 1.2em;
+  background:#ffdf85;
+  color:#54311e;
+  border-radius:2em;
+  font-size:inherit;
+}
 .pose-reset {
   position: absolute;
   right: 0;
@@ -200,7 +217,7 @@ body[data-hud="shown"] #menu-button {
   box-shadow: none;
   font-size: clamp(14px, 1.4vw, 24px);
 }
-#game-menu :is(.menu-close, .pose-reset):hover {
+#game-menu .pose-reset:hover {
   color: var(--ink);
   background: var(--cream);
 }
@@ -730,8 +747,8 @@ body[data-hud="shown"] #menu-button {
   #game-menu .page-tabs button {
     font-size: 14px;
   }
-  #game-menu .menu-close {
-    width: 30px;
+  #game-menu .menu-return {
+    display:none;
   }
   .menu-hints > div:first-child {
     display: none;

@@ -70,7 +70,7 @@ export function gameMenu(game: GameActions) {
         ${pages.map((p) => '<button type="button" role="tab" aria-controls="menu-page" id="tab-' + p.id + '">' + icon(p.id) + p.label + "</button>").join("")}
         <kbd>E</kbd>
       </div>
-      <button type="button" class="menu-close" aria-label="關閉遊戲選單">${icon("close")}</button>
+      <span class="menu-return"><kbd>Tab</kbd> 返回</span>
     </div>
     <div id="menu-page" role="tabpanel">
       <div class="menu-side">
@@ -94,7 +94,7 @@ export function gameMenu(game: GameActions) {
       <div class="menu-map"></div>
       <div class="menu-settings paper"></div>
     </div>
-    <div class="menu-hints"><div></div><div></div></div>`;
+    <div class="menu-hints"><div></div><button type="button" class="menu-pending" hidden></button><div></div></div>`;
   document.body.append(dialog);
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
     dialog.querySelector<T>(selector)!;
@@ -138,12 +138,23 @@ export function gameMenu(game: GameActions) {
     detachMap = undefined;
     viewer?.clear();
   }
+  const notice = find<HTMLButtonElement>(".menu-pending");
+  let pending: (() => void) | undefined;
+  function queue(label?: string, run?: () => void) {
+    pending = run;
+    notice.hidden = !run;
+    notice.textContent = run ? "Tab 返回後" + label + "　× 取消" : "";
+  }
+  notice.onclick = () => queue();
   function close() {
     leavePage();
     window.removeEventListener("keydown", navigate, true);
     dialog.close();
     document.body.classList.remove("in-menu");
     trigger.blur();
+    const run = pending;
+    queue();
+    run?.();
   }
   function confirm() {
     if (page === "settings") {
@@ -151,10 +162,33 @@ export function gameMenu(game: GameActions) {
       return;
     }
     if (!rows.length || page === "map" || primary.disabled) return;
-    close();
-    if (page === "travel") game.travel(cursor);
-    else if (page === "bag") useItem?.();
-    else if (cursor !== game.active()) game.selectActor(cursor);
+    if (page === "characters") {
+      queue();
+      game.selectActor(cursor);
+      renderList();
+      return;
+    }
+    if (page === "travel") {
+      const destination = cursor;
+      queue("前往" + destinations[destination].name, () =>
+        game.travel(destination),
+      );
+    } else if (page === "bag" && useItem) {
+      const item = bag[cursor];
+      if (item.category === "food" || item.id === "portal") {
+        queue("使用" + item.name, useItem);
+        return;
+      }
+      useItem();
+      rows.forEach((row, i) => {
+        const part = bag[i].wear;
+        const equipped =
+          !!part && game.actors[game.active()].model.wardrobe.wearing(part);
+        row.classList.toggle("equipped", equipped);
+        row.title = equipped ? "穿戴中" : "";
+      });
+      preview();
+    }
   }
   function preview() {
     const active = game.active(),
@@ -187,7 +221,8 @@ export function gameMenu(game: GameActions) {
       viewer.preview(models[cursor]);
       text.innerHTML = characterInfo(subject, wardrobe.outfit);
       thumbnail(text.querySelector("canvas")!, subject.snack.favorite);
-      action = cursor === active ? "繼續散步" : "切換角色";
+      primary.disabled = cursor === active;
+      action = primary.disabled ? "使用中" : "切換角色";
     } else {
       const item = bag[cursor];
       const wardrobe = game.actors[active].model.wardrobe;
@@ -248,7 +283,7 @@ export function gameMenu(game: GameActions) {
     keys.push(["↑ ↓", "選擇"]);
     if (page === "characters" || page === "bag" || page === "travel")
       keys.push(["Enter", "確認"]);
-    keys.push(["Esc", "返回"], ["Tab", "關閉"]);
+    keys.push(["Tab", "返回"]);
     find(".menu-hints > div:last-child").innerHTML = hints(keys);
   }
   function changeTab(index: number) {
@@ -267,8 +302,7 @@ export function gameMenu(game: GameActions) {
     if (page === "bag") {
       const owner = cast[game.active()];
       inventory = contents(owner);
-      const first = inventory[initialItem(owner, inventory)];
-      return selectSection(first ? sectionOf(first) : 0);
+      return selectSection(0);
     }
     renderList();
   }
@@ -355,8 +389,7 @@ export function gameMenu(game: GameActions) {
         : hints([["← →", "切換分類"]]);
       find(".menu-hints > div:last-child").innerHTML = hints([
         ["Q / E", "分頁"],
-        ["Esc", "返回"],
-        ["Tab", "關閉"],
+        ["Tab", "返回"],
       ]);
       (quest ? tabs[tab] : filters[section]).focus({ preventScroll: true });
       return;
@@ -385,11 +418,7 @@ export function gameMenu(game: GameActions) {
   filters.forEach((button, i) => (button.onclick = () => selectSection(i)));
   primary.onclick = confirm;
   find(".pose-reset").onclick = () => viewer?.reset();
-  find(".menu-close").onclick = close;
-  dialog.oncancel = (e) => {
-    e.preventDefault();
-    close();
-  };
+  dialog.oncancel = (e) => e.preventDefault();
   function navigate(e: KeyboardEvent) {
     e.stopPropagation();
     if (e.metaKey || e.altKey || e.ctrlKey) return;
@@ -414,7 +443,8 @@ export function gameMenu(game: GameActions) {
       return;
     e.preventDefault();
     if (e.repeat && !key.startsWith("Arrow")) return;
-    if (key === "Tab" || key === "Escape") return close();
+    if (key === "Tab") return close();
+    if (key === "Escape") return;
     if (key === "KeyQ" || key === "KeyE")
       return changeTab(tab + (key === "KeyQ" ? -1 : 1));
     if (key === "ArrowDown" || key === "ArrowUp")

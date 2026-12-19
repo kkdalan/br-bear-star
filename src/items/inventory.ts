@@ -1,13 +1,24 @@
+import { catStyle, defaultOwner } from "./garments";
 import { gear } from "./gear";
 import type { CharacterSpec } from "../characters/friends";
 import type { BagItem } from "./types";
 import { foodItems } from "./food";
 
 const sharedItems = [...foodItems, ...gear];
+function shelf(owner: string) {
+  return sharedItems.filter(({ id }) => {
+    if (id.startsWith("pup")) return owner === "dog";
+    const original = defaultOwner(id);
+    if (original) return original === owner;
+    if (catStyle(id)) return owner === "cat";
+    if (id.startsWith("brWear")) return owner === "bear";
+    return true;
+  });
+}
 // Personal items precede the shared shelf. Neither list is modified by the menu.
 export function contents(
   owner: CharacterSpec,
-  shared: readonly BagItem[] = sharedItems,
+  shared: readonly BagItem[] = shelf(owner.id),
 ) {
   const bag = [...(owner.personalItems ?? []), ...shared];
   const ids = new Set<string>();

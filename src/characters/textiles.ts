@@ -29,7 +29,9 @@ export function fabric(
   satin = false,
 ) {
   const yarn = woven.clone();
-  yarn.repeat.set(columns / 16, rows / 16);
+  // Rotate the shared color and relief map without stretching the stitches.
+  yarn.rotation = Math.PI / 2;
+  yarn.repeat.set(rows / 16, columns / 16);
   yarn.needsUpdate = true;
   return new T.MeshPhysicalMaterial({
     color: new T.Color(color).multiplyScalar(1.31),

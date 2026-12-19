@@ -28,6 +28,11 @@ const patterns = {
     float shade=.48*(1.-smoothstep(.03,.2,socket))+.27*(1.-smoothstep(.83,1.18,muzzle));
     diffuseColor.rgb*=1.-shade*smoothstep(.38,.72,p.z)-.11*seam;
   `,
+  belly: `
+    float belly = length((p.xy + vec2(0., .14)) / vec2(.59, .68));
+    float white = (1. - smoothstep(.96, 1.04, belly)) * smoothstep(.1, .35, p.z);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new T.Color(muzzleCream).toArray().join(",")}), white);
+  `,
   bearFace: `
     float d=distance(vec2(abs(p.x),p.y),vec2(.388,.10));
     float muzzle=length((p.xy-vec2(0.,-.32))*vec2(1.86,2.54));
@@ -66,7 +71,9 @@ const patterns = {
   `,
 };
 
-export function coat(color: number, pattern: keyof typeof patterns = "cream") {
+const coats = { ...patterns, kittenBelly: patterns.belly };
+
+export function coat(color: number, pattern: keyof typeof coats = "cream") {
   const mat = new T.MeshStandardMaterial({ color, roughness: 1 });
   mat.customProgramCacheKey = () => pattern;
   mat.onBeforeCompile = (shader) => {
@@ -86,8 +93,8 @@ export function coat(color: number, pattern: keyof typeof patterns = "cream") {
           `
  #include <color_fragment>
  vec3 p=vCoat;
- ${pattern === "bearFace" || pattern === "puppy" ? patterns.teddy : ""}
- ${patterns[pattern]}
+ ${pattern === "bearFace" || pattern === "belly" || pattern === "puppy" ? patterns.teddy : ""}
+ ${coats[pattern]}
  float fluff=nap(p*vec3(240.,141.,180.));
  diffuseColor.rgb*=.89+.22*fluff;
  `,

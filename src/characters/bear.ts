@@ -28,6 +28,7 @@ export const bear: CharacterSpec = {
   look: 0.072,
   earAngle: 0.05,
   curly: true,
+  torsoFur: () => coat(caramel, "belly"),
   fur: () => coat(caramel, "teddy"),
   face(head) {
     groom(
@@ -52,15 +53,19 @@ export const bear: CharacterSpec = {
       false,
     );
     ball(head, polish(0x462421), 0, -0.069, 0.875, 0.127, 0.078, 0.061);
-    line(
+    const yarn = coat(0x553228);
+    const stitch = line(
       head,
-      0x513129,
-      0.006,
+      yarn,
+      0.0058,
       [0, -0.114, 0.887],
-      [0, -0.195, 0.898],
-      [0, -0.26, 0.898],
-      [0, -0.318, 0.894],
+      [-0.002, -0.163, 0.895],
+      [0.003, -0.213, 0.901],
+      [0.002, -0.262, 0.9],
+      [-0.004, -0.311, 0.894],
     );
+    groom(stitch, 1050, 0.0065, true);
+    ball(head, yarn, -0.004, -0.311, 0.894, 0.0058);
   },
   eye: (head, s) => beadEye(head, s, 0.359, 0.078, 0.708),
   ear(head, s, fur) {

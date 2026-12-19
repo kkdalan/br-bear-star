@@ -19,10 +19,10 @@ export const pages = [
 export type Page = (typeof pages)[number]["id"];
 
 export const sections = [
-  { name: "裝備", glyph: "watch" },
+  { name: "服飾", glyph: "shirt" },
   { name: "食物", glyph: "food" },
   { name: "道具", glyph: "tools" },
-  { name: "服飾", glyph: "shirt" },
+  { name: "裝備", glyph: "watch" },
 ] as const;
 
 const sectionFor: Record<Category, (typeof sections)[number]["name"]> = {

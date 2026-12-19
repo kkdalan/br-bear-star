@@ -59,7 +59,7 @@ export function plushFoot(
   const boot = shape(leg, sole, fur, 0, -foot.drop, foot.forward);
   boot.name = "plush-foot";
   boot.scale.set(foot.width, foot.height, foot.depth);
-  groom(boot, 4280, 0.098, curly);
+  groom(boot, curly ? 4280 : 5800, 0.098, curly);
   for (const side of [-1, 1]) {
     const stitch = ball(
       leg,

@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 
 export async function checkClock(page) {
   const press = (key) => page.keyboard.press(key);
-  const bag = async () => {
+  const bag = async (section = "裝備") => {
     await press("Tab");
     await page.click("#tab-bag");
+    await page
+      .locator(".bag-sections button")
+      .filter({ hasText: section })
+      .click();
   };
   const time = () => page.evaluate(() => game.clock.minutes);
   const hud = page.locator("#watch-time");
@@ -83,16 +87,14 @@ export async function checkClock(page) {
   await page.evaluate(() => game.clock.restore(990));
   await bag();
   assert.equal(await page.locator(".menu-row").count(), 9);
-  assert.equal(
-    await page.locator(".profile-name h2").textContent(),
-    "小熊的手錶",
-  );
+  assert.equal(await page.locator(".profile-name h2").textContent(), "手錶");
   assert.equal(await face.locator("span").textContent(), "下午");
   assert.equal(await face.locator("b").textContent(), "16:30");
   const paused = await time();
   await page.waitForTimeout(300);
   assert.equal(await time(), paused);
   await press("Enter");
+  await page.keyboard.press("Tab");
   await hud.waitFor({ state: "visible" });
   assert(await page.evaluate(() => !game.actors[0].eating.kind));
   await page.waitForFunction(() => game.clock.minutes >= 991);
@@ -124,20 +126,18 @@ export async function checkClock(page) {
   await bag();
   assert.equal(await face.locator("span").textContent(), "晚上");
   await page.getByRole("button", { name: "收起畫面時鐘" }).click();
+  await page.keyboard.press("Tab");
   await hud.waitFor({ state: "hidden" });
 
-  await bag();
-  await press("ArrowRight");
+  await bag("食物");
   assert.equal(await page.locator(".profile-name h2").textContent(), "炸雞");
   await press("Enter");
+  await page.keyboard.press("Tab");
   await page.waitForFunction(() => game.actors[0].eating.kind === "chicken");
   await press("2");
-  await bag();
+  await bag("食物");
   assert.equal(await page.locator(".menu-row").count(), 6);
-  assert.equal(
-    await page.getByRole("button", { name: "小熊的手錶" }).count(),
-    0,
-  );
+  assert.equal(await page.getByRole("button", { name: "手錶" }).count(), 0);
   await press("Tab");
   console.log(
     "PASS: 24h cycle, 4 skies, glowing windows, tower hands, bear watch, pin/hide, midnight, pause, reload and snacks",
@@ -148,11 +148,13 @@ export async function checkOfflineWatch(page) {
   await page.keyboard.press("1");
   await page.keyboard.press("Tab");
   await page.click("#tab-bag");
+  await page.keyboard.press("ArrowLeft");
   const face = page.locator(".watch-face");
   assert.equal(await face.locator("span").textContent(), "下午");
   const display = await face.locator("b").textContent();
   assert.match(display, /^16:3\d$/);
   await page.getByRole("button", { name: "在畫面顯示時間" }).click();
+  await page.keyboard.press("Tab");
   await page.locator("#watch-time").waitFor({ state: "visible" });
   assert.equal(await page.locator("#watch-time span").textContent(), "下午");
   console.log("PASS: offline watch and 24h display");

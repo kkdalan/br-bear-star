@@ -43,6 +43,7 @@ export async function checkJourneys(browser, url) {
     for (let i = 0; i < row; i++) await key("ArrowDown");
     await menu.locator(".travel-photo img").evaluate((image) => image.decode());
     await key("Enter");
+    await page.keyboard.press("Tab");
     await at("surface");
   }
   async function mapPage(title) {

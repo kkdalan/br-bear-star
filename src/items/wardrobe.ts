@@ -1,13 +1,24 @@
-import { Group, InstancedMesh } from "three";
+import { Group, InstancedMesh, Mesh } from "three";
 import { gear, type Wearable } from "./gear";
-import { garment, type Suit } from "./garments";
+import { defaultOwner, garment, ribbonFor, type Suit } from "./garments";
 import { held, type Weapon } from "./props";
 export interface Loadout {
   body?: Suit;
   hand?: Weapon;
 }
 
-export function wardrobe(torso: Group, arms: Group[], paws: Group[]) {
+export function wardrobe(
+  torso: Group,
+  arms: Group[],
+  paws: Group[],
+  head: Group,
+  legs: Group[],
+) {
+  const feet = legs.flatMap((leg) => leg.children);
+  const ribbon = head.getObjectByName("kitten-ribbon");
+  const loops =
+    ribbon?.children.filter((part): part is Mesh => part instanceof Mesh) ?? [];
+  const pink = loops.map((part) => part.material);
   const original = [
     ...torso.children,
     ...arms.flatMap((arm, i) => arm.children.filter((o) => o !== paws[i])),
@@ -23,7 +34,8 @@ export function wardrobe(torso: Group, arms: Group[], paws: Group[]) {
     const hand = gear.find(
       (item) => item.wear?.slot === "hand" && item.id === next.hand,
     )?.wear;
-    const suit = body?.slot === "body" ? body.id : undefined;
+    const suit =
+      body?.slot === "body" && !defaultOwner(body.id) ? body.id : undefined;
     const weapon = hand?.slot === "hand" ? hand.id : undefined;
     if (suit !== current.body) {
       for (const part of clothes) {
@@ -33,13 +45,30 @@ export function wardrobe(torso: Group, arms: Group[], paws: Group[]) {
         });
       }
       clothes = [];
-      for (const piece of original) piece.visible = !suit;
-      if (suit) {
+      for (const piece of feet) piece.visible = true;
+      for (const piece of original)
+        piece.visible = piece.name === "natural-coat" ? suit === "bare" : !suit;
+      const satin = ribbonFor(suit);
+      loops.forEach((part, i) => (part.material = satin ?? pink[i]));
+      if (suit && suit !== "bare") {
         const pattern = garment(suit);
         clothes = [
           pattern.body.clone(),
           ...arms.map(() => pattern.arm.clone()),
         ];
+        if ("boot" in pattern && pattern.boot) {
+          for (const piece of feet) piece.visible = false;
+          for (const leg of legs) {
+            const boot = pattern.boot.clone();
+            leg.add(boot);
+            clothes.push(boot);
+          }
+          if (pattern.hat.children.length) {
+            const hat = pattern.hat.clone();
+            head.add(hat);
+            clothes.push(hat);
+          }
+        }
         torso.add(clothes[0]);
         arms.forEach((arm, i) => arm.add(clothes[i + 1]));
       }
@@ -65,6 +94,7 @@ export function wardrobe(torso: Group, arms: Group[], paws: Group[]) {
       return gear.find((item) => item.id === current.body)?.name;
     },
     wearing(part: Wearable) {
+      if (defaultOwner(part.id)) return !current.body;
       return current[part.slot] === part.id;
     },
     pose(free: boolean, swing: number) {
