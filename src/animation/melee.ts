@@ -1,3 +1,5 @@
+import { rangedAttack } from "./ranged";
+import type { Supplies } from "../items/supplies";
 import { wandCast } from "./spells";
 import * as T from "three";
 import type { Friend } from "../characters/friends";
@@ -26,7 +28,8 @@ const weapons = [
 ];
 
 // Only the pose lunges. Movement, collisions and saves keep the actual ground coordinate.
-export function melee(f: Friend, vitals: Vitals) {
+export function melee(f: Friend, vitals: Vitals, supplies: Supplies) {
+  const ranged = rangedAttack(f, vitals, supplies);
   const wand = wandCast(f, vitals);
   const scene = f.root,
     pose = new Pose(),
@@ -670,6 +673,7 @@ export function melee(f: Friend, vitals: Vitals) {
     }
   }
   function cancel() {
+    ranged.cancel();
     wand.cancel();
     restore();
     snapshot.clear();
@@ -684,8 +688,9 @@ export function melee(f: Friend, vitals: Vitals) {
   return {
     cancel,
     wand,
+    ranged,
     get busy() {
-      return wand.busy || !!pending || (!!strike && !gap);
+      return ranged.busy || wand.busy || !!pending || (!!strike && !gap);
     },
     get step() {
       return strike;
@@ -713,6 +718,7 @@ export function melee(f: Friend, vitals: Vitals) {
       return true;
     },
     update(dt: number, hitTest: HitTest) {
+      if (ranged.busy) return ranged.update(dt);
       if (wand.busy) return wand.update(dt);
       if (!strike && !pending) {
         if (snapshot.size) cancel();

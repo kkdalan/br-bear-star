@@ -1,3 +1,11 @@
+import {
+  shotVoice,
+  reports,
+  explosion,
+  arrowHit,
+  slugHit,
+  bowDraw,
+} from "./shots";
 import { incantations, impacts } from "./incantations";
 import type { Actor } from "../characters/controller";
 import type { Passage } from "../world/regions/types";
@@ -112,6 +120,24 @@ class GameAudio {
   }
   select() {
     this.mix?.play(sparkle, "ui", 0.61, 0.88);
+  }
+  bowDraw() {
+    this.mix?.play(bowDraw, "effects", 0.61);
+  }
+  shoot(id: keyof typeof reports) {
+    this.mix?.play(
+      shotVoice(id),
+      "effects",
+      id === "rifle" ? 0.69 : 0.82,
+      0.98 + Math.random() * 0.04,
+    );
+  }
+  shotHit(id: keyof typeof reports) {
+    this.mix?.play(
+      id === "rocket" ? explosion : id === "bow" ? arrowHit : slugHit,
+      "effects",
+      0.75,
+    );
   }
   cast(id: keyof typeof incantations) {
     const mix = this.mix;

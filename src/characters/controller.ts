@@ -130,7 +130,7 @@ export class Actor {
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
     this.abilities = { ...standardAbilities, ...model.spec.abilities };
-    this.combat = melee(model, this.vitals);
+    this.combat = melee(model, this.vitals, this.supplies);
     this.eating = new Eating(model);
     this.swimming = new Swimming(model);
     const canvas = document.createElement("canvas");
@@ -320,7 +320,8 @@ export class Actor {
       (this.combat.busy || this.combat.step)
     )
       this.combat.cancel();
-    if (!this.combat.busy || this.combat.wand.busy)
+    this.combat.ranged.syncLoad();
+    if (!this.combat.busy || this.combat.wand.busy || this.combat.ranged.busy)
       this.pose.update(
         this.model,
         t,

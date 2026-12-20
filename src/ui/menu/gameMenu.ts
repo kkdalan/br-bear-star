@@ -1,3 +1,4 @@
+import { capacity, rangedFor } from "../../items/ranged";
 import { coinAmount } from "../coin";
 import { profileVitals } from "../vitals";
 import { energyFor } from "../../characters/vitals";
@@ -264,6 +265,19 @@ export function gameMenu(game: GameActions) {
           spec.name + " · " + (wardrobe.current.grown ? "長大版" : "幼年版");
       }
       const { supplies, vitals } = game.actors[active];
+      const ranged = item.wear?.slot === "hand" && rangedFor(item.wear.id);
+      if (ranged) {
+        const ammo = document.createElement("div");
+        ammo.className = "meal-benefit";
+        ammo.textContent =
+          ranged.label +
+          " ×" +
+          supplies.count(ranged.ammo) +
+          "/" +
+          capacity(ranged) +
+          "　·　武器屋補充";
+        text.append(ammo);
+      }
       if (item.restores)
         text.insertAdjacentHTML(
           "beforeend",

@@ -1,3 +1,5 @@
+import { capacity, ammoPacks, scopeFor } from "../items/ranged";
+import { ammoModel } from "../items/props";
 import "./shops.css";
 import { coinAmount } from "./coin";
 import type { Scene, WebGLRenderer, PerspectiveCamera, Group } from "three";
@@ -136,15 +138,21 @@ export function shopUI(
       updates.push(() => (line.querySelector("small")!.textContent = detail()));
       return (
         label: string,
-        cost: number,
+        price: number | (() => number),
         act: () => void,
         disabled = () => false,
       ) => {
         const button = document.createElement("button");
         line.append(button);
-        button.append(label, coinAmount(Math.abs(cost)));
-        updates.push(() => (button.disabled = disabled() || cost > w.coins));
+        const quote = () => (typeof price === "number" ? price : price());
+        updates.push(() => {
+          const cost = quote();
+          button.disabled = disabled() || cost > w.coins;
+          if (!cost) button.textContent = "已滿";
+          else button.replaceChildren(label, coinAmount(Math.abs(cost)));
+        });
         button.onclick = () => {
+          const cost = quote();
           if (disabled() || cost > w.coins || !panel.open) return;
           tap();
           w.coins -= cost;
@@ -214,6 +222,28 @@ export function shopUI(
               !defaultOwner(i.id)
             : i.category === "tool" && !!i.supply,
       );
+      if (weapons)
+        for (const spec of ammoPacks) {
+          const count = () => a.supplies.count(spec.ammo);
+          const limit = capacity(spec);
+          const quantity = () =>
+            Math.max(0, Math.min(spec.pack, limit - count()));
+          row(
+            spec.label,
+            () =>
+              "持有 " +
+              count() +
+              "/" +
+              limit +
+              (quantity() ? "　補充 ×" + quantity() : ""),
+            () => ammoModel(spec.id),
+          )(
+            "購買",
+            () => Math.ceil((spec.price * quantity()) / spec.pack),
+            () => a.supplies.add(spec.ammo, quantity()),
+            () => !quantity(),
+          );
+        }
       goods.forEach((item, i) => {
         const { id, supply, icon, wear } = item;
         const qty = () => (supply ? a.supplies.count(supply) : w.count(id));
@@ -227,12 +257,17 @@ export function shopUI(
             : id.startsWith("large")
               ? 240
               : 120;
+        const scope =
+          wear?.slot === "hand" ? scopeFor(wear.id)?.scope : undefined;
         const option = row(
           item.name,
           () =>
             locked
               ? "持有 ×" + qty() + " · 長大後才能穿"
-              : (id.endsWith("Boutique") ? "限定　" : "") + "持有 ×" + qty(),
+              : (id.endsWith("Boutique") ? "限定　" : "") +
+                "持有 ×" +
+                qty() +
+                (scope ? " · " + scope.zoom + "× / " + scope.range + " m" : ""),
           "model" in icon ? icon.model : undefined,
         );
         if ((weapons || fashion) && wear)

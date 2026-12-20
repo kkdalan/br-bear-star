@@ -28,10 +28,6 @@ export function spellBar(action: (key: string) => void) {
     bar.append(b);
     return b;
   });
-  const cast = document.createElement("button");
-  cast.className = "cast";
-  cast.onclick = () => action("KeyX");
-  bar.append(cast);
   document.querySelector("#vitals")!.append(bar);
   let last: Spell | undefined;
   return (selected: Spell | undefined, mp: number) => {
@@ -42,14 +38,6 @@ export function spellBar(action: (key: string) => void) {
       if (!selected) return;
       for (const [i, b] of buttons.entries())
         b.setAttribute("aria-pressed", String(spells[i] === selected));
-      cast.innerHTML =
-        "<b>X　" +
-        selected.name +
-        "</b><span>" +
-        selected.mp +
-        " MP · " +
-        selected.range +
-        " m</span>";
     }
     for (const [i, b] of buttons.entries())
       b.classList.toggle("depleted", mp < spells[i].mp);

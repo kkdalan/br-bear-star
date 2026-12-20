@@ -1,3 +1,4 @@
+import { rangedWeapons, type Ranged } from "./ranged";
 import type { SnackKind } from "../food/menu";
 
 const potionIds = [
@@ -7,13 +8,14 @@ const potionIds = [
   "largeManaPotion",
   "energyPotion",
 ] as const;
-export type Supply = SnackKind | (typeof potionIds)[number];
+export type Supply = Ranged["ammo"] | SnackKind | (typeof potionIds)[number];
 export type Counts = Partial<Record<Supply, number>>;
 const refillLimit = 3;
 const potionCount = 100;
-const startingStock: Counts = Object.fromEntries(
-  potionIds.map((id) => [id, potionCount]),
-);
+const startingStock: Counts = Object.fromEntries([
+  ...potionIds.map((id) => [id, potionCount]),
+  ...rangedWeapons.map((w) => [w.ammo, w.stock]),
+]);
 export const supplyDistance = 300;
 export class Supplies {
   private counts: Counts = {};
@@ -24,6 +26,7 @@ export class Supplies {
     this.metres %= supplyDistance;
     let next: Supply | undefined;
     for (const key of Object.keys(this.counts) as Supply[]) {
+      if (rangedWeapons.some((w) => w.ammo === key)) continue;
       if (this.count(key) < (next ? this.count(next) : refillLimit)) next = key;
     }
     if (next) this.add(next);

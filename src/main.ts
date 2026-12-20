@@ -1,3 +1,5 @@
+import { rifleScope } from "./camera/scope";
+import { rangedFor } from "./items/ranged";
 import { spells } from "./animation/spells";
 import { spellBar } from "./ui/spellBar";
 import { view } from "./config/settings";
@@ -255,6 +257,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveTrip();
 });
 function selectActor(index: number) {
+  scope.close();
   if (travel.busy || stores.busy) return;
   walk.cancel();
   if (index !== active) {
@@ -286,6 +289,7 @@ const map = islandMap(
   () => audio.page(),
 );
 function stopInput() {
+  scope.close();
   cancelPointer();
   orbit.cancelDrag();
   clearInput();
@@ -328,6 +332,25 @@ function action(k: string) {
   }
   if (travel.busy) return;
   if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
+  if (scope.active && k === "Escape") return scope.close();
+  if (
+    scope.active &&
+    [
+      "Tab",
+      "KeyP",
+      "KeyF",
+      "KeyT",
+      "KeyV",
+      "KeyZ",
+      "KeyC",
+      "KeyR",
+      "jump",
+      "sit",
+      "wave",
+      "eat",
+    ].includes(k)
+  )
+    scope.close();
   if (k === "Escape") {
     if (map.open) {
       audio.page();
@@ -366,6 +389,18 @@ function action(k: string) {
     return;
   }
   if (actors[active].guard.held && k !== "Tab") return;
+  if (k === "KeyG") {
+    const actor = actors[active];
+    scope.toggle(actor);
+    if (scope.active) {
+      walk.cancel();
+      cancelPointer();
+      orbit.cancelDrag();
+      actor.velocity.setScalar(0);
+      actor.wave = 0;
+    }
+    return;
+  }
   if (k === "KeyF") {
     if (stores.openShop()) return;
     actors[active].combat.cancel();
@@ -398,7 +433,18 @@ function action(k: string) {
   const actor = actors[active];
   if (k === "KeyX") {
     if (actor.airborne || actor.afloat || actor.eating.kind) return;
-    if (actor.model.wardrobe.current.hand === "wand") {
+    const weapon = rangedFor(actor.model.wardrobe.current.hand);
+    if (weapon) {
+      if (actor.combat.busy) return;
+      if (stores.inside || actor.layer !== "surface" || actor.onCloud)
+        return statusHud.notify("請在戶外地面射擊");
+      if (!actor.supplies.count(weapon.ammo))
+        return statusHud.notify(weapon.label + "用完了，請到武器屋補充");
+      if (actor.vitals.sp < weapon.sp)
+        return statusHud.notify("射擊需要 " + weapon.sp + " SP");
+      if (!enemy.shoot(actor, scope.ray())) return;
+      scope.recoil();
+    } else if (actor.model.wardrobe.current.hand === "wand") {
       if (actor.combat.busy) return;
       if (stores.inside || actor.layer !== "surface" || actor.onCloud)
         return statusHud.notify("請在戶外地面施放攻擊魔法");
@@ -412,10 +458,7 @@ function action(k: string) {
         statusHud.notify("攻擊需要 " + attackCost + " SP");
         return;
       }
-      if (!attack) {
-        statusHud.notify("請收起武器，或裝備短劍、長劍、魔法杖");
-        return;
-      }
+      if (!attack) return;
       enemy.aim(actor);
     }
     walk.cancel();
@@ -481,6 +524,7 @@ function action(k: string) {
 const rescue = recovery();
 const select = hud(action);
 const statusHud = vitalHud();
+const scope = rifleScope(canvas, orbit, action);
 const showSpells = spellBar(action);
 const stars = flightStars();
 const enemy = encounter(scene, orbit.camera, (message) =>
@@ -582,7 +626,7 @@ function draw(camera: T.PerspectiveCamera) {
     camera,
     title.open
       ? 11.75
-      : orbit.scenic
+      : camera === scope.camera || orbit.scenic
         ? 440
         : T.MathUtils.lerp(
             orbit.center.distanceTo(camera.position),
@@ -676,6 +720,7 @@ function frame(now: number) {
     : travel.busy
       ? new T.Vector3()
       : input(orbit.yaw, hero.abilities);
+  if (dir.lengthSq() > 0.001) scope.close();
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
   if (
     stores.busy ||
@@ -820,18 +865,35 @@ function frame(now: number) {
     dt,
     hero.magic ? (hero.magic.landing ? "land" : "glide") : undefined,
   );
+  const armed =
+    !hero.magic &&
+    !hero.afloat &&
+    !hero.sleeping &&
+    !travel.busy &&
+    !stores.inside &&
+    hero.layer === "surface" &&
+    !hero.onCloud;
+  const hand = armed ? hero.model.wardrobe.current.hand : undefined;
+  scope.update(
+    hero,
+    !!hand &&
+      !hero.airborne &&
+      !hero.eating.kind &&
+      !hero.sitting &&
+      !hero.dodge.busy &&
+      !hero.guard.held &&
+      !enemy.locked &&
+      !stores.busy &&
+      !rescue.active,
+    dt,
+  );
   showSpells(
-    hero.model.wardrobe.current.hand === "wand" &&
-      !hero.magic &&
-      !hero.afloat &&
-      !hero.sleeping &&
-      !travel.busy &&
-      !stores.inside &&
-      hero.layer === "surface" &&
-      !hero.onCloud
-      ? hero.combat.wand.selected
-      : undefined,
+    hand === "wand" ? hero.combat.wand.selected : undefined,
     hero.vitals.mp,
+  );
+  statusHud.ammunition(
+    rangedFor(hero.model.wardrobe.current.hand),
+    hero.supplies,
   );
   stars(hero);
   trackPaws(hero, time, dt, travel.busy);
@@ -889,17 +951,21 @@ function frame(now: number) {
     displacement,
     orbit.camera,
   );
+  const viewCamera = scope.active ? scope.camera : orbit.camera;
   updateOcclusion(scenery, orbit.camera, orbit.center, hero.pos, dt);
   light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
-  landscape();
-  const cam = orbit.camera.position;
+  landscape(viewCamera);
+  const cam = viewCamera.position;
   // The base coat has the same markings as the individual fibres at a distance.
   for (const actor of actors) {
     const detailed = cam.distanceToSquared(actor.pos) < 19 * 19;
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
 
-  draw(orbit.camera);
+  const visible = hero.model.root.visible;
+  if (scope.active) hero.model.root.visible = false;
+  draw(viewCamera);
+  hero.model.root.visible = visible;
   hero.pos.sub(displacement);
   requestAnimationFrame(frame);
 }
@@ -910,6 +976,7 @@ requestAnimationFrame((now) => {
 if (import.meta.env.DEV)
   Object.assign(window, {
     game: {
+      scope,
       enemy,
       clock,
       actors,

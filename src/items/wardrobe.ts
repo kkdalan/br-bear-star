@@ -160,6 +160,9 @@ export function wardrobe(
       if (defaultOwner(part.id)) return !current.body;
       return current[part.slot] === part.id;
     },
+    get grip() {
+      return grip;
+    },
     restoreGrip() {
       if (grip && gripAtRest) grip.quaternion.copy(gripAtRest);
     },

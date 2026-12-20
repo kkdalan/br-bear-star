@@ -1,3 +1,5 @@
+import { capacity, type Ranged } from "../items/ranged";
+import type { Supplies } from "../items/supplies";
 import { maximum, type Vitals, type Vital } from "../characters/vitals";
 import "./vitals.css";
 import { coinAmount } from "./coin";
@@ -9,9 +11,9 @@ const segments = Array.from(
   { length: segmentCount },
   (_, i) => `<span style="--slot:${i}"><i></i></span>`,
 ).join("");
-const fill = (value: number) => (value / maximum) * 100 + "%";
+const fill = (value: number, limit = maximum) => (value / limit) * 100 + "%";
 
-function row(key: Vital, value: number) {
+function row(key: Vital | "am", value: number) {
   const label = key.toUpperCase();
   return `<div class="gauge" data-vital="${key}"><b><span>${label[0]}</span>${label.slice(1)}</b><span class="gauge-track" aria-hidden="true" style="--cells:${segmentCount};--fill:${fill(value)}">${segments}</span><span class="gauge-num"><b>${value}</b><small>/${maximum}</small></span></div>`;
 }
@@ -31,6 +33,7 @@ export function vitalHud() {
   panel.className = "gauges";
   panel.innerHTML =
     keys.map((k) => row(k, maximum)).join("") +
+    row("am", 0) +
     '<span class="vital-note" role="status" hidden></span>';
   document.querySelector("header")!.append(panel);
   const bars = keys.map((key, i) => {
@@ -43,6 +46,13 @@ export function vitalHud() {
       last: -1,
     };
   });
+  const ammo = panel.querySelector<HTMLElement>('[data-vital="am"]')!;
+  ammo.hidden = true;
+  const ammoTrack = ammo.querySelector<HTMLElement>(".gauge-track")!;
+  const ammoCount = ammo.querySelector(".gauge-num b")!;
+  const ammoLimit = ammo.querySelector(".gauge-num small")!;
+  let previous: Ranged | undefined,
+    lastCount = -1;
   const note = panel.querySelector<HTMLElement>(".vital-note")!;
   let message = "",
     bonus = 0,
@@ -53,6 +63,20 @@ export function vitalHud() {
     reset() {
       remaining = 0;
       for (const b of bars) b.last = -1;
+    },
+    ammunition(weapon: Ranged | undefined, supplies: Supplies) {
+      const n = weapon ? supplies.count(weapon.ammo) : -1;
+      if (previous === weapon && n === lastCount) return;
+      previous = weapon;
+      lastCount = n;
+      ammo.hidden = !weapon;
+      if (!weapon) return;
+      const limit = capacity(weapon);
+      ammoTrack.style.setProperty("--fill", fill(n, limit));
+      ammoCount.textContent = String(n);
+      ammoLimit.textContent = "/" + limit;
+      ammo.classList.toggle("low", n <= limit * 0.2);
+      ammo.title = weapon.label + " " + n + " / " + limit;
     },
     notify(text: string, gain = 0) {
       bonus = gain;

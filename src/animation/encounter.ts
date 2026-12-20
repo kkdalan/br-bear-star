@@ -1,4 +1,5 @@
-import { projectile, clearLane, type MagicContact } from "./projectiles";
+import { rangedFor, scopeVisibility } from "../items/ranged";
+import { projectile, clearLane, type ProjectileContact } from "./projectiles";
 import { parryFlash } from "./parryFlash";
 import * as T from "three";
 import { free } from "../physics/move";
@@ -107,19 +108,26 @@ export function mushroom(
   let lastStroke: object | undefined,
     blocked = false,
     parried = false;
-  let frozen = false;
+  let frozen = false,
+    blasted = false;
   const hit = (
     from: T.Vector3,
     to: T.Vector3,
     radius: number,
     damage: number,
     stroke: object,
-    magic?: MagicContact,
+    contact?: ProjectileContact,
   ) => {
-    if (!root.visible || !hp || lastStroke === stroke || (!practice && !awake))
+    const rocket = contact?.attack.id === "rocket";
+    if (
+      !root.visible ||
+      !hp ||
+      lastStroke === stroke ||
+      (!practice && !awake && !contact?.scoped && !rocket)
+    )
       return false;
     if (p.distanceToSquared(from) > 49) return false;
-    if (magic && space(p, magic.origin) > magic.spell.range) return false;
+    if (contact && space(p, contact.origin) > contact.range) return false;
     const segment = new T.Line3(from, to);
     // The stem and cap have different widths. A strike can connect with either.
     const touches = (height: number, r: number) => {
@@ -129,23 +137,62 @@ export function mushroom(
       return center.distanceToSquared(point) < (r + radius) ** 2;
     };
     if (!touches(1.35, 0.65) && !touches(0.54, 0.47)) return false;
+    impact(damage, stroke, from, contact);
+    return true;
+  };
+  function impact(
+    damage: number,
+    stroke: object,
+    from: T.Vector3,
+    contact?: ProjectileContact,
+  ) {
     lastStroke = stroke;
     parried = false;
     hp = Math.max(0, hp - damage);
-    frozen = magic?.spell.id === "ice";
+    frozen = contact?.attack.id === "ice";
     recoil
       .subVectors(p, from)
       .setY(0)
       .normalize()
       .multiplyScalar(damage >= 24 ? 0.53 : 0.121);
-    if (magic)
+    if (contact)
       recoil
-        .copy(magic.direction)
-        .multiplyScalar(magic.spell.id === "wind" ? 2.6 : frozen ? 0.08 : 0.61);
+        .copy(contact.direction)
+        .multiplyScalar(
+          "sp" in contact.attack
+            ? contact.attack.push
+            : contact.attack.id === "wind"
+              ? 2.6
+              : frozen
+                ? 0.08
+                : 0.61,
+        );
+    blasted = contact?.attack.id === "rocket";
     flash = 0;
     enter(hp ? "stun" : "down");
-    return true;
-  };
+  }
+  function blast(at: T.Vector3, contact: ProjectileContact) {
+    const { attack } = contact;
+    // The direct hit and its explosion share one stroke. Never deal both.
+    if (
+      attack.id !== "rocket" ||
+      !hp ||
+      !root.visible ||
+      lastStroke === contact
+    )
+      return;
+    const center = point.copy(p);
+    center.y += 1.35 * bounce.scale.y + bounce.position.y;
+    const ratio = center.distanceTo(at) / attack.blastRadius;
+    if (ratio >= 1 || !clearLane(at, p)) return;
+    const power = 1 - ratio * ratio;
+    impact(Math.ceil(attack.damage * power), contact, at, contact);
+    recoil
+      .subVectors(p, at)
+      .setY(0)
+      .normalize()
+      .multiplyScalar(attack.push * power);
+  }
   function collide(a: Actor) {
     connected = true;
     back.subVectors(a.pos, p).setY(0);
@@ -238,14 +285,35 @@ export function mushroom(
     enter("windup");
     return true;
   }
+  function applyRecoil(dt: number) {
+    const before = Math.max(0, age - dt);
+    // Resolve the short, fast kick in small steps so a low frame rate
+    // cannot send the mushroom through a tree or across a water edge.
+    const progress = (t: number) =>
+      reboundTime
+        ? 1 - (1 - Math.min(1, t / reboundTime)) ** 2
+        : 1 - Math.exp(-9 * t);
+    const push = progress(age) - progress(before);
+    const steps = Math.ceil((push * recoil.length()) / 0.1);
+    for (let i = 0; i < steps; i++) {
+      const x = p.x + (push * recoil.x) / steps,
+        z = p.z + (push * recoil.z) / steps;
+      if (!safe(x, z, [])) {
+        recoil.setScalar(0);
+        break;
+      }
+      p.set(x, 0, z);
+    }
+  }
   function tick(
     a: Actor,
     dt: number,
     others: readonly T.Vector3[],
     chosen: boolean,
+    visibility = 25,
   ) {
     const away = space(home, a.pos);
-    if (a.layer !== "surface" || a.onCloud || away > 25) {
+    if (a.layer !== "surface" || a.onCloud || away > visibility) {
       if (root.visible || awake || hurt) reset();
       return;
     }
@@ -278,6 +346,10 @@ export function mushroom(
     }
     awake = chosen;
     if (state === "down") {
+      if (blasted && age < 0.46) {
+        applyRecoil(dt);
+        leap = Math.sin((Math.PI * age) / 0.46) * 1.22;
+      }
       if (age > 13 && away > 3) {
         reset();
         return;
@@ -349,24 +421,7 @@ export function mushroom(
         enter("rest");
       }
     } else {
-      const before = Math.max(0, age - dt);
-      // Resolve the short, fast kick in small steps so a low frame rate
-      // cannot send the mushroom through a tree or across a water edge.
-      const progress = (t: number) =>
-        reboundTime
-          ? 1 - (1 - Math.min(1, t / reboundTime)) ** 2
-          : 1 - Math.exp(-9 * t);
-      const push = progress(age) - progress(before);
-      const steps = Math.ceil((push * recoil.length()) / 0.1);
-      for (let i = 0; i < steps; i++) {
-        const x = p.x + (push * recoil.x) / steps,
-          z = p.z + (push * recoil.z) / steps;
-        if (!safe(x, z, [])) {
-          recoil.setScalar(0);
-          break;
-        }
-        p.set(x, 0, z);
-      }
+      applyRecoil(dt);
       if (!reboundTime) leap = Math.max(0, leap - dt * 4.2);
       if (
         age >
@@ -489,6 +544,7 @@ export function mushroom(
   }
   return {
     aim,
+    blast,
     challenge,
     hit,
     tick,
@@ -581,7 +637,37 @@ export function encounter(
       })
     )
       return false;
-    // A distant cap wakes only when the player casts in its direction.
+    return acquire(a, range);
+  }
+  function shoot(a: Actor, sight?: T.Ray) {
+    const weapon = rangedFor(a.model.wardrobe.current.hand);
+    if (!weapon || a.combat.busy || (sight && !("scope" in weapon)))
+      return false;
+    if (
+      !a.combat.ranged.begin(
+        weapon,
+        (spec, tip, round) => {
+          shots.push(
+            projectile(
+              scene,
+              spec,
+              a.model.root,
+              tip,
+              target?.root.position,
+              round,
+              sight,
+            ),
+          );
+        },
+        !!sight,
+      )
+    )
+      return false;
+    return sight ? true : acquire(a, weapon.range);
+  }
+  function acquire(a: Actor, range: number) {
+    const root = a.model.root;
+    // A distant cap wakes only when the player attacks in its direction.
     // Keep the existing one-attacker rule even in a crowded patch.
     if (!target) {
       let closest: number = range;
@@ -627,10 +713,15 @@ export function encounter(
       reset();
       return;
     }
+    const hand = a.model.wardrobe.current.hand;
+    const weapon = rangedFor(hand);
+    let visibility = weapon && "scope" in weapon ? scopeVisibility : 25;
+    for (const shot of shots)
+      visibility = Math.max(visibility, shot.scopeRange + 2);
     // Build only nearby patches. The rest of the world costs no meshes or draw calls.
     for (const home of homes) {
       if (
-        home.distanceToSquared(a.pos) > 25 * 25 ||
+        home.distanceToSquared(a.pos) > visibility ** 2 ||
         pack.some((m) => m.home === home)
       )
         continue;
@@ -638,6 +729,7 @@ export function encounter(
         mushroom(scene, camera, home, (pack.length * 0.397) % 1, notify),
       );
     }
+    const leash = hand === "wand" ? 16 : (weapon?.range ?? 6.5) + 2;
     // Only one attacker commits at a time. A knockdown always leaves time to get up.
     if (
       target &&
@@ -646,8 +738,7 @@ export function encounter(
         !target.hp ||
         a.afloat ||
         a.magic ||
-        target.home.distanceToSquared(a.pos) >
-          (a.model.wardrobe.current.hand === "wand" ? 16 : 8.5) ** 2)
+        target.home.distanceToSquared(a.pos) > leash ** 2)
     )
       target = undefined;
     if (!target && !a.sleeping && !a.airborne && !a.afloat && a.vitals.hp > 0) {
@@ -661,13 +752,25 @@ export function encounter(
         }
       }
     }
-    for (const m of pack) m.tick(a, dt, others, m === target);
+    for (const m of pack) m.tick(a, dt, others, m === target, visibility);
     for (let i = shots.length - 1; i >= 0; i--) {
       const shot = shots[i];
-      const done = shot.tick(dt, (from, to, contact) => {
-        const { radius, damage } = contact.spell;
-        return target?.hit(from, to, radius, damage, contact, contact) ?? false;
-      });
+      const done = shot.tick(
+        dt,
+        (from, to, contact) => {
+          const { radius, damage } = contact.attack;
+          if (contact.scoped || contact.attack.id === "rocket")
+            return pack.some((m) =>
+              m.hit(from, to, radius, damage, contact, contact),
+            );
+          return (
+            target?.hit(from, to, radius, damage, contact, contact) ?? false
+          );
+        },
+        (at, contact) => {
+          for (const m of pack) m.blast(at, contact);
+        },
+      );
       if (done) {
         shot.dispose();
         shots.splice(i, 1);
@@ -685,6 +788,7 @@ export function encounter(
     release,
     pack,
     cast,
+    shoot,
     homes,
     get target() {
       return target;

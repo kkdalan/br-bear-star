@@ -73,6 +73,16 @@
   --shine: #00e28255;
   --delay: 0.9s;
 }
+.gauge[data-vital="am"] {
+  --light: #fff279;
+  --deep: #ff9d16;
+  --rim: #d06709;
+  --shine: #ffbd2b66;
+  --delay: 1.35s;
+}
+.gauge[hidden] {
+  display: none;
+}
 .gauge b {
   font-weight: 850;
 }

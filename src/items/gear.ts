@@ -1,3 +1,4 @@
+import { rangedFor } from "./ranged";
 import { Box3, Group, Vector3 } from "three";
 import type { BagItem } from "./types";
 import { defaultOwner, outfitModel, type Suit } from "./garments";
@@ -59,31 +60,37 @@ const catalog: Entry[] = [
     { slot: "hand", id: "bow" },
     "弓箭",
     "Willow Bow",
-    "彎曲的木弓配上青綠色箭羽，像林間的翠鳥。",
+    "拉滿弓弦，讓箭沿弧線飛向目標。",
   ],
   [
     { slot: "hand", id: "pistol" },
     "手槍",
     "Cherry Pop",
-    "紅棕色的短身造型，一隻小熊掌就握得住。",
+    "快速單發，適合近距離連續點射。",
   ],
   [
     { slot: "hand", id: "rifle" },
     "長槍",
     "Lagoon Rifle",
-    "深湖綠的步槍，金屬外殼帶著細緻的磨砂紋路。",
+    "一次扣扳機連射三發，彈藥不足時射完剩餘子彈。",
   ],
   [
     { slot: "hand", id: "rocket" },
     "火箭筒",
     "Acorn Rocket",
-    "橄欖綠的筒身，探出一顆紅色橡果般的火箭。",
+    "命中或飛到射程盡頭時爆炸，震退附近敵人。",
   ],
   [
     { slot: "hand", id: "sniper" },
     "狙擊槍",
     "Twilight Scope",
-    "暮紫色的長槍身，配上天藍色鏡片的瞄準鏡。",
+    "暮光瞄準鏡，適合林間快速追瞄。",
+  ],
+  [
+    { slot: "hand", id: "aurora" },
+    "極光狙擊槍",
+    "Aurora Scope",
+    "遠距高倍率鏡，威力強，回膛較慢。",
   ],
   [
     { slot: "tool", id: "portal" },
@@ -286,11 +293,25 @@ export const gear = catalog.map(
               : -0.22;
       return root;
     };
+    const weapon = part.slot === "hand" && rangedFor(part.id);
     return {
       id: part.id,
       name,
       subtitle,
-      description,
+      description: weapon
+        ? description +
+          ("scope" in weapon
+            ? "右鍵或 G 開鏡，最高 " +
+              weapon.scope.zoom +
+              "×，射程 " +
+              weapon.scope.range +
+              " m。按 X 射擊，未開鏡 "
+            : "按 X 射擊，射程 ") +
+          weapon.range +
+          " m，消耗 " +
+          weapon.sp +
+          " SP。"
+        : description,
       category:
         part.slot === "tool"
           ? "tool"
