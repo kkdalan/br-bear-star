@@ -91,7 +91,7 @@ export function welcome(
     e.stopPropagation();
     if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
       e.preventDefault();
-      (e.code === "ArrowLeft" ? cancel : confirm).focus();
+      (e.code === "ArrowLeft" ? confirm : cancel).focus();
     }
     if (e.repeat && (e.key === "Enter" || e.code === "Space"))
       e.preventDefault();

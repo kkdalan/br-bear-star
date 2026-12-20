@@ -127,6 +127,17 @@ export async function checkWelcome(page) {
   assert(await page.locator("#new-game:focus").count());
   await press("Enter");
   assert(await page.locator("#restart-cancel:focus").count());
+  const buttons = page.locator("#restart button");
+  assert.deepEqual(await buttons.allTextContents(), ["確認", "取消"]);
+  const [left, right] = await buttons.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().toJSON()),
+  );
+  assert(left.x < right.x && Math.abs(left.width - right.width) < 1);
+  assert.equal(left.height, right.height);
+  await press("ArrowLeft");
+  assert(await page.locator("#restart-confirm:focus").count());
+  await press("ArrowRight");
+  assert(await page.locator("#restart-cancel:focus").count());
   await press("Enter");
   assert(await page.locator("#restart").isHidden());
   await page.click("#new-game");
@@ -150,7 +161,7 @@ export async function checkWelcome(page) {
   await page.reload();
   await ready();
   await page.click("#new-game");
-  await press("ArrowRight");
+  await press("ArrowLeft");
   await press("Enter");
   await page.click("#protagonist div button:first-child");
   await wait(() => !document.querySelector("#welcome"));
