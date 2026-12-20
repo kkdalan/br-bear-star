@@ -9,7 +9,7 @@ import { wheelSpeed } from "../../config/preferences";
 // buffers are shared. The preview never moves an actor or touches its save.
 export function displayRig(source: Friend): Friend {
   const root = new T.Group();
-  root.scale.copy(source.root.scale);
+  root.scale.setScalar(source.spec.scale);
   const nodes = new Map<T.Object3D, T.Object3D>();
   function pair(a: T.Object3D, b: T.Object3D) {
     nodes.set(a, b);

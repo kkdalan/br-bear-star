@@ -69,16 +69,20 @@ export async function checkModules(browser, url) {
     await key("4");
     await page.waitForFunction(() => game.active === 3);
     assert.equal(
-      await page.evaluate(
-        () =>
-          game.actors[3].model.root.scale.x === game.actors[3].model.spec.scale,
-      ),
+      await page.evaluate(async () => {
+        const { worldScale } = await import("/src/config/settings.ts");
+        const { root, spec } = game.actors[3].model;
+        return root.scale.x === spec.scale * worldScale;
+      }),
       true,
     );
     await key("Tab");
     assert.equal(await page.locator(".menu-row").count(), 4);
     await page.click("#tab-bag");
-    await page.locator(".bag-sections button").filter({ hasText: "道具" }).click();
+    await page
+      .locator(".bag-sections button")
+      .filter({ hasText: "道具" })
+      .click();
     assert.match(await page.locator(".profile-text").innerText(), /測試工具/);
     await key("Enter");
     assert.equal(await page.getAttribute("body", "data-used"), "guest");

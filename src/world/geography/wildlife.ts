@@ -53,7 +53,7 @@ function silhouette(kind: Species) {
           );
     part(g, tree.clone().multiplyScalar(0.65 + i * 0.058));
   }
-  return mergeGeometries(pieces);
+  return mergeGeometries(pieces).scale(1, 1.24, 1);
 }
 export function backcountry(scene: T.Scene) {
   const rand = sequence(730);

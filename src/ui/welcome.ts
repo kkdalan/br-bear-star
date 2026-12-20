@@ -1,3 +1,4 @@
+import { worldScale } from "../config/settings";
 import { portraitLayout } from "../characters/portrait";
 import { MathUtils, PerspectiveCamera, type Object3D } from "three";
 import type { Actor } from "../characters/controller";
@@ -104,7 +105,7 @@ export function welcome(
     for (const a of actors) {
       const [x, z] = a.model.spec.spawn;
       a.pos.set(x, 0, z);
-      a.model.root.scale.setScalar(a.model.spec.scale);
+      a.model.root.scale.setScalar(a.model.spec.scale * worldScale);
       a.model.root.rotation.y = 0;
       a.wave = a.pose.wave = 0;
     }

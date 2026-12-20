@@ -1,3 +1,4 @@
+import { worldScale } from "../config/settings";
 import * as T from "three";
 import { reefWaterline } from "../world/regions/reef/profile";
 import { seaLevel } from "../world/regions/lagoon/basin";
@@ -22,7 +23,9 @@ export class Swimming {
   constructor(private friend: Friend) {
     // Measure from the feet, allowing for the kitten's lower muzzle.
     this.surfaceOffset =
-      -(friend.spec.id === "cat" ? 1.39 : 1.53) * friend.spec.scale;
+      -(friend.spec.id === "cat" ? 1.39 : 1.53) *
+      friend.spec.scale *
+      worldScale;
     this.altitude = this.target = this.surfaceOffset;
     // Surface spray and ripples come from the sea shader at the actual waves.
     friend.root.add(this.bubbles);

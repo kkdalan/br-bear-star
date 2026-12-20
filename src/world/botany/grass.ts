@@ -131,7 +131,7 @@ export function grassField(
         lean+=weight*outwards*.46;
       }
       float damp=.48+.26*sin(.84*point.x+.44*point.y)+.19*cos(point.y*2.16+.3*sin(point.x));
-      float height=(.16+.26*a.z)*(.64+.68*damp)*meadow;
+      float height=(.095+.165*a.z)*(.64+.68*damp)*meadow;
       float tip=max(0.,position.y);
       vec2 offset=mat2(a.x,a.y,-a.y,a.x)*position.xz;
       vec3 transformed=root+vec3(offset.x,position.y*height-.021,offset.y);

@@ -208,7 +208,7 @@ export function growTree(
 ) {
   const fir = kind === "fir" || kind === "snow",
     palm = kind === "palm";
-  const h = (fir ? 6.65 : palm ? 5 : 4.78) * size;
+  const h = (fir ? 8.5 : palm ? 6.6 : 6.2) * size;
   const p: number[] = [],
     uv: number[] = [],
     idx: number[] = [];
@@ -330,7 +330,7 @@ export function growTree(
     }
   } else {
     for (let j = 0; j < 16; j++) {
-      const t = 0.29 + j * 0.038,
+      const t = 0.35 + j * 0.035,
         a = j * 2.399 + rand() * 0.54;
       const l = size * (1.83 - j * 0.073) * (0.83 + 0.35 * rand());
       const start = stem(t),

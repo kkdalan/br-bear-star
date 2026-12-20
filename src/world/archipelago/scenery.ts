@@ -39,9 +39,9 @@ export function woods(scene: T.Scene, r: Region) {
     g.name = "grove-" + r.id;
     g.userData.occluder = {
       radius: 2.68 * scale,
-      base: 1.57 * scale,
+      base: 1.95 * scale,
       trunk: 0.63,
-      top: 7.9 * scale,
+      top: 10.2 * scale,
     };
   }
   // Per-island batches of flower drifts, low ferns and shoreline stones.
@@ -55,7 +55,7 @@ export function woods(scene: T.Scene, r: Region) {
     const y = heightAt(x + r.x, z + r.z);
     const sprout = pos(x, y - 0.026, z);
     for (let j = 0; j < 4; j++) {
-      const s = 0.18 + rand() * 0.34;
+      const s = 0.14 + rand() * 0.27;
       garden.leaf(
         sprout,
         a + j * 1.57,
@@ -66,11 +66,11 @@ export function woods(scene: T.Scene, r: Region) {
       );
     }
     if (rand() < 0.26) {
-      const head = offset(sprout, a, 0.068, 0.27 + rand() * 0.22);
+      const head = offset(sprout, a, 0.068, 0.21 + rand() * 0.22);
       garden.rod(sprout, head, 0.025, 0x52772f);
       garden.flower(
         head,
-        0.135 + rand() * 0.071,
+        0.088 + rand() * 0.061,
         [0xe6ab35, 0xfff1d1, 0xd4757d, 0x9980b1][i % 4],
         a,
         0.23 + rand() * 0.73,
@@ -133,7 +133,7 @@ export function woods(scene: T.Scene, r: Region) {
           z = -9 + j * 0.39;
         if (besidePath(r, x, z, 1.8)) continue;
         const y = heightAt(x + r.x, z + r.z);
-        const h = 0.79 + rand() * 0.53;
+        const h = 1.12 + rand() * 0.68;
         extras.part(twig, 0x649441, x, y + h * 0.5, z, 0.036, h, 0.036);
         for (let k = 0; k < 7; k++) {
           const a = (k * pi * 2) / 7;

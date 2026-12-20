@@ -233,7 +233,7 @@ export function plantMeadow(
       z = r * Math.cos(a);
     if (!clear(x, z)) continue;
     const color = meadowColors[Math.floor(rand() * meadowColors.length)];
-    const size = 0.27 + rand() * 0.2;
+    const size = 0.22 + rand() * 0.18;
     for (let j = 0; j < 3 + rand() * 3; j++) {
       const angle = a + j * 2.39996;
       const u = x + Math.sin(angle) * 0.37 * Math.sqrt(j),
@@ -247,7 +247,7 @@ export function plantMeadow(
         j === 2 ? 0xfffaf1 : color,
         angle,
         0.3 + rand() * 1.04,
-        0.098 + rand() * 0.087,
+        0.069 + rand() * 0.061,
       );
     }
   }
@@ -285,9 +285,9 @@ export function plantMeadow(
         chrysanthemum(
           kit,
           base,
-          0.49 + rand() * 0.24,
+          0.39 + rand() * 0.21,
           a,
-          glade ? 0.201 : 0.247,
+          glade ? 0.145 : 0.18,
           coral ? 0xe95b37 : 0xe16d91,
           coral ? 0xffae29 : 0xffb6cc,
         );
@@ -295,11 +295,11 @@ export function plantMeadow(
         daisy(
           kit,
           base,
-          0.45 + rand() * 0.19,
+          0.36 + rand() * 0.17,
           meadowColors[(j + i) % 7],
           a,
           0.6,
-          0.158,
+          0.12,
         );
     }
   }

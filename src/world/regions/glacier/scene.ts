@@ -15,7 +15,7 @@ import {
   drift,
   lightGem,
 } from "../../journeys/studio";
-import { snowPines } from "./index";
+import { snowPines, iceEntry } from "./index";
 import type { Region } from "../types";
 const azure = 0x528fc0,
   frost = 0xb7e7f8,
@@ -92,10 +92,11 @@ export function iceCourt(scene: T.Scene, r: Region) {
     ticks,
     finish,
   } = studio(scene, r, 803);
-  landmark("aurora-hall", 0, -10, 5.1, 25, (k) => {
-    turret(k.at(0, 0, -0.55), 3.86, 9.9);
+  landmark("aurora-hall", 0, iceEntry.z - 4.38, 7.6, 34, (hall) => {
+    turret(hall.at(0, 0, -2.32), 5.15, 14.6);
+    const k = hall.stretch(iceEntry.width / 2.88, 1.55, 1);
     for (const s of sides) {
-      turret(k.at(s * 3.38, 0, 2.16), 1.14, 9);
+      turret(hall.at(s * 6.6, 0, 1.65), 1.6, 11.4);
       for (let j = 0; j < 13; j++) {
         k.box(
           j % 2 ? 0xc1e8f9 : 0xa5d5eb,
@@ -136,7 +137,9 @@ export function iceCourt(scene: T.Scene, r: Region) {
       turret(k, 2.04, 6.53),
     );
     landmark("frost-watch", s * 9, -8.9, 2.46, 20, (k) => turret(k, 1.94, 8.6));
-    landmark("ice-gate", s * 3, -2.7, 1.18, 13, (k) => turret(k, 1.11, 5.26));
+    landmark("ice-gate", s * iceEntry.towerX, -2.7, 1.68, 15, (k) =>
+      turret(k, 1.45, 7.85),
+    );
     for (let j = 0; j < 7; j++) {
       const x = s * (6.4 + 0.7 * j),
         z = -6.9;
@@ -184,7 +187,7 @@ export function iceCourt(scene: T.Scene, r: Region) {
       b.dome(snow, x + 0.25, height(x, z), z, 0.38, 0.22, 0.4);
     }
   }
-  glowAt(root, 0, height(0, -5) + 2.05, -4.9, 0xffba52, 6, 0.48);
+  glowAt(root, 0, height(0, -5) + 3.1, -4.9, 0xffba52, 8, 0.48);
   for (const [x, z] of snowPines)
     landmark(
       "snow-fir",

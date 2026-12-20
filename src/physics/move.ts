@@ -1,12 +1,17 @@
+import { worldScale } from "../config/settings";
 import { Vector3 } from "three";
 import { touchesRail } from "../world/archipelago/rails";
-import { activeLayer, constrain, navigable } from "../world/archipelago/regions";
+import {
+  activeLayer,
+  constrain,
+  navigable,
+} from "../world/archipelago/regions";
 import { nearObstacles } from "../world/layout";
 
 // Include the cheeks and ears in the footprint. Pathfinding and manual
 // steering must agree, or automatic movement can wedge a head in a door.
-export const bodyRadius = 0.94;
-export const plushSpacing = 1.94;
+export const bodyRadius = 1.08 * worldScale;
+export const plushSpacing = 2.28 * worldScale;
 
 type Walkway = (x: number, z: number) => boolean;
 export function free(

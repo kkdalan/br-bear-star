@@ -1,3 +1,4 @@
+import { view } from "./config/settings";
 import { encounter } from "./animation/encounter";
 import { recovery } from "./animation/recovery";
 import { contents } from "./items/inventory";
@@ -160,8 +161,8 @@ function showLayer(resetCamera = false) {
       orbit.zoom = 0.58;
     }
     orbit.center.copy(hero.pos);
-    orbit.center.y += 1.49;
-    orbit.distance = 9 / orbit.zoom;
+    orbit.center.y += view.focusHeight;
+    orbit.distance = view.distance / orbit.zoom;
     orbit.update(
       hero.pos,
       1,
@@ -484,7 +485,8 @@ const title = welcome(
     );
     select(active);
     orbit.center.copy(cameraTarget());
-    orbit.center.y = heightAt(orbit.center.x, orbit.center.z, a.onCloud) + 1.49;
+    orbit.center.y =
+      heightAt(orbit.center.x, orbit.center.z, a.onCloud) + view.focusHeight;
   },
 );
 const paused = () =>

@@ -29,7 +29,7 @@ export const summit: Region = {
       [-4, 16],
       [6, 10],
       [10, 4],
-      [7, -3],
+      [7, -2.5],
     ],
   ],
   highlights: [

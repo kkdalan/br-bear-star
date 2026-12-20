@@ -58,7 +58,7 @@ export const portalGroups = [
       stop(west, [3, 0], west.name, "west"),
       stop(north, [0, 3], north.name, "north"),
       stop(cinder, [-3, 0], cinder.name, "cinder"),
-      stop(volcano, [0, 12]),
+      stop(volcano, [0, 36]),
       stop(ice, [0, -3], ice.name, "ice"),
       stop(glacier, [0, 4]),
     ],

@@ -43,7 +43,7 @@ export function footprints() {
       const yaw = a.model.root.rotation.y,
         c = Math.cos(yaw),
         s = Math.sin(yaw);
-      const scale = a.model.spec.scale;
+      const scale = a.model.root.scale.x;
       const side = (beat % 2 ? 1 : -1) * foot.halfStance * scale;
       const u = x + c * side + s * foot.forward,
         v = z - s * side + c * foot.forward;

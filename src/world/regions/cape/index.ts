@@ -11,7 +11,16 @@ export const cape: Region = {
   z: centres.cape[1],
   r: 21,
   mounds: [[-5, -3, 3.5, 4, 15]],
-  structures: [{ x: -5, z: -3, r: 1.75, kind: "light", build: tower, top: 13 }],
+  structures: [
+    {
+      x: -5,
+      z: -3,
+      r: 2.27,
+      kind: "light",
+      build: (b) => tower(b.stretch(1.25, 1.55, 1.25)),
+      top: 21,
+    },
+  ],
   palette: ["#aabf63", "#89b56a", "#f8dda9"],
   forest: { trees: "broadleaf", count: 13, seed: 2832 },
   notebook: { draw, color: "#ddc992", anchor: [-5, -3] },
@@ -30,7 +39,8 @@ export const cape: Region = {
     [
       [3, -5],
       [-1, -4],
-      [-4, -1],
+      [-1.5, 0],
+      [-5, 0.55],
       [-7, 6],
     ],
   ],

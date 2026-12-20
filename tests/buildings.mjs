@@ -49,6 +49,42 @@ export async function checkBuildings(page) {
       )
         failures.push("exit: " + shop.style);
     }
+    const { glacier, crown, volcano, regions } = await import(
+      "/src/world/regions/index.ts"
+    );
+    const { iceEntry } = await import("/src/world/regions/glacier/index.ts");
+    const { cone } = await import("/src/world/regions/volcano/index.ts");
+    // Check the full approach with companions on either side of the centre line.
+    for (const side of [-2, 0, 2]) {
+      for (let z = 6; z >= iceEntry.z + 1; z -= 0.1)
+        if (!free(glacier.x + side, glacier.z + z, []))
+          failures.push("ice gate " + side);
+      if (!free(crown.x + 1.9, crown.z + side, []))
+        failures.push("royal hall " + side);
+    }
+    if (iceEntry.width < 6 || free(volcano.x, volcano.z + cone.z, []))
+      failures.push("landmark clearance");
+    for (const region of regions) {
+      for (const path of region.tracks) {
+        for (let i = 1; i < path.length; i++) {
+          const [a, b] = path[i - 1],
+            [c, d] = path[i];
+          const n = Math.ceil(Math.hypot(c - a, d - b) * 2);
+          for (let j = 0; j <= n; j++) {
+            if (
+              !free(
+                region.x + a + ((c - a) * j) / n,
+                region.z + b + ((d - b) * j) / n,
+                [],
+              )
+            ) {
+              failures.push("blocked trail " + region.id + " " + i);
+              break;
+            }
+          }
+        }
+      }
+    }
     const route = pathTo(vector(0, 0), vector(9, 13), []);
     return { count: houses.length, failures, final: route.at(-1)?.toArray() };
   });

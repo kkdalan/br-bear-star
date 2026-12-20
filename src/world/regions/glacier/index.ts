@@ -1,8 +1,10 @@
 import { centres } from "../../geography/plan";
 import type { Region } from "../types";
 import { draw } from "./sketch";
+// Metres. Keep the central approach free until the closed door plane.
+export const iceEntry = { width: 6.48, z: -5.62, towerX: 5.35 };
 export const snowPines = [
-  [-13, 9],
+  [-14, 11],
   [-18, 1],
   [-19, -7],
   [-22, -3],
@@ -12,7 +14,7 @@ export const snowPines = [
   [-7, 21],
   [9, 19],
   [13, 15],
-  [14, 9],
+  [12, 9],
   [22, 5],
   [20, 1],
   [17, -8],
@@ -51,11 +53,16 @@ export const glacier: Region = {
     [20, -13, 2.3, 2, 9],
   ],
   blockers: [
-    { x: 0, z: -10, r: 5.3 },
+    { x: 0, z: -12.32, r: 5.98 },
+    ...Array.from({ length: 15 }, (_, i) => ({
+      x: (i - 7) * 0.86,
+      z: iceEntry.z - 0.52,
+      r: 0.55,
+    })),
     ...[-1, 1].flatMap((s) => [
       { x: s * 5.6, z: -6, r: 2.58 },
       { x: s * 9, z: -8.9, r: 2.7 },
-      { x: s * 3, z: -2.7, r: 1.32 },
+      { x: s * iceEntry.towerX, z: -2.7, r: 1.68 },
       { x: s * 5.3, z: 6, r: 0.5 },
     ]),
     ...snowPines.map(([x, z]) => ({ x, z, r: 0.49 })),
@@ -67,7 +74,7 @@ export const glacier: Region = {
       [-16, 5],
       [-15, -9],
       [-10, -16],
-      [0, -18],
+      [0, -20.5],
       [12, -15],
       [15, -4],
       [18, 6],
@@ -78,13 +85,13 @@ export const glacier: Region = {
       [0, 29],
       [0, 17],
       [0, 7],
-      [0, -4],
+      [0, iceEntry.z + 1.1],
     ],
     [
       [-16, 5],
-      [-8, 4],
-      [0, 7],
-      [9, 4],
+      [-8, 3],
+      [0, 5],
+      [9, 3],
       [18, 6],
     ],
   ],

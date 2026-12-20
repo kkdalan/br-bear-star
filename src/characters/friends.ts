@@ -1,3 +1,4 @@
+import { worldScale } from "../config/settings";
 import { groom } from "./groom";
 import { wardrobe } from "../items/wardrobe";
 import type { BagItem } from "../items/types";
@@ -110,7 +111,7 @@ export function beadEye(
 export function createFriend(scene: T.Scene, spec: CharacterSpec) {
   const root = group(scene, spec.spawn[0], 0, spec.spawn[1]);
   root.name = spec.id;
-  root.scale.setScalar(spec.scale);
+  root.scale.setScalar(spec.scale * worldScale);
   const body = group(root),
     head = group(body, 0, spec.headHeight, 0.02);
   const fur = spec.fur();

@@ -5,7 +5,7 @@ import { seaCentreZ } from "../world/regions/heaven/overlook";
 import { activeLayer, walkerRegion } from "../world/archipelago/regions";
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
-import { view } from "../config/settings";
+import { view, worldScale } from "../config/settings";
 import { trees, town, heightAt } from "../world/layout";
 import { pines, regions } from "../world/regions";
 const vistas = regions.filter((r) => r.vista);
@@ -151,9 +151,9 @@ export class Orbit {
     const floor = heightAt(target.x, target.z, onCloud);
     // Follow the swimmer at the waterline instead of sinking with the seabed.
     const focusY = flying
-      ? target.y + 1.49 + skyline
+      ? target.y + view.focusHeight + skyline
       : (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
-        (sitting && !clearance ? 1.17 : 1.49) +
+        (sitting && !clearance ? 1.17 * worldScale : view.focusHeight) +
         skyline +
         rise;
     this.center.lerp(
@@ -178,7 +178,7 @@ export class Orbit {
       );
     this.center.y = Math.max(
       this.center.y,
-      heightAt(this.center.x, this.center.z, onCloud) + 0.92,
+      heightAt(this.center.x, this.center.z, onCloud) + 0.92 * worldScale,
     );
     // Lift the camera over the roofs only beyond the original orbit range.
     const biome = walkerRegion(activeLayer, target.x, target.z)?.biome;
@@ -228,7 +228,7 @@ export class Orbit {
             : biome === "cloud"
               ? 0.67
               : biome === "lava"
-                ? 0.56
+                ? 1.28
                 : 0.42),
       6,
       dt,
@@ -245,7 +245,9 @@ export class Orbit {
               ? 0.23
               : biome === "ocean"
                 ? 0.16
-                : 0.195;
+                : biome === "lava"
+                  ? 0.46
+                  : 0.195;
     this.skylineTilt = T.MathUtils.damp(
       this.skylineTilt,
       tilt * focus + 0.329 * cloudView,
@@ -340,7 +342,11 @@ export class Orbit {
       if (lookUp) {
         // Let the lens clear the roof behind the player when looking skyward.
         p.lerp(
-          new T.Vector3(this.center.x, this.center.y + 1.76, this.center.z),
+          new T.Vector3(
+            this.center.x,
+            this.center.y + 1.76 * worldScale,
+            this.center.z,
+          ),
           ramp(lookUp, 0.46, 1),
         );
       }

@@ -11,9 +11,9 @@ export function plantTrees(scene: T.Scene) {
     root.name = sakura ? "flowering-cherry" : "jade-pine";
     root.userData.occluder = {
       radius: 2.93,
-      base: 1.95,
+      base: 2.4,
       trunk: 0.82,
-      top: 6.15,
+      top: 8.1,
     };
     assembleTree(root, sakura, Math.abs(23 + x * 1993 + z * 883));
   }

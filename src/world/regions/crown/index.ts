@@ -17,16 +17,20 @@ export const crags: Point[] = [
   [-8, 14],
 ];
 
-const walls: Footprint[] = [];
+const walls: Footprint[] = Array.from({ length: 9 }, (_, i) => ({
+  x: 3.35,
+  z: (i - 4) * 0.91,
+  r: 0.59,
+}));
 for (const side of [-1, 1]) {
   walls.push(
-    { x: -9, z: side * 4.35, r: 1.74 },
+    { x: -9, z: side * 4.35 * 1.18, r: 2.08 },
     { x: 5.7, z: side * 7.2, r: 2.03 },
   );
   for (const x of [-6.8, -4.2, -1.6, 1, 3.6])
     walls.push({ x, z: side * 8.6, r: 1.42 });
   for (const z of [2.2, 4.7]) walls.push({ x: 5.4, z: side * z, r: 2.52 });
-  walls.push({ x: -8.9, z: side * 6.8, r: 1.2 });
+  walls.push({ x: -8.9, z: side * 7.95, r: 1.35 });
 }
 
 export const crown: Region = {
@@ -72,8 +76,9 @@ export const crown: Region = {
       [-14, -4],
       [-11, 0],
       [-6, 0],
-      [0, 0],
-      [3, 0],
+      [-2, 2.7],
+      [1.45, 2.4],
+      [1.9, 0],
     ],
     [
       [-28, 0],
@@ -91,16 +96,17 @@ export const crown: Region = {
       [-8, -25],
       [-5, -20],
       [-9, -14],
-      [-10, -9],
+      [-13.6, -9],
       [-11, 0],
     ],
     [
       [-7, 26],
       [0, 21],
       [4, 16],
-      [0, 12],
-      [-6, 9],
-      [-6, 0],
+      [0, 13.6],
+      [-8, 11.3],
+      [-13, 9],
+      [-12, 0],
     ],
   ],
 };

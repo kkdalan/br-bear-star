@@ -134,24 +134,25 @@ function hall(b: Bricks) {
     const f = b.at(0, 0, 2.25 * sign, sign < 0 ? pi : 0);
     for (const y of [0.36, 4.92, 10.98, 11.33])
       f.box(cap, 0, y, 0, 12.77, 0.27, 0.53);
-    for (const x of [-5.3, -3.39, 3.39, 5.3]) {
+    for (const x of [-5.15, 5.15]) {
       for (const y of [1.25, 5.82]) lancet(f.at(x, y, 0), 0.97, 3.29);
     }
-    for (const x of [-6.12, -4.4, -2.4, 2.4, 4.4, 6.12]) {
+    for (const x of [-6.12, -4.33, 4.33, 6.12]) {
       f.box(milk, x, 5.74, 0.22, 0.39, 11.58, 0.59);
       f.box(shade, x, 1.99, 0.37, 0.64, 3.98, 0.75);
       f.at(x, 4.55, 0.36, 0, 0, -0.39).box(cap, 0, 0, 0, 0.58, 1.8, 0.58);
       pin(f.at(x, 0, 0.23), 11.38, 0.47, 2.44);
     }
-    f.part(gothic, cap, 0, 0, 0, 4.33, 5.95, 0.25);
-    f.part(gothic, dark, 0, 0, 0.27, 3.85, 5.56, 0.16);
-    f.part(gothic, walnut, 0, 0, 0.44, 3.45, 5.24, 0.11);
+    const door = f.stretch(1.85, 1.04, 1);
+    door.part(gothic, cap, 0, 0, 0, 4.33, 5.95, 0.25);
+    door.part(gothic, dark, 0, 0, 0.27, 3.85, 5.56, 0.16);
+    door.part(gothic, walnut, 0, 0, 0.44, 3.45, 5.24, 0.11);
     for (let k = -4; k <= 4; k++)
-      f.box(0x9c5b40, k * 0.37, 1.79, 0.567, 0.345, 3.58, 0.05);
+      door.box(0x9c5b40, k * 0.37, 1.79, 0.567, 0.345, 3.58, 0.05);
     for (const k of sides) {
       for (const y of [0.62, 2.94])
-        f.box(dark, k * 0.86, y, 0.62, 1.59, 0.153, 0.088);
-      f.hoop(brass, 0.33 * k, 1.7, 0.66, 0.156);
+        door.box(dark, k * 0.86, y, 0.62, 1.59, 0.153, 0.088);
+      door.hoop(brass, 0.33 * k, 1.7, 0.66, 0.156);
     }
     roseWindow(f.at(0, 8.25, 0.27));
   }
@@ -270,7 +271,7 @@ export function palace(
     return g;
   }
   part("royal-hall", 5.7, 0, hall);
-  part("star-gate", -9, 0, gate);
+  part("star-gate", -9, 0, (b) => gate(b.stretch(1.18, 1.18, 1)));
   for (const s of sides)
     part("battlements", -1.4, s * 8.6, curtain, s < 0 ? pi : 0);
   part("palace-fountain", -1, 0, (b) => {

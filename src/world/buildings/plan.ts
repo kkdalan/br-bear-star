@@ -1,4 +1,4 @@
-// Local +Z faces the street. The widest ears span about 2.4 m, height ~3 m.
+// Local +Z faces the street. The widest ears span about 1.7 m in the world.
 // Keep the usable opening, facade and collision jambs in the same coordinates.
 export const shopPlan = {
   widthScale: 1.36,

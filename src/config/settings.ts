@@ -7,9 +7,12 @@ export const actions = [
   "揮手",
   "吃東西",
 ];
+// The terrain grid uses metres. Keep rig and wardrobe preview coordinates local.
+export const worldScale = 0.7;
 export const view = {
+  focusHeight: 1.49 * worldScale,
   height: 4.85,
-  distance: 9,
+  distance: 7.8,
   minZoom: 0.32,
   maxZoom: 2.1,
   wideStart: 0.72,
