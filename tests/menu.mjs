@@ -332,7 +332,24 @@ export async function checkMenu(page) {
   await key("ArrowDown");
   await menu.locator(".menu-choices button").last().click();
   await key("ArrowUp");
-  assert.match(await menu.locator(".key-guide").innerText(), /跳躍\s*J/);
+  const guide = menu.getByRole("table", { name: "操作說明" });
+  assert.deepEqual(await guide.getByRole("columnheader").allTextContents(), [
+    "操作",
+    "按鍵",
+    "效果描述",
+  ]);
+  const jump = guide
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "跳躍" }) });
+  assert.equal(await jump.locator("kbd").textContent(), "J 鍵");
+  assert.equal(
+    await guide
+      .getByRole("row", { name: /^睡覺/ })
+      .locator("kbd")
+      .textContent(),
+    "F 鍵",
+  );
+  assert.match(await jump.locator("td").last().textContent(), /6\sSP/);
   await key("ArrowDown");
   await key("ArrowRight");
   assert.equal(

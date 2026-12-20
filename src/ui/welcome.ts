@@ -7,7 +7,7 @@ import type { Orbit } from "../camera/orbit";
 import { newGameSequence } from "./newGame";
 import { bedX, bedZ } from "../world/buildings/bed";
 import type { Actor } from "../characters/controller";
-import { currentLayout, keyLabel } from "../input/layout";
+import { controlGuide } from "./controlGuide";
 import { hasSave } from "../save/state";
 import "./welcome.css";
 
@@ -46,15 +46,9 @@ export function welcome(
   });
 
   help.onclick = () => {
-    const layout = currentLayout;
-    root.querySelector("#move-keys")!.textContent =
-      layout.id === "wasd" ? " WASD 或方向鍵" : "方向鍵";
-    root.querySelector("#action-keys")!.textContent = [
-      keyLabel(layout.jump) + " 跳躍",
-      keyLabel(layout.sit) + " 休息",
-      keyLabel(layout.wave) + " 揮手",
-      keyLabel(layout.eat) + " 吃東西",
-    ].join("　");
+    const content = guide.querySelector<HTMLElement>(".guide-scroll")!;
+    content.innerHTML = controlGuide();
+    content.scrollTop = 0;
     guide.showModal();
   };
   guide.querySelector("button")!.onclick = () => guide.close();

@@ -55,10 +55,26 @@ export async function checkWelcome(page) {
   await page.click('#shortcuts [data-layout="jsw"]');
   await page.click(".settings-done");
   await page.click("#guide-button");
-  assert.match(
-    await page.innerText("#action-keys"),
-    /J 跳躍.*S 休息.*W 揮手.*B 吃東西/,
-  );
+  const guide = page.locator("#guide .key-guide");
+  assert.deepEqual(await guide.getByRole("columnheader").allTextContents(), [
+    "操作",
+    "按鍵",
+    "效果描述",
+  ]);
+  for (const [action, key] of [
+    ["跳躍", "J"],
+    ["休息", "S"],
+    ["揮手", "W"],
+    ["吃東西", "B"],
+    ["睡覺", "F"],
+  ]) {
+    const row = guide
+      .getByRole("row")
+      .filter({
+        has: page.getByRole("rowheader", { name: action, exact: true }),
+      });
+    assert.equal(await row.locator("kbd").textContent(), key + " 鍵");
+  }
   await press("Escape");
   assert(await page.locator("#guide").isHidden());
 
