@@ -27,7 +27,7 @@ export class JumpMotion {
 
   launch(climbSpeed: number, speed = takeoffSpeed) {
     if (this.airborne) return;
-    this.extraJump = true;
+    this.extraJump = jumpSettings.allowDoubleJump;
     // Keep the uphill component of kinetic energy so a running plush can
     // leave even the steepest part of the path.
     this.speed = Math.hypot(speed, Math.max(0, climbSpeed));

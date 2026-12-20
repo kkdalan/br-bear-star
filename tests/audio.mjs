@@ -201,7 +201,7 @@ async function actions(url) {
     () => heard[heard.findIndex((v) => v.name === "touchdown") - 1],
   );
   assert(landing && !landing.walking && landing.level > step.level);
-  assert.equal((await cues()).filter((v) => v === "leap").length, 2);
+  assert.equal((await cues()).filter((v) => v === "leap").length, 1);
   assert.equal((await cues()).filter((v) => v === "touchdown").length, 1);
   for (const kind of ["chicken", "onigiri", "matcha", "drink"]) {
     await key("b");

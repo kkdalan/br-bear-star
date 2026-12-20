@@ -37,7 +37,7 @@ function guide() {
   const keys = [
     ["散步", layout.id === "wasd" ? "方向鍵 / WASD" : "方向鍵"],
     ["奔跑", "長按方向鍵 / Shift + 移動"],
-    ["跳躍 · 空中再按一次二段跳", keyLabel(layout.jump)],
+    ["跳躍", keyLabel(layout.jump)],
     ["休息 · 坐下、躺下、睡覺、起床", keyLabel(layout.sit)],
     ["揮手", keyLabel(layout.wave)],
     ["吃東西", keyLabel(layout.eat)],

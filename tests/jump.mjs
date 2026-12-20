@@ -74,23 +74,16 @@ export async function checkJump(page) {
       if (!actor.jump()) throw new Error("first jump");
       let peak = 0;
       for (let frame = 0; frame < fps * 2 && actor.airborne; frame++) {
-        if (frame === fps / 2 && !actor.jump()) throw new Error("second jump");
-        if (frame === fps / 2 + 2 && actor.jump())
-          throw new Error("third jump");
+        if (actor.jump()) throw new Error("jump accepted in midair");
         actor.tick(frame / fps, 1 / fps, idle);
-        if (
-          frame === fps / 2 + Math.round(fps * 0.1) - 1 &&
-          (actor.h > 3.61 || actor.model.body.scale.y > 0.93)
-        )
-          throw new Error("missing second jump crouch");
         peak = Math.max(peak, actor.h);
       }
       if (
         actor.airborne ||
-        Math.abs(peak - 7.2) > 0.002 ||
-        actor.vitals.sp !== sp - 12
+        Math.abs(peak - 3.6) > 0.002 ||
+        actor.vitals.sp !== sp - 6
       )
-        throw new Error("double jump at " + fps + " Hz: " + peak);
+        throw new Error("single jump at " + fps + " Hz: " + peak);
     }
     const flat = [30, 60, 120].map((fps) => simulate(fps, 0, 3, 0));
     if (actor.vitals.hp !== hp) throw new Error("flat jump damage");
@@ -125,6 +118,6 @@ export async function checkJump(page) {
   assert(uphill.elapsed > 0.2 && uphill.elapsed < flat[1].elapsed);
   assert(downhill.elapsed > flat[1].elapsed);
   console.log(
-    "PASS: higher jump and faster descent at 30/60/120 Hz, double jump and third jump rejection, momentum, slope landing and framing",
+    "PASS: higher jump and faster descent at 30/60/120 Hz, midair jump rejection, momentum, slope landing and framing",
   );
 }

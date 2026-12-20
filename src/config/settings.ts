@@ -27,6 +27,7 @@ export const arrowPace = {
 };
 
 export const jumpSettings = {
+  allowDoubleJump: false,
   gravity: 28.8,
   takeoffSpeed: 14.4,
   fallGravityScale: 2.56,

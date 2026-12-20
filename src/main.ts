@@ -447,7 +447,7 @@ function action(k: string) {
   }
   if (k === "jump") {
     if (actor.jump()) actor.sitting = false;
-    else if (actor.vitals.sp < jumpCost)
+    else if (!actor.airborne && actor.vitals.sp < jumpCost)
       statusHud.notify("跳躍需要 " + jumpCost + " SP");
   }
   if (k === "KeyV") {
