@@ -45,7 +45,7 @@ try {
         return [
           x("b span"),
           x(".gauge-track"),
-          x(".gauge-num b"),
+          x(".gauge-num small"),
           size(".gauge-num b"),
           size(".gauge-num small"),
         ];

@@ -213,6 +213,11 @@
   font-weight: 850;
   line-height: 1;
 }
+.gauge-num b {
+  display: inline-block;
+  width: 3ch;
+  text-align: right;
+}
 .gauge-num small {
   font: inherit;
 }
