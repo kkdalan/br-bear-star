@@ -102,7 +102,7 @@ export function shopUI(
     } else {
       chair = scene.getObjectByName("salon-chair") as SalonChair;
       haircut!.start(a.model);
-      a.wallet.seconds = 0;
+      a.wallet.trim();
     }
   }
   function openShop() {
@@ -360,7 +360,7 @@ export function shopUI(
       }
       if (meal ? !a.eating.kind : t >= cutDuration) {
         if (!meal) {
-          a.wallet.seconds = 0;
+          a.wallet.trim();
           chair.grip = undefined;
           chair.position.y = 0;
           chair.rotation.y = body.rotation.y = 0;
