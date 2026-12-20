@@ -95,10 +95,27 @@ try {
     const expected = parry ? (heavy ? 2.25 : 1.85) : heavy ? 1.25 : 0.95;
     assert(Math.abs(distance - expected) < 0.001, JSON.stringify(row));
     assert.equal(hp, 100);
-    assert.equal(cost, parry ? 0 : heavy ? 14 : 5);
+    assert.equal(cost, 0);
     if (parry) assert(shift < 0.001, JSON.stringify(row));
     else assert(shift > 0, JSON.stringify(row));
   }
+  const costs = await page.evaluate(() =>
+    game.actors.map((hero) => {
+      const { combat, vitals } = hero;
+      combat.cancel();
+      vitals.restore({ sp: 15 });
+      for (let i = 0; i < 4; i++) combat.press();
+      const queued = vitals.sp;
+      combat.update(1 / 60, () => false);
+      combat.cancel();
+      const interrupted = vitals.sp;
+      vitals.restore({ sp: 15 });
+      for (let i = 0; i < 4; i++) combat.press();
+      for (let i = 0; i < 180; i++) combat.update(1 / 60, () => false);
+      return [queued, interrupted, vitals.sp, combat.press()];
+    }),
+  );
+  for (const cost of costs) assert.deepEqual(cost, [15, 10, 0, "tired"]);
   assert.deepEqual(errors, []);
   console.log(
     "PASS: grass ambush, knockdown and " +

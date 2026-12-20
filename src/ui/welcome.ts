@@ -43,7 +43,7 @@ export function welcome(
       layout.id === "wasd" ? " WASD 或方向鍵" : "方向鍵";
     root.querySelector("#action-keys")!.textContent = [
       keyLabel(layout.jump) + " 跳躍",
-      keyLabel(layout.sit) + " 坐下",
+      keyLabel(layout.sit) + " 休息",
       keyLabel(layout.wave) + " 揮手",
       keyLabel(layout.eat) + " 吃東西",
     ].join("　");

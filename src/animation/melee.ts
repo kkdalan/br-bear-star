@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Friend } from "../characters/friends";
+import { attackCost, type Vitals } from "../characters/vitals";
 import { Pose } from "./pose";
 import { tailRig } from "./tailStrike";
 import { footReach } from "../characters/feet";
@@ -24,7 +25,7 @@ const weapons = [
 ];
 
 // Only the pose lunges. Movement, collisions and saves keep the actual ground coordinate.
-export function melee(f: Friend) {
+export function melee(f: Friend, vitals: Vitals) {
   const scene = f.root,
     pose = new Pose(),
     index = f.spec.id === "dog" ? 2 : f.spec.id === "cat" ? 1 : 0;
@@ -371,6 +372,8 @@ export function melee(f: Friend) {
       link = null;
     }
     if ((!strike || gap > 0) && pending) {
+      // Charge only on the frame a queued swing actually starts.
+      if (!vitals.startAttack()) return cancel();
       strike++;
       pending--;
       age = gap = 0;
@@ -686,6 +689,8 @@ export function melee(f: Friend) {
     press() {
       const hand = f.wardrobe.current.hand;
       if (hand && hand !== "sword" && hand !== "longSword") return false;
+      if (strike + pending >= 3) return true;
+      if (vitals.sp < (pending + 1) * attackCost) return "tired";
       if (!strike && !pending) {
         mode = hand === "longSword" ? 2 : hand ? 1 : 0;
         weapon = weapons[mode];
@@ -700,7 +705,7 @@ export function melee(f: Friend) {
             blade.position.y;
         }
       }
-      if (strike + pending < 3) pending++;
+      pending++;
       return true;
     },
     update(dt: number, hitTest: HitTest) {

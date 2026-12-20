@@ -1,9 +1,17 @@
+import { audio } from "../audio/gameAudio";
+import { sleepSigns, breathSeconds } from "../animation/sleep";
 import { guard } from "../animation/guard";
 import { dodge } from "../animation/dodge";
 import { melee, type HitTest } from "../animation/melee";
 import { Supplies } from "../items/supplies";
 import { MagicFlight } from "../physics/magicFlight";
-import { Vitals, energyFor, flightCost } from "./vitals";
+import {
+  Vitals,
+  energyFor,
+  flightCost,
+  jumpCost,
+  type RestPose,
+} from "./vitals";
 import { bankPin, followBend, keepOnBank, onBank } from "../physics/clouds";
 import { StarCurrent } from "../physics/starlight";
 import { Swimming } from "../animation/swimming";
@@ -24,7 +32,7 @@ export class Actor {
   readonly combat: ReturnType<typeof melee>;
   readonly supplies = new Supplies();
   readonly vitals = new Vitals();
-  private jumpPeak?: number;
+  private jumpStartY?: number;
   magic?: MagicFlight;
   takeOff() {
     if (
@@ -38,7 +46,7 @@ export class Actor {
     this.eating.stop();
     this.wave = 0;
     this.sitting = false;
-    this.jumpPeak = undefined;
+    this.jumpStartY = undefined;
     this.flight = new JumpMotion();
     this.swimming.reset(false);
     this.magic = new MagicFlight(this.pos);
@@ -67,7 +75,7 @@ export class Actor {
     this.dodge.cancel();
     this.combat.cancel();
     this.magic = undefined;
-    this.jumpPeak = undefined;
+    this.jumpStartY = undefined;
     this.current.reset();
     this.swimming.reset(this.submerged);
     this.flight = new JumpMotion();
@@ -82,12 +90,35 @@ export class Actor {
   velocity = new T.Vector3();
   private flight = new JumpMotion();
   wave = 0;
-  sitting = false;
+  restPose: RestPose = "standing";
+  sleepTime = 0;
+  private signs?: ReturnType<typeof sleepSigns>;
+  get sleeping() {
+    return this.restPose === "sleeping";
+  }
+  get sitting() {
+    return this.restPose !== "standing";
+  }
+  set sitting(value: boolean) {
+    this.restPose = value ? "sitting" : "standing";
+  }
+  cycleRest() {
+    if (this.airborne || this.afloat) return;
+    if (this.restPose === "sitting" && !this.eating.kind) {
+      this.wave = 0;
+      this.restPose = "lying";
+    } else if (this.restPose === "lying") {
+      this.restPose = "sleeping";
+      this.sleepTime = 0;
+      this.velocity.setScalar(0);
+      this.signs ??= sleepSigns(this.model);
+    } else this.sitting = !this.sitting;
+  }
   shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
     this.abilities = { ...standardAbilities, ...model.spec.abilities };
-    this.combat = melee(model);
+    this.combat = melee(model, this.vitals);
     this.eating = new Eating(model);
     this.swimming = new Swimming(model);
     const canvas = document.createElement("canvas");
@@ -133,9 +164,15 @@ export class Actor {
     return !!this.magic || this.flight.airborne;
   }
   jump() {
-    if (this.airborne || !this.vitals.jump()) return false;
+    if (this.magic || this.afloat || this.vitals.sp < jumpCost) return false;
+    if (this.flight.airborne) {
+      if (!this.flight.jumpAgain(this.abilities.takeoff)) return false;
+      return this.vitals.spendStamina(jumpCost);
+    }
+    this.vitals.spendStamina(jumpCost);
     this.combat.cancel();
-    this.jumpPeak = this.pos.y;
+    // Only the terrain drop counts toward fall damage.
+    this.jumpStartY = this.pos.y;
     this.eating.stop();
     const normal = groundNormal(this.pos.x, this.pos.z, this.onCloud);
     this.flight.launch(
@@ -156,7 +193,8 @@ export class Actor {
   ) {
     if (dir) {
       if (this.magic) {
-        dir.multiplyScalar(1.85);
+        // Keep the original 11.1 m/s flight ceiling independent of running speed.
+        dir.multiplyScalar(11.1 / standardAbilities.run);
         if (this.magic.landing) dir.setScalar(0);
       }
       if (!this.magic && !waypoint && (this.onCloud || this.layer === "sky"))
@@ -196,6 +234,9 @@ export class Actor {
       this.magic.steerLanding(this.pos, others ?? [], dt);
     } else if (dir) {
       const delta = this.velocity.clone().multiplyScalar(dt);
+      // Extend only the airborne displacement, leaving landing speed unchanged.
+      if (this.flight.airborne)
+        delta.multiplyScalar(jumpSettings.horizontalBoost);
       if (this.layer === "stars" && !this.airborne)
         this.current.carry(this.pos, dir, delta, dt, waypoint);
       else this.current.reset();
@@ -230,17 +271,20 @@ export class Actor {
         this.velocity.setScalar(0);
         vertical = 0;
       }
-    } else impact = this.flight.step(dt, previousY, floor);
+    } else {
+      const charging = this.flight.charging;
+      impact = this.flight.step(dt, previousY, floor);
+      if (charging && !this.flight.charging) audio.airJump();
+    }
     const water = this.afloat;
-    if (this.jumpPeak !== undefined) {
-      this.jumpPeak = Math.max(this.jumpPeak, previousY);
+    if (this.jumpStartY !== undefined) {
       if (!this.airborne) {
         if (!water)
           this.vitals.land(
-            this.jumpPeak - floor,
+            this.jumpStartY - floor,
             this.model.wardrobe.current.body === "armor",
           );
-        this.jumpPeak = undefined;
+        this.jumpStartY = undefined;
       }
     }
     if (water) {
@@ -279,10 +323,18 @@ export class Actor {
         this.up,
         !this.eating.kind && !water,
         !!this.magic,
+        this.flight.crouch,
+        this.restPose === "lying" || this.sleeping,
       );
     if (hitTest && (this.combat.busy || this.combat.step))
       this.combat.update(dt, hitTest);
-    if (!this.combat.busy && this.vitals.sp <= 50 && !water && !this.airborne) {
+    if (
+      !this.sleeping &&
+      !this.combat.busy &&
+      this.vitals.sp <= 50 &&
+      !water &&
+      !this.airborne
+    ) {
       const pant = (this.vitals.sp <= 20 ? 0.029 : 0.012) * Math.sin(t * 7);
       this.model.body.position.y += pant;
       this.model.head.rotation.x += pant * 2;
@@ -300,7 +352,17 @@ export class Actor {
         energyFor(this.eating.kind, this.model.spec.snack.favorite),
       );
     this.swimming.pose(t, dt, speed, water, this.submerged, this.wave > 0);
+    const rest = this.pose.recline;
+    this.shadow.scale.y = 1 + rest * 1.6;
+    this.shadow.position.z = -0.24 * rest;
+    const phase = (this.sleepTime / breathSeconds) % 1;
+    if (this.sleeping) {
+      const inhale = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+      this.model.torso.scale.z *= 1 + inhale * 0.063;
+      this.model.head.rotation.x += inhale * 0.052;
+    }
     this.model.body.updateMatrix();
+    this.signs?.(this.sleeping ? phase : undefined);
     this.model.legs.forEach((leg, i) => {
       const contact = this.contacts[i];
       contact.visible = !water;

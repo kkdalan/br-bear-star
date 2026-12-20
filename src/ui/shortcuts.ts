@@ -49,12 +49,12 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
       <div class="mix-options"></div>
       <h3>${keyboard}鍵盤配置</h3>
     </div>
-    <div class="shortcut-row" aria-hidden="true"><span></span><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span><span>吃東西</span></div>
+    <div class="shortcut-row" aria-hidden="true"><span></span><span>移動</span><span>跳躍</span><span>休息</span><span>揮手</span><span>吃東西</span></div>
     ${layouts
       .map(({ id, move, jump, sit, wave, eat }) => {
         const [j, s, w, b] = [jump, sit, wave, eat].map(keyLabel);
         return `<button type="button" class="shortcut-row" data-layout="${id}"
-        aria-label="${move}移動，${j} 跳躍，${s} 坐下，${w} 揮手，${b} 吃東西">
+        aria-label="${move}移動，${j} 跳躍，${s} 休息，${w} 揮手，${b} 吃東西">
         <span class="choice-mark"></span><span>${move}</span>
         <kbd>${j}</kbd><kbd>${s}</kbd><kbd>${w}</kbd><kbd>${b}</kbd></button>`;
       })

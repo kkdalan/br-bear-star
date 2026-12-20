@@ -85,13 +85,13 @@ export class Motion {
         this.cooldown = 0.24;
       }
     } else if (airborne && !previous.airborne) {
-      m.play(contact(), "effects", 0.61, rate);
+      m.play(contact(fx.walkingFeet), "effects", 0.34, rate);
       m.play(fx.leap, "effects", 1, rate);
     } else if (impact > 0 || (previous.airborne && !airborne)) {
       // Magic brakes to zero at touchdown, so it has no jump impact.
       const level = impact > 0 ? Math.min(1.21, 0.52 + impact * 0.109) : 0.95;
-      m.play(contact(), "effects", level, rate * 0.86);
-      if (!wet) m.play(fx.settle, "effects", 0.48, rate);
+      m.play(contact(), "effects", wet ? level : level * 0.44, rate);
+      if (!wet) m.play(fx.touchdown, "effects", level * 0.84, rate);
       this.cooldown = 0.128;
     } else if (
       !airborne &&
@@ -101,13 +101,23 @@ export class Motion {
     ) {
       const running = speed > 4;
       const level = 0.47 + Math.min(speed, 6) * 0.069;
+      const pan = step % 2 ? 0.135 : -0.135;
+      const texture = wet ? (running ? 1 : 0.76) : 0.13;
       m.play(
         contact(running ? fx.feet : fx.walkingFeet),
         "effects",
-        running ? level : level * 0.76,
+        level * texture,
         rate * (running ? 1.085 : 1.045),
-        step % 2 ? 0.135 : -0.135,
+        pan,
       );
+      if (!wet)
+        m.play(
+          fx.tiptoe,
+          "effects",
+          level * (running ? 0.74 : 0.92),
+          pitch * (step % 2 ? 1.1 : 0.88),
+          pan,
+        );
       this.cooldown = 0.126;
     }
     this.moving = moving;

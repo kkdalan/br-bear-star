@@ -2,7 +2,7 @@ import { levels, type Channel } from "./levels";
 import { hz, type Voice } from "./synth";
 
 type Bus = Channel | "ui";
-type Track = { output: GainNode; source: AudioBufferSourceNode };
+export type Track = { output: GainNode; source: AudioBufferSourceNode };
 
 // One context per game. The cache is keyed by fixed voice factories, never
 // by pitch, position or actor, so a long walk doesn't grow a sample library.
@@ -129,6 +129,7 @@ export class Mixer {
     source.connect(output);
     this.pan(output, this.buses[bus], pan);
     source.start(Math.max(at, this.now));
+    return {source, output};
   }
   // Cross-fade independent layers. Never start a new loop on a region change.
   bed(voice: Voice, level: number, smoothing = 0.24) {

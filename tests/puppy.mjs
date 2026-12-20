@@ -54,7 +54,7 @@ export async function checkPuppy(page) {
   await actions.getByRole("button", { name: "跳躍" }).click();
   await wait(() => game.actors[2].h > 0.32);
   await wait(() => game.actors[2].h === 0);
-  await actions.getByRole("button", { name: "坐下" }).click();
+  await actions.getByRole("button", { name: "休息" }).click();
   await actions.getByRole("button", { name: "揮手" }).click();
   await wait(
     () => game.actors[2].pose.sit > 0.92 && game.actors[2].pose.wave > 0.82,

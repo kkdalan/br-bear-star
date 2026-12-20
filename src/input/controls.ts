@@ -53,6 +53,7 @@ export function setup(
   action: (key: string) => void,
   paused: () => boolean,
   swimming: () => boolean,
+  reclining: () => boolean,
 ) {
   // In water the first stroke starts on contact, even for a very short tap.
   for (const command of ["jump", "sit"]) {
@@ -87,7 +88,9 @@ export function setup(
     if (e.code === "Space" || e.code === "Tab" || buttons.has(e.code))
       e.preventDefault();
     if (e.repeat) return;
-    const command = commandFor(e.code);
+    // In WASD, S still walks backward until the player is lying down.
+    const command =
+      e.code === "KeyS" && reclining() ? "sit" : commandFor(e.code);
     if (command !== e.code) {
       if ((command === "jump" || command === "sit") && swimming())
         swimHolds.set(e.code, command);

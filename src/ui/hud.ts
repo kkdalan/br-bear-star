@@ -65,7 +65,7 @@ export function hud(action: (key: string) => void) {
     ["jump", "跳躍", "M12 16V3m-6 6 6-6 6 6M6 17q-8 4 6 4t6-4"],
     [
       "sit",
-      "坐下",
+      "休息",
       "M5 6h14v6H5zM3 15h18v2H3zM6 17v4m12-4v4M8 6V4m8 2V4M8 12v3m8-3v3",
     ],
     [
@@ -123,9 +123,13 @@ export function hud(action: (key: string) => void) {
     path: button.querySelector("path")!.getAttribute("d")!,
     label: button.getAttribute("aria-label")!,
   }));
-  let last = "ground";
-  function water(swimming: boolean, flying: boolean) {
-    const mode = flying ? "air" : swimming ? "water" : "ground";
+  let last = "standing";
+  function water(
+    swimming: boolean,
+    flying: boolean,
+    rest: import("../characters/vitals").RestPose,
+  ) {
+    const mode = flying ? "air" : swimming ? "water" : rest;
     if (mode === last) return;
     last = mode;
     flight.querySelector("span")!.textContent = flying ? "降落" : "起飛";
@@ -148,7 +152,17 @@ export function hud(action: (key: string) => void) {
                 ? "M12 16V3m-6 6 6-6 6 6M3 20q2-3 5 0t5 0t5 0t4 0"
                 : "M12 8v13m-6-6 6 6 6-6M3 4q2-3 5 0t5 0t5 0t4 0",
             }
-          : original[index];
+          : !up && rest !== "standing"
+            ? {
+                path: original[index].path,
+                label:
+                  rest === "sleeping"
+                    ? "起床"
+                    : rest === "lying"
+                      ? "睡覺"
+                      : "躺下",
+              }
+            : original[index];
       button.querySelector("path")!.setAttribute("d", path);
       button.setAttribute("aria-label", label);
       button.childNodes[1].textContent = label;

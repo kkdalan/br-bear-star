@@ -1,5 +1,25 @@
-import { Clip, vary, type Voice } from "./synth";
+import { Clip, hz, vary, type Voice } from "./synth";
 import type { SnackKind } from "../food/menu";
+
+// A fluttering inhale followed by a soft, airy whistle.
+export const snore: Voice = () => {
+  const c = new Clip(2.9)
+    .air(0, 1.55, 95, 660, 0.36, 0.48, 1.6)
+    .air(0.06, 1.32, 680, 1740, 0.11, 0.46, 2)
+    .air(1.68, 1.12, 240, 1270, 0.2, 0.22)
+    .note(1.76, 0.78, 525, 385, 0.03, 0.16);
+  for (let i = 0; i < 1.55 * hz; i++) {
+    const t = i / hz;
+    const envelope = Math.sin((Math.PI * t) / 1.55) ** 1.25;
+    const flutter = 0.58 + 0.42 * Math.cos(2 * Math.PI * (17 * t + 2 * t * t));
+    const phase = 2 * Math.PI * (108 * t + 6 * t * t);
+    c.data[i] =
+      (c.data[i] +
+        envelope * (0.13 * Math.sin(phase) + 0.065 * Math.sin(2 * phase))) *
+      flutter;
+  }
+  return c;
+};
 
 // A plush paw compresses before the lighter toe rub. Swap the upper texture
 // and the resonant part of the contact independently for each surface.
@@ -60,11 +80,23 @@ export const feet = pawSounds(pad);
 export const walkingFeet = pawSounds(lightPad);
 export type Surface = keyof typeof feet;
 
+// The same rounded fundamental and soft third harmonic tie the three cues together.
+export const tiptoe = () =>
+  new Clip(0.135)
+    .note(0, 0.048, 295, 740, 0.124, 0.004, 1.4, 1.8)
+    .note(0.019, 0.11, 715, 415, 0.094, 0.009, 4, 2.5)
+    .note(0, 0.058, 885, 2220, 0.019, 0.004, 4, 1.8);
+export const touchdown = () =>
+  new Clip(0.245)
+    .note(0, 0.136, 659, 262, 0.154, 0.005, 3, 2.1)
+    .note(0, 0.093, 1977, 786, 0.026, 0.003, 4, 2.1)
+    .note(0.087, 0.152, 262, 392, 0.098, 0.007, 4, 2);
 export const leap = () =>
-  new Clip(0.34)
-    .air(0, 0.22, 160, 905, 0.43, 0.047)
-    .air(0.027, 0.24, 620, 2650, 0.23, 0.032)
-    .note(0.007, 0.2, 171, 375, 0.12, 0.018, 4, 0.73);
+  new Clip(0.29)
+    .note(0, 0.058, 494, 330, 0.115, 0.004, 2)
+    .note(0.035, 0.185, 330, 988, 0.153, 0.012, 1.9, 1.6)
+    .note(0.035, 0.16, 990, 2964, 0.028, 0.009, 3, 1.6)
+    .note(0.153, 0.13, 988, 1319, 0.077, 0.008, 4, 2);
 export const settle = () => pad(88).air(0.034, 0.27, 240, 1270, 0.42, 0.043);
 export const cloth = () =>
   new Clip(0.36)

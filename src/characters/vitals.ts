@@ -1,6 +1,8 @@
 import type { SnackKind } from "../food/menu";
 
+export type RestPose = "standing" | "sitting" | "lying" | "sleeping";
 export const maximum = 100;
+export const attackCost = 5;
 export const jumpCost = 6;
 export const flightCost = { start: 5, hover: 1, move: 2, climb: 3, descend: 1 };
 const foodEnergy: Record<SnackKind, number> = {
@@ -59,27 +61,35 @@ export class Vitals {
   get pace() {
     return this.sp <= 0 ? 0 : this.sp <= 20 ? 0.55 : 1;
   }
-  private exert(cost: number) {
-    this.sp = Math.max(0, this.sp - cost);
+  startAttack() {
+    return this.spendStamina(attackCost);
+  }
+  spendStamina(cost: number) {
+    if (cost <= 0 || this.sp < cost) return false;
+    this.sp -= cost;
     if (this.sp < 1e-7) this.sp = 0;
     this.recoveryDelay = 3;
-  }
-  spendStamina(amount: number) {
-    if (this.sp < amount) return false;
-    this.exert(amount);
     return true;
   }
-  jump() {
-    return this.spendStamina(jumpCost);
-  }
-  tick(dt: number, effort: number, resting: boolean, sitting: boolean) {
+  tick(dt: number, resting: boolean, pose: RestPose, effort = 0) {
     if (effort > 0 && this.sp > 0) {
-      this.exert(effort * dt);
+      this.spendStamina(Math.min(this.sp, dt * effort));
       return;
     }
-    if (sitting) this.replenish("mp", dt);
+    if (pose === "sleeping") {
+      this.recoveryDelay = 0;
+      this.replenish("hp", 5 * dt);
+      this.replenish("mp", 5 * dt);
+      this.replenish("sp", 25 * dt);
+      return;
+    }
+    if (pose !== "standing") this.replenish("mp", dt);
     const idle = Math.max(0, dt - this.recoveryDelay);
     this.recoveryDelay = Math.max(0, this.recoveryDelay - dt);
-    if (resting && idle > 0) this.replenish("sp", idle * (sitting ? 6 : 3));
+    if (!resting) return;
+    // Sitting and lying down bypass the recovery delay.
+    const gain =
+      pose === "standing" ? idle * 3 : dt * (pose === "lying" ? 20 : 12);
+    this.replenish("sp", gain);
   }
 }

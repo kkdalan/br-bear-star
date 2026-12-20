@@ -188,18 +188,21 @@ async function actions(url) {
   await wait(() => heard.length >= 3);
   await page.keyboard.up("ArrowUp");
   const step = await page.evaluate(() => heard.find((v) => v.walking));
+  assert((await cues()).includes("tiptoe"));
   assert(step && step.level > 0 && step.level < 0.6);
   await wait(() => game.actors[0].velocity.length() < 0.08);
   await clear();
   await key("Space");
+  await wait(() => heard.some((v) => v.name === "leap"));
   await key("Space");
-  await wait(() => heard.some((v) => v.name === "settle"));
+  await key("Space");
+  await wait(() => heard.some((v) => v.name === "touchdown"));
   const landing = await page.evaluate(
-    () => heard[heard.findIndex((v) => v.name === "settle") - 1],
+    () => heard[heard.findIndex((v) => v.name === "touchdown") - 1],
   );
   assert(landing && !landing.walking && landing.level > step.level);
-  assert.equal((await cues()).filter((v) => v === "leap").length, 1);
-  assert.equal((await cues()).filter((v) => v === "settle").length, 1);
+  assert.equal((await cues()).filter((v) => v === "leap").length, 2);
+  assert.equal((await cues()).filter((v) => v === "touchdown").length, 1);
   for (const kind of ["chicken", "onigiri", "matcha", "drink"]) {
     await key("b");
     await page.click("[data-food=" + kind + "]");

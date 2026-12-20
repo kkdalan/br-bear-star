@@ -111,6 +111,12 @@ try {
   await press("1");
   assert.equal(await page.evaluate(() => game.active), 0);
   await press("s");
+  await wait(() => game.actors[0].pose.recline > 0.98);
+  await press("s");
+  await wait(() => game.actors[0].sleeping);
+  await press("Space");
+  assert(await page.evaluate(() => game.actors[0].sleeping && !game.actors[0].airborne));
+  await press("s");
   await wait(() => game.actors[0].pose.sit < 0.01);
   await press("j");
   await wait(() => game.actors[0].h > 0.45);
@@ -132,6 +138,12 @@ try {
     () => game.actors[0].pose.sit > 0.9 && game.actors[0].pose.wave > 0.8,
   );
   assert.deepEqual(await positions(), stopped);
+  await press("s");
+  await wait(() => game.actors[0].pose.recline > 0.98);
+  await press("s");
+  await wait(() => game.actors[0].sleeping);
+  await press("Space");
+  assert(await page.evaluate(() => game.actors[0].sleeping && !game.actors[0].airborne));
   await press("s");
   await wait(() => game.actors[0].pose.sit < 0.01);
   await page.reload();

@@ -3,7 +3,7 @@ export const actions = [
   "走路",
   "小跑",
   "跳躍",
-  "坐下",
+  "休息",
   "揮手",
   "吃東西",
 ];
@@ -23,9 +23,10 @@ export const arrowPace = {
 };
 
 export const jumpSettings = {
-  gravity: 9.81,
-  takeoffSpeed: 4,
-  fallGravityScale: 4,
+  gravity: 28.8,
+  takeoffSpeed: 14.4,
+  fallGravityScale: 2.56,
+  horizontalBoost: 1.3,
   airSteering: 3.5,
   airDrag: 0.45,
 };

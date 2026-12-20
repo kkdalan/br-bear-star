@@ -47,7 +47,7 @@ export function guard() {
       riposte = 0;
       tapped = held = parry = false;
     },
-    contact(a: Actor, incoming: Vector3, heavy: boolean) {
+    contact(a: Actor, incoming: Vector3) {
       const yaw = a.model.root.rotation.y;
       if (
         !held ||
@@ -59,9 +59,7 @@ export function guard() {
         held = parry = false;
         return "parry";
       }
-      if (a.vitals.spendStamina(heavy ? 14 : 5)) return "block";
-      held = parry = false;
-      return "break";
+      return "block";
     },
     update(a: Actor, dt: number) {
       cooldown = Math.max(0, cooldown - dt);

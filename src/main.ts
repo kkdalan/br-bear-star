@@ -1,10 +1,9 @@
-import { dodgeCost } from "./animation/dodge";
 import { encounter } from "./animation/encounter";
 import { recovery } from "./animation/recovery";
 import { contents } from "./items/inventory";
 import { flightStars } from "./animation/flightStars";
 import { vitalHud } from "./ui/vitals";
-import { jumpCost, flightCost } from "./characters/vitals";
+import { attackCost, flightCost, jumpCost } from "./characters/vitals";
 import { footprints } from "./render/footprints";
 import { starFlight } from "./animation/starFlight";
 import { placePortal } from "./animation/portal";
@@ -293,6 +292,7 @@ function offerSnack(kind: SnackKind) {
   const hero = actors[active];
   if (!hero.supplies.count(kind) || hero.afloat || hero.airborne) return;
   hero.wave = 0;
+  if (hero.restPose === "lying") hero.sitting = true;
   hero.eating.start(kind, orbit.yaw);
 }
 const snacks = snackTray(renderer, offerSnack);
@@ -325,6 +325,13 @@ function action(k: string) {
     return;
   }
   if (map.open) return;
+  if (actors[active].sleeping && k !== "Tab" && !k.startsWith("Digit")) {
+    if (k === "sit") {
+      clearInput();
+      actors[active].cycleRest();
+    } else statusHud.notify("按休息鍵起床");
+    return;
+  }
   if ((enemy.locked || actors[active].dodge.busy) && k !== "Tab") return;
   if (k === "KeyC") {
     const a = actors[active];
@@ -337,9 +344,7 @@ function action(k: string) {
   }
   if (k === "KeyZ") {
     const a = actors[active];
-    if (a.vitals.sp < dodgeCost)
-      statusHud.notify("閃避需要 " + dodgeCost + " SP");
-    else if (a.dodge.start(a, input(orbit.yaw, a.abilities))) walk.cancel();
+    if (a.dodge.start(a, input(orbit.yaw, a.abilities))) walk.cancel();
     return;
   }
   if (actors[active].guard.held && k !== "Tab") return;
@@ -364,7 +369,12 @@ function action(k: string) {
   const actor = actors[active];
   if (k === "KeyX") {
     if (actor.airborne || actor.afloat || actor.eating.kind) return;
-    if (!actor.combat.press()) {
+    const attack = actor.combat.press();
+    if (attack === "tired") {
+      statusHud.notify("攻擊需要 " + attackCost + " SP");
+      return;
+    }
+    if (!attack) {
       statusHud.notify("請收起武器，或裝備短劍、長劍");
       return;
     }
@@ -411,17 +421,17 @@ function action(k: string) {
   }
   if (k === "sit") {
     walk.cancel();
-    actors[active].sitting = !actors[active].sitting;
+    actor.cycleRest();
   }
   if (k === "wave") {
     actors[active].eating.stop();
-    actors[active].wave = 1.85;
+    if (actor.restPose === "lying") actor.sitting = true;
+    actor.wave = 1.85;
   }
   if (k === "jump") {
-    if (!actor.airborne) {
-      if (actor.jump()) actor.sitting = false;
-      else statusHud.notify("跳躍需要 " + jumpCost + " SP");
-    }
+    if (actor.jump()) actor.sitting = false;
+    else if (actor.vitals.sp < jumpCost)
+      statusHud.notify("跳躍需要 " + jumpCost + " SP");
   }
   if (k === "KeyV") {
     orbit.yaw = 0;
@@ -489,6 +499,7 @@ const clearInput = setup(
   action,
   () => paused() || travel.busy,
   () => actors[active].afloat || !!actors[active].magic,
+  () => actors[active].restPose === "lying" || actors[active].sleeping,
 );
 const cancelPointer = scenePointer(
   canvas,
@@ -498,7 +509,7 @@ const cancelPointer = scenePointer(
   scenery,
   selectActor,
   (point, cloud) => {
-    if (travel.busy || paused()) return;
+    if (travel.busy || paused() || actors[active].sleeping) return;
     walk.start(actors[active], point, others, cloud);
     if (walk.target) audio.tap();
   },
@@ -617,7 +628,13 @@ function frame(now: number) {
       ? new T.Vector3()
       : input(orbit.yaw, hero.abilities);
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
-  if (hero.combat.busy || hero.dodge.busy || hero.guard.held || enemy.locked) {
+  if (
+    hero.sleeping ||
+    hero.combat.busy ||
+    hero.dodge.busy ||
+    hero.guard.held ||
+    enemy.locked
+  ) {
     walk.cancel();
     dir.setScalar(0);
     hero.velocity.setScalar(0);
@@ -626,11 +643,11 @@ function frame(now: number) {
     const { walk, run } = hero.abilities;
     dir.clampLength(0, walk + (run - walk) * hero.vitals.pace);
   }
+  const sprint = dir.length() > hero.abilities.walk + 0.05;
+  const wasSwimming = hero.afloat;
+  const diving = wasSwimming && swimAxis() < 0;
   if (!travel.busy) rescue.remember(hero);
   const wasFlying = !!hero.magic;
-  const wasSwimming = hero.afloat;
-  const wasDiving = wasSwimming && swimAxis() < 0;
-  const sprint = dir.length() > hero.abilities.walk + 0.05;
   const startX = hero.pos.x,
     startZ = hero.pos.z;
   if (dir.lengthSq() > 0.001) {
@@ -638,6 +655,10 @@ function frame(now: number) {
     hero.eating.stop();
   }
   actors.forEach((actor, i) => {
+    if (actor.sleeping) {
+      actor.sleepTime += dt;
+      actor.vitals.tick(dt, true, actor.restPose);
+    }
     if (actor.layer !== hero.layer) return;
     const t = time + i * 0.56;
     if (i === active) {
@@ -692,7 +713,8 @@ function frame(now: number) {
     else actor.tick(t, dt);
   });
   if (
-    (hero.sitting || hero.wave > 0 || hero.eating.kind) &&
+    !hero.sitting &&
+    (hero.wave > 0 || hero.eating.kind) &&
     dir.lengthSq() === 0
   ) {
     const root = hero.model.root;
@@ -701,22 +723,22 @@ function frame(now: number) {
     root.rotation.y +=
       Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9));
   }
-  if (!travel.busy && !wasFlying) {
+  if (!travel.busy && !wasFlying && !hero.sleeping) {
     const moving =
       Math.hypot(hero.pos.x - startX, hero.pos.z - startZ) > 0.1 * dt;
     const effort =
       (sprint && moving && !hero.airborne ? (wasSwimming ? 5 : 4) : 0) +
-      (wasDiving ? 2 : 0);
+      (diving ? 2 : 0);
     hero.vitals.tick(
       dt,
-      effort,
       !moving &&
         !hero.guard.held &&
         !hero.dodge.busy &&
         !hero.airborne &&
         !hero.eating.kind &&
         !swimAxis(),
-      hero.sitting,
+      hero.restPose,
+      effort,
     );
   }
   if (!travel.busy && dir.lengthSq() > 0.001) {
@@ -753,7 +775,7 @@ function frame(now: number) {
   trackPaws(hero, time, dt, travel.busy);
   const swimming = hero.afloat;
   if (!swimming && !hero.magic) clearSwim();
-  select.water(swimming, !!hero.magic);
+  select.water(swimming, !!hero.magic, hero.restPose);
   journal.books[hero.layer].visit(hero.mapPosition.x, hero.mapPosition.z);
   // Apply the cinematic motion only while rendering. Save data, physics
   // and the return point keep the character's actual ground position.

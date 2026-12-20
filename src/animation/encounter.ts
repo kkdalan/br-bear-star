@@ -135,7 +135,7 @@ export function mushroom(
     if (back.lengthSq() < 0.001) back.subVectors(goal, start).setY(0);
     if (back.lengthSq() < 0.001) back.z = 1;
     back.normalize();
-    const defense = a.guard.contact(a, back, heavy);
+    const defense = a.guard.contact(a, back);
     blocked = defense === "block";
     parried = defense === "parry";
     if (parried) {
@@ -160,9 +160,8 @@ export function mushroom(
     a.combat.cancel();
     if (blocked) {
       audio.deflect(false);
-      notify(heavy ? "防住重擊　−14 SP" : "防禦　−5 SP");
+      notify(heavy ? "防住重擊" : "防禦成功");
     } else {
-      if (defense === "break") notify("體力不足，防禦被打破了");
       a.guard.release();
       a.vitals.damage(
         (heavy ? 18 : 8) *
@@ -568,13 +567,13 @@ export function encounter(
     if (
       target &&
       !target.locked &&
-      (!target.hp ||
+      (a.sleeping || !target.hp ||
         a.afloat ||
         a.magic ||
         target.home.distanceToSquared(a.pos) > 8.5 ** 2)
     )
       target = undefined;
-    if (!target && !a.airborne && !a.afloat && a.vitals.hp > 0) {
+    if (!target && !a.sleeping && !a.airborne && !a.afloat && a.vitals.hp > 0) {
       let best = 4.29 ** 2;
       for (const m of pack) {
         if (!m.hp || m.state === "retreat") continue;

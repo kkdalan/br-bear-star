@@ -5,7 +5,6 @@ import { heightAt } from "../world/layout";
 import { seaLevel } from "../world/regions/lagoon/basin";
 import { audio } from "../audio/gameAudio";
 
-export const dodgeCost = 12;
 const duration = 0.37;
 const ease = (t: number) => MathUtils.smootherstep(t, 0, 0.3);
 export function dodge() {
@@ -29,8 +28,7 @@ export function dodge() {
         a.airborne ||
         a.afloat ||
         a.onCloud ||
-        a.layer !== "surface" ||
-        a.vitals.sp < dodgeCost
+        a.layer !== "surface"
       )
         return false;
       const facing = a.model.root.rotation.y;
@@ -44,7 +42,6 @@ export function dodge() {
       a.wave = 0;
       a.velocity.setScalar(0);
       a.guard.release();
-      a.vitals.spendStamina(dodgeCost);
       elapsed = 0;
       recovery = 0.63;
       audio.swing(0, 2);

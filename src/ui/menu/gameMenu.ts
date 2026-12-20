@@ -199,8 +199,8 @@ export function gameMenu(game: GameActions) {
         "</h2></div><p>" +
         d.note +
         "</p>";
-      primary.disabled = false;
-      primary.innerHTML = "出發" + icon("arrow");
+      primary.disabled = game.actors[active].sleeping;
+      primary.innerHTML = primary.disabled ? "請先按休息鍵起床" : "出發" + icon("arrow");
       return;
     }
     viewer ??= showcase(find<HTMLCanvasElement>(".showcase canvas"));
@@ -294,6 +294,8 @@ export function gameMenu(game: GameActions) {
                 game.actors[active].airborne || game.actors[active].afloat,
               offerSnack: game.offerSnack,
             });
+      if (game.actors[active].sleeping && itemAction.inWorld)
+        itemAction = { label: "請先按休息鍵起床" };
       primary.disabled = !itemAction.use;
       action = itemAction.label;
     }

@@ -1,6 +1,7 @@
 import type { Actor } from "../characters/controller";
 import type { Passage } from "../world/regions/types";
-import { Mixer } from "./mixer";
+import { breathSeconds } from "../animation/sleep";
+import { Mixer, type Track } from "./mixer";
 import { Nature } from "./nature";
 import { Motion } from "./motion";
 import { Music } from "./music";
@@ -11,6 +12,7 @@ import {
   smack,
   ringHit,
   hop,
+  leap,
   coil,
   launch,
   clang,
@@ -20,6 +22,7 @@ import {
   paddle,
   portalRise,
   portalOpen,
+  snore,
   soaring,
   sparkle,
   splash,
@@ -138,6 +141,9 @@ class GameAudio {
     // The entrance pauses world audio. Both buses follow the effects slider.
     this.mix?.play(phase === "rise" ? portalRise : portalOpen, "ui", 0.9);
   }
+  airJump() {
+    this.mix?.play(leap, "effects", 0.92, 1.28);
+  }
   potion() {
     const mix = this.mix;
     if (!mix) return;
@@ -166,10 +172,34 @@ class GameAudio {
     }
   }
 
+  private sleeper?: Actor;
+  private snoreCycle = -1;
+  private breath?: Track;
+
+  private sleepSound(hero: Actor, paused: boolean) {
+    const mix = this.mix;
+    if (!mix) return;
+    const cycle =
+      hero.sleeping && !paused && !levels.muted && levels.effects > 0
+        ? Math.floor(hero.sleepTime / breathSeconds)
+        : -1;
+    if (this.sleeper === hero && cycle === this.snoreCycle) return;
+    this.sleeper = hero;
+    this.snoreCycle = cycle;
+    if (this.breath) {
+      this.breath.output.gain.setTargetAtTime(0, mix.now, 0.012);
+      this.breath.source.stop(mix.now + 0.06);
+      this.breath = undefined;
+    }
+    if (cycle >= 0)
+      this.breath = mix.play(snore, "effects", 0.8, 1 / hero.model.spec.scale);
+  }
+
   background(hero: Actor, minutes: number, paused: boolean) {
     const mix = this.mix;
     if (!mix || document.hidden) return;
     mix.pause(paused);
+    this.sleepSound(hero, paused);
     mix.underwater(hero.submerged);
     if (levels.muted || mix.ctx.state !== "running") return;
     this.nature?.update(

@@ -23,8 +23,8 @@ export async function checkJump(page) {
       if (coast) dir.setScalar(0);
       actor.jump();
       const initial = actor.up;
-      const toApex = initial / 9.81;
-      const apex = y + initial ** 2 / (2 * 9.81);
+      const toApex = initial / 28.8;
+      const apex = y + initial ** 2 / (2 * 28.8);
       let peak = 0,
         error = 0,
         elapsed = 0;
@@ -44,9 +44,8 @@ export async function checkJump(page) {
         if (actor.pos.y < floor) throw new Error("underground");
         if (actor.h === 0) break;
         peak = Math.max(peak, actor.pos.y - y);
-        if (frame === 5) actor.jump(); // Airborne input cannot restart the arc.
         const offset = elapsed - toApex;
-        const acceleration = offset < 0 ? 9.81 : 9.81 * 4;
+        const acceleration = offset < 0 ? 28.8 : 28.8 * 2.56;
         error = Math.max(
           error,
           Math.abs(actor.up + acceleration * offset),
@@ -64,31 +63,68 @@ export async function checkJump(page) {
           actor.pos.y === heightAt(actor.pos.x, actor.pos.z),
       };
     }
+    const hp = actor.vitals.hp;
+    const savedVitals = actor.vitals.snapshot();
+    actor.vitals.restore({ ...savedVitals, sp: 100 });
+    for (const fps of [30, 60, 120]) {
+      const sp = actor.vitals.sp;
+      actor.pos.set(0, heightAt(0, 3), 3);
+      actor.velocity.setScalar(0);
+      const idle = actor.velocity.clone();
+      if (!actor.jump()) throw new Error("first jump");
+      let peak = 0;
+      for (let frame = 0; frame < fps * 2 && actor.airborne; frame++) {
+        if (frame === fps / 2 && !actor.jump()) throw new Error("second jump");
+        if (frame === fps / 2 + 2 && actor.jump())
+          throw new Error("third jump");
+        actor.tick(frame / fps, 1 / fps, idle);
+        if (
+          frame === fps / 2 + Math.round(fps * 0.1) - 1 &&
+          (actor.h > 3.61 || actor.model.body.scale.y > 0.93)
+        )
+          throw new Error("missing second jump crouch");
+        peak = Math.max(peak, actor.h);
+      }
+      if (
+        actor.airborne ||
+        Math.abs(peak - 7.2) > 0.002 ||
+        actor.vitals.sp !== sp - 12
+      )
+        throw new Error("double jump at " + fps + " Hz: " + peak);
+    }
     const flat = [30, 60, 120].map((fps) => simulate(fps, 0, 3, 0));
-    const coast = simulate(60, 0, 3, 6, true);
+    if (actor.vitals.hp !== hp) throw new Error("flat jump damage");
+    // Leave enough open ground for the extended arc before the next obstacle.
+    const coast = simulate(60, -4, 3, actor.abilities.run, true);
+    const sprint = simulate(60, -4, 3, actor.abilities.run);
     const uphill = simulate(60, -6.8, 8, -6);
     const downhill = simulate(60, -9, 8, 6);
+    actor.vitals.restore(savedVitals);
     actor.pos.copy(saved);
     actor.velocity.setScalar(0);
     actor.model.root.rotation.y = heading;
-    return { flat, coast, uphill, downhill };
+    return { flat, coast, sprint, uphill, downhill };
   });
-  const { flat, coast, uphill, downhill } = result;
-  for (const run of [...flat, coast, uphill, downhill]) {
+  const { flat, coast, sprint, uphill, downhill } = result;
+  for (const run of [...flat, coast, sprint, uphill, downhill]) {
     assert(run.grounded && run.error < 1e-8, JSON.stringify(run));
   }
   for (const [index, fps] of [30, 60, 120].entries()) {
     const { peak, elapsed } = flat[index];
-    const ascent = 4 / 9.81;
-    const descent = ascent / Math.sqrt(4);
-    assert(Math.abs(peak - 4 ** 2 / (2 * 9.81)) < 0.002);
+    const ascent = 0.5;
+    const descent = ascent / Math.sqrt(2.56);
+    assert(Math.abs(peak - 3.6) < 0.002);
     assert(elapsed >= ascent + descent && elapsed < ascent + descent + 1 / fps);
-    assert(peak > 0.8 && elapsed - ascent < 0.25);
+    assert(peak > 3 && elapsed - ascent < 0.36);
   }
-  assert(coast.distance > 3 && coast.distance < 4.5);
+  assert(
+    sprint.distance > 7.3 && sprint.distance < 7.5,
+    JSON.stringify(sprint),
+  );
+  assert(coast.distance > 5.8 && coast.distance < 6.5, JSON.stringify(coast));
   assert(uphill.elapsed > 0.2 && uphill.elapsed < flat[1].elapsed);
   assert(downhill.elapsed > flat[1].elapsed);
   console.log(
-    "PASS: higher jump and faster descent at 30/60/120 Hz, no double jump, momentum, slope landing and framing",
+    "PASS: higher jump and faster descent at 30/60/120 Hz, double jump and third jump rejection, momentum, slope landing and framing",
   );
 }

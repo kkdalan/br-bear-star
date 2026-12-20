@@ -18,6 +18,7 @@ export class Orbit {
   distance = 9;
   groupWidth = 4.8;
   private lift = 0;
+  private jumping = false;
   get scenic() {
     return this.pitch < -0.14 || this.pitch > 1.01;
   }
@@ -145,7 +146,7 @@ export class Orbit {
           2.28;
     // Leave room for a small hop without bobbing. On a downhill leap, track
     // the plush instead of dropping the camera with the ground underneath it.
-    const headroom = 0.55 * (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.6));
+    const headroom = 0.24 * (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.6));
     const rise = Math.max(0, clearance - headroom);
     const floor = heightAt(target.x, target.z, onCloud);
     // Follow the swimmer at the waterline instead of sinking with the seabed.
@@ -159,6 +160,14 @@ export class Orbit {
       new T.Vector3(target.x, focusY, target.z),
       1 - Math.exp(-dt * (flying ? 13 : 6)),
     );
+    // Keep a high jump in frame without changing horizontal tracking.
+    if ((clearance > 0 || this.jumping) && !flying)
+      this.center.y = T.MathUtils.clamp(
+        this.center.y,
+        focusY - 0.35,
+        focusY + 0.3,
+      );
+    this.jumping = clearance > 0 && !flying;
     // Catch a fast downhill landing without speeding up horizontal tracking.
     if (clearance > 0 && this.center.y > focusY)
       this.center.y = T.MathUtils.damp(

@@ -75,7 +75,7 @@ export async function checkMovement(page) {
   await wait(
     () => game.actors[0].velocity.x < -3.8 && game.actors[0].velocity.z < -3.8,
   );
-  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 6.001));
+  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 7.001));
   await page.keyboard.up("Shift");
   await page.keyboard.up("ArrowUp");
   await page.keyboard.up("ArrowLeft");
@@ -87,7 +87,7 @@ export async function checkMovement(page) {
   assert((await position())[0] > before[0] + 0.17);
   await page.hover("#ArrowDown");
   await page.mouse.down();
-  await wait(() => game.actors[0].velocity.z > 5.7);
+  await wait(() => game.actors[0].velocity.z > 6.7);
   await page.mouse.move(400, 500);
   await page.mouse.up();
   await idle();
@@ -95,17 +95,17 @@ export async function checkMovement(page) {
   // through a diagonal keeps that speed, releasing every arrow resets it.
   await place(-1, 0);
   await page.keyboard.down("ArrowUp");
-  await wait(() => game.actors[0].velocity.z < -5.7);
+  await wait(() => game.actors[0].velocity.z < -6.7);
   await page.keyboard.down("ArrowLeft");
   await wait(() => game.actors[0].velocity.x < -3.85);
-  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 6.001));
+  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 7.001));
   await page.keyboard.up("ArrowUp");
-  await wait(() => game.actors[0].velocity.x < -5.7);
+  await wait(() => game.actors[0].velocity.x < -6.7);
   await page.keyboard.up("ArrowLeft");
   await idle();
   await page.keyboard.down("ArrowRight");
   await wait(() => game.actors[0].velocity.x > 2.5);
-  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 3.05));
+  assert(await page.evaluate(() => game.actors[0].velocity.length() <= 3.55));
   await page.keyboard.up("ArrowRight");
   await idle();
   console.log(

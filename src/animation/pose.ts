@@ -19,6 +19,8 @@ export class Pose {
   phase = 0;
   stride = 0;
   sit = 0;
+  recline = 0;
+  private restProgress = 0;
   wave = 0;
   air = 0;
   update(
@@ -32,6 +34,8 @@ export class Pose {
     verticalSpeed: number,
     atRest = true,
     flying = false,
+    crouch = 0,
+    lying = false,
   ) {
     const grown = f.wardrobe.current.grown;
     const grownCat = grown && f.spec.id === "cat";
@@ -62,6 +66,12 @@ export class Pose {
     this.drive = flying
       ? MathUtils.damp(this.drive, Math.min(1, speed / 11), 7, dt)
       : 0;
+    this.restProgress = MathUtils.clamp(
+      this.restProgress + dt * (lying ? 1.85 : seated ? -3 : -5),
+      0,
+      1,
+    );
+    this.recline = MathUtils.smoothstep(this.restProgress, 0, 1);
     this.sit = smooth(this.sit, +seated);
     this.air = MathUtils.smoothstep(height, 0, 0.32);
     this.wave = smooth(this.wave, +waving);
@@ -86,11 +96,13 @@ export class Pose {
         rest,
       ),
       step = Math.sin(p) * k;
-    const { pressure, pitch, roll, pet } = this.stuffing.update(
-      dt,
-      speed,
-      step,
-    );
+    const {
+      pressure: basePressure,
+      pitch,
+      roll,
+      pet,
+    } = this.stuffing.update(dt, speed, step);
+    const pressure = basePressure + 0.135 * crouch;
     f.body.scale.set(1 + pressure * 0.43, 1 - pressure, 1 + pressure * 0.43);
     f.head.position.y =
       headLift + f.spec.headHeight - pressure * 0.18 - 0.04 * sigh;
@@ -98,14 +110,15 @@ export class Pose {
     f.body.position.z = 0;
     f.body.position.y =
       (length - 1) * (foot.drop + foot.height) * (1 - s) +
-      0.005 +
+      0.005 -
+      0.14 * crouch +
       0.006 * breath +
       0.032 * k * Math.cos(p * 2) -
       s * 0.285 +
       (1 - s) * (foot.drop + foot.height - foot.hip);
     f.body.rotation.y = 0;
     f.body.rotation.z = 0.059 * step + 0.012 * Math.sin(t * 1.7);
-    f.body.rotation.x = 0.072 * k - 0.07 * s;
+    f.body.rotation.x = 0.072 * k - 0.07 * s + 0.12 * crouch;
     f.head.rotation.set(
       pitch -
         0.035 +
@@ -138,13 +151,15 @@ export class Pose {
         0.024 * s -
         sway * (1 - a) +
         0.07 * tuck +
+        0.11 * crouch +
         (1 - s) *
           (1 - a) *
           (lift +
             footReach(swing + f.body.rotation.x, length, legDepth) -
             length * (foot.drop + foot.height) -
             0.032 * k * Math.cos(p * 2));
-      f.legs[i].rotation.x = swing - s * 1.49 - tuck * (0.34 + 0.3 * side);
+      f.legs[i].rotation.x =
+        swing - s * 1.49 - 0.72 * crouch - tuck * (0.34 + 0.3 * side);
       f.arms[i].position.z = 0.17 * raised;
       f.paws[i].rotation.x = raised * (0.76 + 0.3 * s);
       f.paws[i].rotation.y = side * Math.PI * (0.5 + 0.5 * raised);
@@ -159,7 +174,8 @@ export class Pose {
           (0.29 +
             0.035 * breath +
             0.53 * jump +
-            0.27 * tuck +
+            0.27 * tuck -
+            0.42 * crouch +
             raised * (1.91 + 0.31 * Math.sin(t * 14))),
         "ZXY",
       );
@@ -174,7 +190,10 @@ export class Pose {
         (1 - 0.76 * pet) *
         (1 - 0.96 * Math.pow(Math.max(0, Math.cos(t * 1.7)), 180));
       const closed =
-        sigh > 0.77 || pet >= 0.58 || openness < (f.spec.blinkThreshold ?? 0);
+        this.recline > 0.68 ||
+        sigh > 0.77 ||
+        pet >= 0.58 ||
+        openness < (f.spec.blinkThreshold ?? 0);
       f.eyes[i].visible = !closed;
       f.lids[i].visible = closed;
       f.eyes[i].scale.y = openness;
@@ -190,6 +209,34 @@ export class Pose {
       wave: w,
       pressure,
     });
+    if (this.recline > 0) {
+      // Roll back around the hips while the feet uncurl toward the ground.
+      const r = this.recline;
+      const blend = (from: number, to: number) => MathUtils.lerp(from, to, r);
+      const lean = 1.36;
+      const hipHeight = 0.51 + 0.035 * (depth - 1);
+      f.body.rotation.x = blend(f.body.rotation.x, -lean + breath * 0.009);
+      f.body.position.z = r * 0.55;
+      f.body.position.y = blend(
+        f.body.position.y,
+        hipHeight - foot.hip * Math.cos(lean),
+      );
+      f.head.rotation.x = blend(f.head.rotation.x, 0.36 + 0.018 * breath);
+      f.head.rotation.z += 0.105 * r;
+      if (f.spec.id === "cat" || f.spec.id === "dog")
+        f.tail.rotation.y = blend(
+          f.tail.rotation.y,
+          -1.69 + 0.06 * Math.sin(t * 1.6),
+        );
+      for (const [i, leg] of f.legs.entries()) {
+        const side = i * 2 - 1;
+        leg.rotation.x = blend(leg.rotation.x, -0.01);
+        leg.position.z = blend(leg.position.z, 0);
+        leg.position.x += side * 0.055 * r;
+        f.arms[i].rotation.z = blend(f.arms[i].rotation.z, side * 0.71);
+        f.arms[i].rotation.x = blend(f.arms[i].rotation.x, 0.14);
+      }
+    }
     if (flying) glide(f, t, height, verticalSpeed, this.drive, w);
     f.torso.position.y -= 0.36 * (heightScale - 1);
   }

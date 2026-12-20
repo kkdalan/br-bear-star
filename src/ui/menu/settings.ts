@@ -37,13 +37,13 @@ function guide() {
   const keys = [
     ["散步", layout.id === "wasd" ? "方向鍵 / WASD" : "方向鍵"],
     ["奔跑", "長按方向鍵 / Shift + 移動"],
-    ["跳躍", keyLabel(layout.jump)],
-    ["坐下 / 站起", keyLabel(layout.sit)],
+    ["跳躍 · 空中再按一次二段跳", keyLabel(layout.jump)],
+    ["休息 · 坐下、躺下、睡覺、起床", keyLabel(layout.sit)],
     ["揮手", keyLabel(layout.wave)],
     ["吃東西", keyLabel(layout.eat)],
     ["空手、短劍或長劍 · 連按三次", "X"],
     ["防禦 · 按住擋正面，撞擊前按可精準格擋", "C"],
-    ["閃避 · 配方向鍵，單按後撤（12 SP）", "Z"],
+    ["閃避 · 配方向鍵，單按後撤", "Z"],
     ["飛行魔法 · 起飛 / 降落", "R"],
     ["飛行上升 / 下降", keyLabel(layout.jump) + " / " + keyLabel(layout.sit)],
     ["切換角色", "1 – " + Math.min(9, cast.length)],
@@ -67,7 +67,7 @@ function guide() {
       .join("") +
     '</div><p class="pointer-guide">' +
     icon("mouse") +
-    "重摔會扣 HP，回復藥可補血。快跑、快游和跳躍消耗 SP，吃點心或休息可恢復。坐下可恢復 MP。起飛消耗 5 MP，飛行每秒消耗 1～3 MP，魔力耗盡時自動降落。</p><p class=pointer-guide>每種藥水起始 100 瓶。每探索 300 公尺，會為庫存低於 3 份的食物或藥水補回最缺的 1 份。吃到最愛的點心額外恢復 15 SP。</p><p class=pointer-guide>在主畫面點地面散步，長按布偶摸摸牠。上拖看星空，下拖俯瞰，左右拖曳轉向。滾輪或雙指縮放。</p>"
+    "重摔會扣 HP，回復藥可補血。跑步、快游、下潛每秒分別消耗 4、5、2 SP。每段跳躍扣 6 SP，每次攻擊扣 5 SP。吃點心或休息可恢復體力。坐下每秒恢復 12 SP，躺下每秒恢復 20 SP，兩者每秒都恢復 1 MP。睡覺每秒恢復 5 HP、5 MP、25 SP，再按休息鍵起床。起飛消耗 5 MP，飛行每秒消耗 1～3 MP，魔力耗盡時自動降落。</p><p class=pointer-guide>每種藥水起始 100 瓶。每探索 300 公尺，會為庫存低於 3 份的食物或藥水補回最缺的 1 份。吃到最愛的點心額外恢復 15 SP。</p><p class=pointer-guide>在主畫面點地面散步，長按布偶摸摸牠。上拖看星空，下拖俯瞰，左右拖曳轉向。滾輪或雙指縮放。</p>"
   );
 }
 
@@ -149,7 +149,7 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
         description +
         "</p>" +
         (keyboard
-          ? '<div class="configuration"><span>移動</span><span>跳躍</span><span>坐下</span><span>揮手</span><span>進食</span></div>'
+          ? '<div class="configuration"><span>移動</span><span>跳躍</span><span>休息</span><span>揮手</span><span>進食</span></div>'
           : "") +
         '<div class="menu-choices">' +
         labels

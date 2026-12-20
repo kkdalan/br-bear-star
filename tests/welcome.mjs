@@ -56,7 +56,7 @@ export async function checkWelcome(page) {
   await page.click("#guide-button");
   assert.match(
     await page.innerText("#action-keys"),
-    /J 跳躍.*S 坐下.*W 揮手.*B 吃東西/,
+    /J 跳躍.*S 休息.*W 揮手.*B 吃東西/,
   );
   await press("Escape");
   assert(await page.locator("#guide").isHidden());
