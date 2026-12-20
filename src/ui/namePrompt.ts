@@ -1,16 +1,15 @@
-// An explicit button keeps the Enter key used by Chinese IMEs from accepting a name.
 export function namePrompt(root: HTMLElement, confirm: (name: string) => void) {
-  const limit = 6;
+  const limit = 8;
   const letters = new Intl.Segmenter("zh-Hant", { granularity: "grapheme" });
-  const prompt = document.createElement("div");
+  const prompt = document.createElement("form");
   prompt.className = "name-prompt";
   prompt.hidden = true;
   prompt.innerHTML = `<label for="hero-name">我是誰？</label>
     <div><span class="name-field">
       <input id="hero-name" type="text" autocomplete="off" aria-describedby="name-count"
-        spellcheck="false" placeholder="輸入名字" required>
+        spellcheck="false" enterkeyhint="done" placeholder="輸入名字" required>
       <small id="name-count"></small></span>
-      <button type="button" disabled>確認</button></div>`;
+      <button type="submit" disabled>確認</button></div>`;
   root.append(prompt);
   const input = prompt.querySelector("input")!;
   const button = prompt.querySelector("button")!;
@@ -28,10 +27,18 @@ export function namePrompt(root: HTMLElement, confirm: (name: string) => void) {
     button.disabled = !value;
     return value.trim();
   }
-  input.oninput = (event) => {
-    if (!(event instanceof InputEvent && event.isComposing)) update();
+  // Enter can commit a Chinese IME candidate before it submits the form.
+  let composing = false;
+  input.addEventListener("compositionstart", () => {
+    composing = true;
+  });
+  input.addEventListener("compositionend", () => {
+    composing = false;
+    update();
+  });
+  input.oninput = () => {
+    if (!composing) update();
   };
-  input.addEventListener("compositionend", update);
 
   // Mobile keyboards can shrink only the visual viewport, leaving the canvas full size.
   const viewport = window.visualViewport;
@@ -40,9 +47,11 @@ export function namePrompt(root: HTMLElement, confirm: (name: string) => void) {
     prompt.style.top = viewport.offsetTop + "px";
     prompt.style.height = viewport.height + "px";
   }
-  button.onclick = () => {
+  prompt.onsubmit = (event) => {
+    event.preventDefault();
+    if (composing || prompt.hidden) return;
     const value = update();
-    if (!value || prompt.hidden) return;
+    if (!value) return;
     viewport?.removeEventListener("resize", fit);
     viewport?.removeEventListener("scroll", fit);
     prompt.hidden = true;

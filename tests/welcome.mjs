@@ -102,12 +102,17 @@ export async function checkWelcome(page) {
   const confirmName = page.locator(".name-prompt button");
   await input.fill("　 ");
   assert(await confirmName.isDisabled());
-  await input.fill("熊🐾小貓小犬球");
-  assert.equal(await input.inputValue(), "熊🐾小貓小犬");
-  assert.equal(await page.textContent("#name-count"), "6 / 6");
-  await input.fill(" 蜂蜜奶油麻糬球 ");
-  assert.equal(await input.inputValue(), "蜂蜜奶油麻糬");
   await press("Enter");
+  assert(await input.isVisible());
+  await input.fill("熊🐾小貓小犬麻糬球");
+  assert.equal(await input.inputValue(), "熊🐾小貓小犬麻糬");
+  assert.equal(await page.textContent("#name-count"), "8 / 8");
+  const heroName = "蜂蜜奶油麻糬小熊";
+  await input.fill(" " + heroName + " ");
+  assert.equal(await input.inputValue(), heroName);
+  await input.dispatchEvent("compositionstart");
+  await press("Enter");
+  await input.dispatchEvent("compositionend");
   await press("Escape");
   assert(await input.isVisible());
   assert(await page.locator(".story-skip").isHidden());
@@ -121,9 +126,10 @@ export async function checkWelcome(page) {
       );
     }),
   );
-  await confirmName.click();
+  await press("Enter");
+  await page.waitForSelector('#welcome[data-phase="wake"]');
   await wait(() => game.actors[0].model.head.visible);
-  assert.equal(await page.evaluate(() => game.actors[0].name), "蜂蜜奶油麻糬");
+  assert.equal(await page.evaluate(() => game.actors[0].name), heroName);
   await page.waitForSelector("#welcome", { state: "detached" });
   assert(
     await page.evaluate(async () => {
@@ -180,7 +186,7 @@ export async function checkWelcome(page) {
   const saved = () =>
     page.evaluate(() => localStorage.getItem("BrBearStar.island.v2"));
   const before = await saved();
-  assert.deepEqual(JSON.parse(before).names, { bear: "蜂蜜奶油麻糬" });
+  assert.deepEqual(JSON.parse(before).names, { bear: heroName });
   await press("ArrowDown");
   assert(await page.locator("#new-game:focus").count());
   await press("Enter");
@@ -216,10 +222,10 @@ export async function checkWelcome(page) {
   await press("Enter");
   await wait(() => !document.querySelector("#welcome"));
   assert.equal(await page.evaluate(() => game.actors[0].vitals.hp), 82);
-  assert.equal(await page.evaluate(() => game.actors[0].name), "蜂蜜奶油麻糬");
+  assert.equal(await page.evaluate(() => game.actors[0].name), heroName);
   assert.equal(
     await page.getAttribute("#views button", "aria-label"),
-    "操控蜂蜜奶油麻糬",
+    "操控" + heroName,
   );
   await page.reload();
   await ready();

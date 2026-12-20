@@ -129,7 +129,7 @@
     letter-spacing: 0.06em;
   }
   & .profile-name.long-name h2 {
-    font-size: 1.16em;
+    font-size: min(1.16em, 8.9cqi);
     line-height: 1.1;
     letter-spacing: 0.03em;
     text-wrap: balance;
