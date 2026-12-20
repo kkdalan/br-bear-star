@@ -30,7 +30,7 @@ export function recovery() {
       elapsed = 0;
       a.ground();
       shade.hidden = false;
-      shade.textContent = a.model.spec.name + "累倒了，休息一下…";
+      shade.textContent = a.name + "累倒了，休息一下…";
     },
     tick(a: Actor, time: number, dt: number, others: Vector3[]) {
       elapsed += dt;

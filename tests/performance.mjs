@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
@@ -27,8 +28,7 @@ try {
     });
   }
   await page.click("#play");
-  if (await page.locator("#protagonist").isVisible())
-    await page.click("#protagonist div button:first-child");
+  await chooseHero(page);
   if (reef)
     await page.waitForFunction(() => game.actors[0].layer === "underwater");
   if (process.env.GAME_MINUTES !== undefined) {
@@ -121,8 +121,7 @@ try {
     );
   });
   await page.click("#play");
-  if (await page.locator("#protagonist").isVisible())
-    await page.click("#protagonist div button:first-child");
+  await chooseHero(page);
   await page.waitForTimeout(610);
   await page.keyboard.press("Escape");
   await page.keyboard.press("ArrowRight");

@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import assert from "node:assert/strict";
 
 // Use a fresh browser context with one additional registration in each list.
@@ -65,8 +66,7 @@ export async function checkModules(browser, url) {
     );
     assert.equal(new Set(actors.map((a) => a[1])).size, 4);
     await page.click("#play");
-    if (await page.locator("#protagonist").isVisible())
-      await page.click("#protagonist div button:first-child");
+    await chooseHero(page);
     const key = (k) => page.keyboard.press(k);
     await key("4");
     await page.waitForFunction(() => game.active === 3);
@@ -79,7 +79,12 @@ export async function checkModules(browser, url) {
       true,
     );
     await key("Tab");
-    assert.equal(await page.locator(".menu-row").count(), 4);
+    const name = page.locator(".profile-name h2");
+    assert.equal(await name.textContent(), "訪客");
+    await key("ArrowRight");
+    assert.equal(await name.textContent(), "小熊");
+    await key("ArrowLeft");
+    assert.equal(await name.textContent(), "訪客");
     await page.click("#tab-bag");
     await page
       .locator(".bag-sections button")

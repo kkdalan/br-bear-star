@@ -5,7 +5,7 @@ const attributes = [
   ["attack", "攻擊力"],
   ["defense", "防禦力"],
   ["speed", "速度"],
-  ["intelligence", "智力"],
+  ["intelligence", "靈性"],
   ["luck", "運氣"],
   ["immunity", "免疫力"],
 ] as const;

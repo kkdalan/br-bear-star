@@ -48,14 +48,14 @@ export function displayRig(source: Friend): Friend {
   };
 }
 
-function plinth(scene: T.Scene) {
+function plinth(stand: T.Group) {
   // Turned honey-coloured rim, a velvet top and a sewn edge.
   function layer(color: number, profile: number[][]) {
     const shape = new T.LatheGeometry(
       profile.map(([r, y]) => new T.Vector2(r, y)),
       96,
     );
-    scene.add(
+    stand.add(
       new T.Mesh(shape, new T.MeshStandardMaterial({ color, roughness: 0.88 })),
     );
   }
@@ -97,7 +97,10 @@ function plinth(scene: T.Scene) {
     }),
   );
   stitch.computeLineDistances();
-  scene.add(stitch);
+  stand.add(stitch);
+}
+
+function contactShadow() {
   const shade = document.createElement("canvas");
   shade.width = shade.height = 128;
   const ctx = shade.getContext("2d")!,
@@ -115,7 +118,6 @@ function plinth(scene: T.Scene) {
   const shadow = new T.Mesh(new T.PlaneGeometry(1.98, 1.23), mat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.008;
-  scene.add(shadow);
   return shadow;
 }
 
@@ -132,9 +134,11 @@ export function showcase(canvas: HTMLCanvasElement) {
   const rim = new T.DirectionalLight(0xffe8b6, 2.25);
   rim.position.set(3, 4, -3);
   scene.add(key, rim, new T.HemisphereLight(0xfff7f4, 0xffe7d9, 1.7));
-  const shadow = plinth(scene),
+  const stand = new T.Group(),
+    shadow = contactShadow(),
     pivot = new T.Group();
-  scene.add(pivot);
+  plinth(stand);
+  scene.add(stand, shadow, pivot);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const feet = new T.Group();
   for (const side of [-1, 1]) {
@@ -194,8 +198,12 @@ export function showcase(canvas: HTMLCanvasElement) {
     angle = 0;
     scale = 1;
   }
-  function preview(item: Friend | ItemPreview) {
+  function preview(
+    item: Friend | ItemPreview,
+    mode: "item" | "character" = "item",
+  ) {
     clear();
+    stand.visible = mode === "item";
     if (!reduced.matches) {
       canvas.getAnimations().forEach((a) => a.cancel());
       canvas.animate(
@@ -246,8 +254,13 @@ export function showcase(canvas: HTMLCanvasElement) {
     scale = reduced.matches ? zoom : T.MathUtils.damp(scale, zoom, 15, dt);
     pivot.rotation.y = angle + (model?.yaw ?? 0) + 0.055 * Math.sin(t * 1.08);
     camera.aspect = w / h;
-    const frame = Math.max(3.77, 3.11 / camera.aspect);
-    const focus = 1.12 + (rig ? 0.69 : 0.13) * Math.max(scale - 1, 0);
+    // Without the item stand, centre the plush between its ears and paws.
+    const frame = stand.visible
+      ? Math.max(3.77, 3.11 / camera.aspect)
+      : Math.max(3.35, 3.22 / camera.aspect);
+    const focus =
+      (stand.visible ? 1.12 : 1.38) +
+      (rig ? 0.69 : 0.13) * Math.max(scale - 1, 0);
     camera.position.set(0, focus + 1.22, 7.65);
     camera.lookAt(0, focus, 0);
     camera.fov = T.MathUtils.radToDeg(
@@ -261,7 +274,6 @@ export function showcase(canvas: HTMLCanvasElement) {
     tick,
     clear,
     reset,
-    rotate: (dir: number) => (yaw += (dir * Math.PI) / 8),
     magnify,
   };
 }

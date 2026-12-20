@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import assert from "node:assert/strict";
 
 export async function checkWelcome(page) {
@@ -85,8 +86,64 @@ export async function checkWelcome(page) {
   await page.reload();
   await ready();
   await press("Enter");
-  await page.click("#protagonist div button:first-child");
+  const friends = page.locator("#protagonist div button");
+  await friends.nth(2).hover();
+  await wait(() => game.actors[2].wave > 0);
+  assert.equal(await friends.nth(2).getAttribute("aria-pressed"), "true");
+  await press("ArrowLeft");
+  assert.equal(await friends.first().getAttribute("aria-pressed"), "true");
+  await press("Enter");
+  await page.waitForSelector("#welcome[data-phase=dive]");
+  await wait(() => game.actors[0].entry?.cover > 0.8);
+  assert.equal(await page.evaluate(() => game.actors[0].bed.owner), "bear");
+  await page.waitForSelector('#welcome[data-phase="eyes"]');
+  const input = page.getByRole("textbox", { name: "我是誰？" });
+  await input.waitFor();
+  const confirmName = page.locator(".name-prompt button");
+  await input.fill("　 ");
+  assert(await confirmName.isDisabled());
+  await input.fill("熊🐾小貓小犬球");
+  assert.equal(await input.inputValue(), "熊🐾小貓小犬");
+  assert.equal(await page.textContent("#name-count"), "6 / 6");
+  await input.fill(" 蜂蜜奶油麻糬球 ");
+  assert.equal(await input.inputValue(), "蜂蜜奶油麻糬");
+  await press("Enter");
+  await press("Escape");
+  assert(await input.isVisible());
+  assert(await page.locator(".story-skip").isHidden());
+  assert(
+    await page.evaluate(() => {
+      const a = game.actors[game.active];
+      return (
+        !a.model.head.visible &&
+        a.entry.cover === 1 &&
+        !localStorage.getItem("BrBearStar.island.v2")
+      );
+    }),
+  );
+  await confirmName.click();
+  await wait(() => game.actors[0].model.head.visible);
+  assert.equal(await page.evaluate(() => game.actors[0].name), "蜂蜜奶油麻糬");
   await page.waitForSelector("#welcome", { state: "detached" });
+  assert(
+    await page.evaluate(async () => {
+      const a = game.actors[0];
+      const { byBed } = await import("/src/world/buildings/bed.ts");
+      const { shopAt } = await import("/src/world/buildings/dimensions.ts");
+      const home = shopAt(a.pos.x, a.pos.z);
+      return (
+        a.restPose === "standing" &&
+        !a.entry &&
+        home?.owner === "bear" &&
+        byBed(home, a.pos.x, a.pos.z)
+      );
+    }),
+  );
+  // Outdoor zoom limits only apply after leaving the cabin.
+  await page.evaluate(() => {
+    game.actors[0].pos.set(0, 0, 0);
+    game.orbit.center.set(0, 1.04, 0);
+  });
   assert(await page.locator("footer").isHidden());
   assert(await page.locator("#menu-button").isVisible());
   await page.waitForFunction(() => game.orbit.distance > 0);
@@ -123,6 +180,7 @@ export async function checkWelcome(page) {
   const saved = () =>
     page.evaluate(() => localStorage.getItem("BrBearStar.island.v2"));
   const before = await saved();
+  assert.deepEqual(JSON.parse(before).names, { bear: "蜂蜜奶油麻糬" });
   await press("ArrowDown");
   assert(await page.locator("#new-game:focus").count());
   await press("Enter");
@@ -158,15 +216,20 @@ export async function checkWelcome(page) {
   await press("Enter");
   await wait(() => !document.querySelector("#welcome"));
   assert.equal(await page.evaluate(() => game.actors[0].vitals.hp), 82);
+  assert.equal(await page.evaluate(() => game.actors[0].name), "蜂蜜奶油麻糬");
+  assert.equal(
+    await page.getAttribute("#views button", "aria-label"),
+    "操控蜂蜜奶油麻糬",
+  );
   await page.reload();
   await ready();
   await page.click("#new-game");
   await press("ArrowLeft");
   await press("Enter");
-  await page.click("#protagonist div button:first-child");
-  await wait(() => !document.querySelector("#welcome"));
+  await chooseHero(page);
   const fresh = JSON.parse(await saved());
   assert.equal(fresh.active, "bear");
+  assert.deepEqual(fresh.names, { bear: "小熊" });
   assert.equal(fresh.vitals.bear.hp, 100);
   assert.equal(fresh.supplies.bear.healthPotion, 100);
   assert.equal(fresh.minutes, 990);
@@ -177,6 +240,6 @@ export async function checkWelcome(page) {
     1,
   );
   console.log(
-    "PASS: title, guide, settings, camera reset, continue, cancel and confirm new game",
+    "PASS: title, settings, first-person naming, wake, camera, continue and restart",
   );
 }

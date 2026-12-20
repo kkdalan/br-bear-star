@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
@@ -8,7 +9,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
-  await page.click("#protagonist div button:first-child");
+  await chooseHero(page);
   await page.evaluate(() => {
     const a = game.actors[game.active];
     a.pos.copy(game.enemy.homes[0]);

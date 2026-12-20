@@ -37,9 +37,11 @@ export async function checkMenu(page) {
   await key("1");
   await key("Tab");
   await pageIs("characters");
-  const portraits = menu.locator(".menu-row");
-  assert.equal(await portraits.count(), 3);
-  assert.equal(await portraits.locator(":scope > .menu-icon").count(), 0);
+  assert.equal(await menu.locator(".menu-row").count(), 0);
+  const previous = menu.getByRole("button", { name: "上一位角色" });
+  const next = menu.getByRole("button", { name: "下一位角色" });
+  const switchButton = menu.locator(".showcase .menu-cta");
+  assert(await switchButton.isDisabled());
   assert.doesNotMatch(
     await menu.locator(".profile").innerText(),
     /距離下次補給/,
@@ -49,7 +51,7 @@ export async function checkMenu(page) {
     "攻擊力",
     "防禦力",
     "速度",
-    "智力",
+    "靈性",
     "運氣",
     "免疫力",
   ]);
@@ -81,6 +83,8 @@ export async function checkMenu(page) {
     });
     assert(inside, "Ability icons must stay inside the radar chart");
   };
+  const portrait = menu.locator(".profile-name .profile-portrait");
+  const bearPortrait = await portrait.innerHTML();
   const favoriteFood = menu.locator(".profile-fact:last-child b");
   await checkRatings(0);
   assert.equal(await favoriteFood.textContent(), "咖喱飯");
@@ -93,15 +97,65 @@ export async function checkMenu(page) {
     "設定",
   ]);
   const before = await frozen();
-  await key("ArrowDown");
+  await previous.click();
+  await checkRatings(2);
+  assert.equal(await active(), 0);
+  await next.click();
+  assert(await switchButton.isDisabled());
+  await key("ArrowRight");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "小貓");
+  assert.equal(await menu.locator(".profile-name small").count(), 0);
   await checkRatings(1);
+  assert.notEqual(await portrait.innerHTML(), bearPortrait);
+  const bio = await menu.locator(".profile").boundingBox();
+  const stats = await ratings.boundingBox();
+  assert(Math.abs(bio.y - stats.y) < 1);
+  assert(Math.abs(bio.height - stats.height) < 1);
+  assert(Math.abs(bio.width - stats.width) < 1);
+  const [outfit, food] = await menu
+    .locator(".profile-fact")
+    .evaluateAll((facts) =>
+      facts.map((fact) => {
+        const label = fact.querySelector("div").getBoundingClientRect();
+        const value = fact.querySelector("b").getBoundingClientRect();
+        return {
+          top: label.top,
+          bottom: label.bottom,
+          inline:
+            label.right <= value.left &&
+            label.top < value.bottom &&
+            label.bottom > value.top,
+        };
+      }),
+    );
+  assert(outfit.inline && food.inline && outfit.bottom < food.top);
   assert.equal(await favoriteFood.textContent(), "甜點");
-  assert.equal(await portraits.nth(0).getAttribute("aria-current"), "true");
-  assert.equal(await portraits.nth(1).getAttribute("aria-pressed"), "true");
+  assert.equal(await switchButton.textContent(), "切換角色");
+  assert(await switchButton.isEnabled());
   assert.match(await menu.locator(".profile-text").innerText(), /最愛的食物/);
   assert.equal(await menu.locator(".profile-fact canvas").count(), 0);
-  const balance = menu.locator(".profile-name .coin-amount");
+  const magic = menu.locator(".profile-text > .gauges + .profile-spells");
+  assert.deepEqual(
+    await magic
+      .locator("svg path")
+      .evaluateAll((paths) => paths.map((path) => path.getAttribute("d"))),
+    await page.evaluate(() =>
+      game.actors[1].combat.wand.known.slice(0, 8).map((spell) => spell.icon),
+    ),
+  );
+  assert.equal(await magic.locator("button").count(), 0);
+  const balance = menu.locator(".profile-spells + .coin-amount");
+  for (const section of [magic, balance]) {
+    assert(
+      await section.evaluate(
+        (el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0,
+      ),
+    );
+  }
+  assert.match(
+    await menu.locator(".coin-amount + .profile-fact").innerText(),
+    /今天的穿搭/,
+  );
   assert.equal(
     await balance.textContent(),
     await page.evaluate(() =>
@@ -128,13 +182,15 @@ export async function checkMenu(page) {
   );
   assert.equal(await active(), 0);
   await key("Tab");
-  await key("ArrowUp");
-  await key("Enter");
+  await key("ArrowLeft");
+  assert.equal(await active(), 0);
+  await switchButton.click();
   assert.equal(await active(), 2);
   await pageIs("characters");
   await checkRatings(2);
   assert.equal(await favoriteFood.textContent(), "炸雞");
-  assert.equal(await portraits.nth(2).getAttribute("aria-current"), "true");
+  assert.equal(await switchButton.textContent(), "使用中");
+  assert(await switchButton.isDisabled());
   await key("Enter");
   await pageIs("characters");
   await key("e");
@@ -144,6 +200,8 @@ export async function checkMenu(page) {
   await key("Enter");
   await key("e");
   await pageIs("bag");
+  assert(await next.isHidden());
+  assert(await menu.locator(".profile .menu-cta").isVisible());
   assert.deepEqual(
     await menu.locator(".bag-sections button").allTextContents(),
     ["服飾", "食物", "道具", "裝備"],

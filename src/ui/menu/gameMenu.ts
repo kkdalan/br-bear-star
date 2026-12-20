@@ -1,6 +1,7 @@
 import { capacity, rangedFor } from "../../combat/ranged/catalog";
 import { coinAmount } from "../coin";
 import { profileVitals } from "../vitals";
+import { profileSpells } from "../spellBar";
 import { energyFor } from "../../characters/vitals";
 import { portalMenu } from "./portalMenu";
 import type { PortalStop } from "../../world/journeys/portal";
@@ -91,6 +92,8 @@ export function gameMenu(game: GameActions) {
       <div class="showcase">
         <i></i><i></i><i></i>
         <canvas aria-label="3D 展示，拖曳旋轉、滾輪縮放"></canvas>
+        <button type="button" class="character-step previous" aria-label="上一位角色">${icon("chevron")}</button>
+        <button type="button" class="character-step next" aria-label="下一位角色">${icon("chevron")}</button>
         <button class="pose-reset" aria-label="展示回正" title="展示回正 (C)">${icon("rotate")}</button>
       </div>
       <div class="travel-photo"><img alt=""/></div>
@@ -113,6 +116,8 @@ export function gameMenu(game: GameActions) {
   const list = find(".menu-list"),
     settingsHost = find(".menu-settings");
   const primary = find<HTMLButtonElement>(".menu-cta");
+  const stage = find(".showcase");
+  const profile = find(".profile");
   const text = find(".profile-text");
   const settings = menuSettings(game.resize, game.refreshKeys);
   const models = game.actors.map((a) => displayRig(a.model));
@@ -159,12 +164,13 @@ export function gameMenu(game: GameActions) {
       settings.confirm(settingsHost, cursor);
       return;
     }
-    if (!rows.length || page === "map" || primary.disabled) return;
+    if (primary.disabled) return;
     if (page === "characters") {
       game.selectActor(cursor);
-      renderList();
+      preview();
       return;
     }
+    if (!rows.length || page === "map") return;
     if (page === "travel") return close(() => game.travel(cursor));
     if (page === "bag" && itemAction?.use) {
       if (itemAction.inWorld) return close(itemAction.use);
@@ -219,14 +225,18 @@ export function gameMenu(game: GameActions) {
       const wardrobe = actor.model.wardrobe;
       actor.wallet.apply(models[cursor]);
       models[cursor].wardrobe.set(wardrobe.current);
-      viewer.preview(models[cursor]);
+      viewer.preview(models[cursor], "character");
       text.innerHTML = characterInfo(subject, wardrobe.outfit);
       const heading = text.querySelector(".profile-name")!;
-      heading.append(coinAmount(actor.wallet.coins));
+      heading.querySelector("h2")!.textContent = actor.name;
+      heading.classList.toggle("long-name", Array.from(actor.name).length > 6);
       heading.insertAdjacentHTML("afterend", profileVitals(actor.vitals));
-      heading
-        .querySelector("small")!
-        .append(wardrobe.current.grown ? " · 長大版" : " · 幼年版");
+      text
+        .querySelector(".gauges")!
+        .after(
+          profileSpells(actor.combat.wand.known),
+          coinAmount(actor.wallet.coins),
+        );
       find(".ratings").innerHTML = characterRatings(subject.ratings);
       primary.disabled = cursor === active;
       action = primary.disabled ? "使用中" : "切換角色";
@@ -238,7 +248,7 @@ export function gameMenu(game: GameActions) {
         game.actors[active].wallet.apply(mannequin);
         mannequin.wardrobe.set(wardrobe.current);
         viewer.preview(mannequin);
-        text.innerHTML = itemInfo(item, game.clock);
+        text.innerHTML = itemInfo(item, game.clock, game.actors);
         itemAction = undefined;
         primary.disabled = true;
         primary.textContent = "長大後才能穿";
@@ -257,10 +267,12 @@ export function gameMenu(game: GameActions) {
         });
         viewer.preview(mannequin);
       } else viewer.preview(item.preview(game.clock));
-      text.innerHTML = itemInfo(item, game.clock);
+      text.innerHTML = itemInfo(item, game.clock, game.actors);
       if (item.id === "timeMachine") {
         text.querySelector(".profile-name small")!.textContent =
-          spec.name + " · " + (wardrobe.current.grown ? "長大版" : "幼年版");
+          game.actors[active].name +
+          " · " +
+          (wardrobe.current.grown ? "長大版" : "幼年版");
       }
       const { supplies, vitals } = game.actors[active];
       const ranged = item.wear?.slot === "hand" && rangedFor(item.wear.id);
@@ -303,7 +315,7 @@ export function gameMenu(game: GameActions) {
                   actor.model.wardrobe.setGrown(grown);
               },
               openDoor: game.placeDoor,
-              owner: spec,
+              owner: { ...spec, name: game.actors[active].name },
               clock: game.clock,
               airborne:
                 game.actors[active].airborne || game.actors[active].afloat,
@@ -314,10 +326,18 @@ export function gameMenu(game: GameActions) {
       primary.disabled = !itemAction.use;
       action = itemAction.label;
     }
-    primary.innerHTML = action + (primary.disabled ? "" : icon("arrow"));
+    primary.textContent = action;
+    if (!primary.disabled)
+      primary.insertAdjacentHTML("beforeend", icon("arrow"));
     viewer.tick(0);
   }
   function focus(index: number) {
+    if (page === "characters") {
+      const count = game.actors.length;
+      cursor = (index + count) % count;
+      preview();
+      return;
+    }
     if (!rows.length) return;
     cursor = (index + rows.length) % rows.length;
     rows.forEach((row, i) => {
@@ -330,14 +350,14 @@ export function gameMenu(game: GameActions) {
     const count = (n: number) => String(n).padStart(2, "0");
     find(".side-heading span").textContent =
       count(cursor + 1) + " / " + count(rows.length);
-    if (page === "characters" || page === "bag" || page === "travel") preview();
+    if (page === "bag" || page === "travel") preview();
     if (page === "settings") settings.render(settingsHost, cursor);
     if (page === "map") game.map.turn(cursor);
     const tips =
       page === "travel"
         ? icon("pin") + "只有目前操控的夥伴會出發"
         : page === "map"
-          ? icon("pin") + "第一次到訪新地區，小熊就會添一頁地圖"
+          ? icon("pin") + "第一次到訪新地區，就會添一頁地圖"
           : page === "settings"
             ? categories[cursor][2] === "sound"
               ? hints([
@@ -351,8 +371,7 @@ export function gameMenu(game: GameActions) {
     find(".menu-hints > div").innerHTML = tips;
     const keys = page === "bag" ? [["← →", "分類"]] : [];
     keys.push(["↑ ↓", "選擇"]);
-    if (page === "characters" || page === "bag" || page === "travel")
-      keys.push(["Enter", "確認"]);
+    if (page === "bag" || page === "travel") keys.push(["Enter", "確認"]);
     keys.push(["Tab", "返回"]);
     find(".menu-hints > div:last-child").innerHTML = hints(keys);
   }
@@ -367,8 +386,30 @@ export function gameMenu(game: GameActions) {
       el.setAttribute("aria-selected", String(i === tab));
       el.tabIndex = i === tab ? 0 : -1;
     });
-    find(".side-heading h2").textContent = info.title;
-    list.setAttribute("aria-label", info.title);
+    // The character tab browses the live model directly. Only the other tabs use a list.
+    if (page === "characters") {
+      list.replaceChildren();
+      rows = [];
+      dialog.removeAttribute("data-empty");
+      stage.append(primary);
+      find(".menu-hints > div").innerHTML =
+        icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
+      find(".menu-hints > div:last-child").innerHTML = hints([
+        ["← →", "選擇角色"],
+        ["Enter", "切換角色"],
+        ["Tab", "返回"],
+      ]);
+      tabs[tab].focus({ preventScroll: true });
+      focus(game.active());
+      return;
+    }
+    profile.append(primary);
+    const title =
+      page === "map"
+        ? game.actors[game.active()].name + "的地圖簿"
+        : info.title;
+    find(".side-heading h2").textContent = title;
+    list.setAttribute("aria-label", title);
     if (page === "bag") {
       const owner = cast[game.active()];
       inventory = contents(owner).filter(
@@ -396,10 +437,11 @@ export function gameMenu(game: GameActions) {
         ({ name, image, badge }) =>
           '<button class="menu-row"><span class="item-icon">' +
           image +
+          "</span><span>" +
+          name +
           "</span>" +
-          (page === "characters"
-            ? ""
-            : "<span>" + name + "</span>" + badge + icon("characters")) +
+          badge +
+          icon("characters") +
           "</button>",
       )
       .join("");
@@ -423,15 +465,8 @@ export function gameMenu(game: GameActions) {
     rows.forEach((btn, i) => {
       btn.onclick = () => {
         if (i !== cursor) focus(i);
-        else if (page === "characters" || page === "bag" || page === "travel")
-          confirm();
+        else if (page === "bag" || page === "travel") confirm();
       };
-      if (page === "characters") {
-        const active = i === game.active();
-        btn.title = cast[i].name + (active ? "（操控中）" : "");
-        btn.setAttribute("aria-label", btn.title);
-        btn.setAttribute("aria-current", String(active));
-      }
       const item = bag[i];
       if (page !== "bag") return;
       const buyer = game.actors[game.active()];
@@ -499,7 +534,6 @@ export function gameMenu(game: GameActions) {
         game.active(),
       );
     let initial = 0;
-    if (page === "characters") initial = game.active();
     if (page === "bag") initial = initialItem(cast[game.active()], bag);
     focus(initial);
   }
@@ -515,6 +549,8 @@ export function gameMenu(game: GameActions) {
   tabs.forEach((btn, i) => (btn.onclick = () => changeTab(i)));
   filters.forEach((button, i) => (button.onclick = () => selectSection(i)));
   primary.onclick = confirm;
+  find(".character-step.previous").onclick = () => focus(cursor - 1);
+  find(".character-step.next").onclick = () => focus(cursor + 1);
   find(".pose-reset").onclick = () => viewer?.reset();
   dialog.oncancel = (e) => e.preventDefault();
   function navigate(e: KeyboardEvent) {
@@ -552,8 +588,7 @@ export function gameMenu(game: GameActions) {
       const dir = key === "ArrowLeft" ? -1 : 1;
       if (page === "settings") settings.change(settingsHost, cursor, dir);
       else if (page === "bag") selectSection(section + dir);
-      else if (page === "map") focus(cursor + dir);
-      else viewer?.rotate(dir);
+      else if (page === "characters" || page === "map") focus(cursor + dir);
     }
     if (key === "KeyC") viewer?.reset();
     if (key === "Equal" || key === "Minus")

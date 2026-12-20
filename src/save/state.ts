@@ -18,6 +18,7 @@ type Position = [number, number, number];
 type Save = {
   active: string;
   points: Record<string, Position>;
+  names?: Record<string, string>;
   supplyProgress?: Record<string, number>;
   wallets?: Record<string, import("../characters/wallet").PersonalState>;
   supplies?: Record<string, Counts>;
@@ -98,6 +99,7 @@ export function save(
   try {
     const prior = mode === "replace" ? undefined : read(),
       points = { ...prior?.points },
+      names = { ...prior?.names },
       layers = { ...prior?.layers };
     const supplyProgress = { ...prior?.supplyProgress };
     const wallets = { ...prior?.wallets };
@@ -108,6 +110,7 @@ export function save(
     const waterReturns = { ...prior?.waterReturns };
     for (const {
       pos,
+      nickname,
       model,
       layer,
       swimming,
@@ -116,6 +119,7 @@ export function save(
       wallet,
       supplies: bag,
     } of actors) {
+      if (nickname) names[model.spec.id] = nickname;
       supplyProgress[model.spec.id] = bag.progress;
       wallets[model.spec.id] = wallet.snapshot();
       supplies[model.spec.id] = bag.snapshot();
@@ -137,6 +141,7 @@ export function save(
           .map((a) => a.model.spec.id),
         active: actors[active].model.spec.id,
         points,
+        names,
         outfits,
         vitals,
         supplies,
@@ -178,6 +183,9 @@ export function restore(
       const { model, pos } = actor;
       const spot = savedSpot(data, model.spec.id);
       if (!!spot !== saved) continue;
+      const nickname = data?.names?.[model.spec.id];
+      actor.nickname =
+        typeof nickname === "string" ? nickname.trim() : undefined;
       actor.supplies.restore(
         data?.supplies?.[model.spec.id],
         data?.supplyProgress?.[model.spec.id],

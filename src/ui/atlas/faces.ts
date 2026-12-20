@@ -65,7 +65,7 @@ export function faces(
     lines.push(`<path stroke="#fff9ec" stroke-width="${9 * size}" d="M${x} ${y}L${px} ${py}"/>
       <path stroke="${ink}" stroke-width="${4 * size}" d="M${x} ${y}L${px} ${py}"/>
       <circle cx="${x}" cy="${y}" r="${7 * size}" fill="${ink}" stroke="#fff9ec" stroke-width="${3 * size}"/>`);
-    return `<g data-pin="${index}" aria-label="${cast[index].name}${selected ? "（操控中）" : ""}" transform="translate(${px} ${py}) scale(${size})">
+    return `<g data-pin="${index}" transform="translate(${px} ${py}) scale(${size})">
       ${selected ? '<path d="M-19 -42l-7 -10M-3 -46l-1 -14M14 -42l6 -11" fill="none" stroke="#b45839" stroke-width="6" stroke-linecap="round"/>' : ""}
       <g transform="scale(2.1) translate(-20 -20)">${cast[index].portrait}</g>
     </g>`;

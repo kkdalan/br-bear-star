@@ -51,13 +51,12 @@ export function islandMap(
   button.onclick = toggle;
   const panel = document.createElement("dialog");
   panel.id = "island-map";
-  panel.setAttribute("aria-label", "小熊的地圖簿");
   panel.innerHTML = `
     <section class="chart">
       <button type="button" aria-label="關閉地圖" title="關閉地圖 (Esc)" id="map-close">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5q6 7 14 14M18 5Q13 12 5 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
       </button>
-      <svg class="island-drawing" viewBox="0 0 1536 1024" aria-label="小熊的地圖簿" role="group">
+      <svg class="island-drawing" viewBox="0 0 1536 1024" role="group">
         <g id="paper-view"><g aria-hidden="true" pointer-events="none">${chartArt()}</g>
         <g id="map-captions"></g>
         <g id="map-pins" pointer-events="none"></g>
@@ -66,7 +65,7 @@ export function islandMap(
         <g class="map-heading" transform="translate(39 77) rotate(-4)" pointer-events="none">
           <text id="map-title">世界全圖</text>
           <path d="M-1 12Q89 7 210 13L12 17" stroke="#cb906f" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <text x="238" y="2" font-size="31" fill="#8c735f">小熊的地圖簿</text>
+          <text x="238" y="2" font-size="31" fill="#8c735f" id="map-owner"></text>
         </g>
       </svg>
     </section>
@@ -271,6 +270,13 @@ export function islandMap(
       indices,
       ocean,
     );
+    svg.querySelectorAll<SVGGElement>("[data-pin]").forEach((pin) => {
+      const i = Number(pin.dataset.pin);
+      pin.setAttribute(
+        "aria-label",
+        actors[i].name + (i === active ? "（操控中）" : ""),
+      );
+    });
   }
   function ruler(metres: number, scale: number, area: string) {
     metres =
@@ -334,6 +340,10 @@ export function islandMap(
   function draw(points: Vector3[], selected: number, quick: boolean) {
     positions = points;
     active = selected;
+    const bookName = actors[active].name + "的地圖簿";
+    panel.setAttribute("aria-label", bookName);
+    svg.setAttribute("aria-label", bookName);
+    svg.querySelector("#map-owner")!.textContent = bookName;
     panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
     const current = walkerRegion(
       actors[active].layer,
@@ -341,7 +351,7 @@ export function islandMap(
       points[active].z,
     );
     panel.querySelector(".traveller span")!.textContent =
-      cast[active].name +
+      actors[active].name +
       " · " +
       (actors[active].onCloud
         ? "雲梯"

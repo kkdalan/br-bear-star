@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import { checkJourneys } from "./journeys.mjs";
 import { checkModules } from "./modules.mjs";
 import { checkClock, checkOfflineWatch } from "./clock.mjs";
@@ -335,8 +336,7 @@ try {
   await page.goto(pathToFileURL("BrBearStar.html").href);
   assert.equal(await page.title(), "Br. Bear Star · 從蜜灣到星空");
   await page.click("#play");
-  if (await page.locator("#protagonist").isVisible())
-    await page.click("#protagonist div button:first-child");
+  await chooseHero(page);
   await showButtons(page);
   await checkOfflineWatch(page);
   await press("t");

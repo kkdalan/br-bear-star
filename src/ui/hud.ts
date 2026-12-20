@@ -1,4 +1,4 @@
-import { cast } from "../characters/roster";
+import type { Actor } from "../characters/controller";
 import "./style.css";
 function icon(path: string) {
   return (
@@ -7,12 +7,12 @@ function icon(path: string) {
     "</svg>"
   );
 }
-export function hud(action: (key: string) => void) {
+export function hud(action: (key: string) => void, actors: Actor[]) {
   const views = document.querySelector<HTMLElement>("#views")!;
-  views.innerHTML = cast
+  views.innerHTML = actors
     .map(
-      ({ name, portrait }, i) =>
-        `<button aria-label="操控${name}" title="操控${name} (${i < 9 ? i + 1 : "角色選單"})"><svg viewBox="0 0 40 40">${portrait}</svg></button>`,
+      ({ model }) =>
+        `<button><svg viewBox="0 0 40 40">${model.spec.portrait}</svg></button>`,
     )
     .join("");
   views.addEventListener(
@@ -29,9 +29,15 @@ export function hud(action: (key: string) => void) {
     { passive: false },
   );
   const select = (i: number) => {
-    [...views.children].forEach((el, j) =>
-      el.setAttribute("aria-pressed", String(i === j)),
-    );
+    [...views.children].forEach((el, j) => {
+      const label = "操控" + actors[j].name;
+      el.setAttribute("aria-label", label);
+      el.setAttribute(
+        "title",
+        label + " (" + (j < 9 ? j + 1 : "角色選單") + ")",
+      );
+      el.setAttribute("aria-pressed", String(i === j));
+    });
     const selected = views.children[i] as HTMLElement;
     if (
       selected.offsetLeft < views.scrollLeft ||

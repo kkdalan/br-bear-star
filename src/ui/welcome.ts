@@ -2,7 +2,10 @@ import { cottages } from "../world/regions/honey-bay/plan";
 import { doorX } from "../world/buildings/plan";
 import { worldScale } from "../config/settings";
 import { portraitLayout } from "../characters/portrait";
-import { MathUtils, PerspectiveCamera, type Object3D } from "three";
+import { PerspectiveCamera, type Scene } from "three";
+import type { Orbit } from "../camera/orbit";
+import { newGameSequence } from "./newGame";
+import { bedX, bedZ } from "../world/buildings/bed";
 import type { Actor } from "../characters/controller";
 import { currentLayout, keyLabel } from "../input/layout";
 import { hasSave } from "../save/state";
@@ -10,9 +13,11 @@ import "./welcome.css";
 
 export function welcome(
   actors: Actor[],
-  scenery: Object3D[],
+  scene: Scene,
+  orbit: Orbit,
   settings: () => void,
   start: (protagonist?: number) => void,
+  saveNewGame: () => void,
 ) {
   const root = document.querySelector<HTMLElement>("#welcome")!;
   const play = root.querySelector<HTMLButtonElement>("#play")!;
@@ -27,7 +32,7 @@ export function welcome(
   const camera = new PerspectiveCamera(31, 1, 0.05, 440);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   // Leave space between the lettering, the lighthouse and the friends' ears.
-  const hidden = scenery.filter(
+  const hidden = scene.children.filter(
     (o) => o.visible && (o.name === "building" || o.name === "parasol"),
   );
   for (const prop of hidden) prop.visible = false;
@@ -68,7 +73,7 @@ export function welcome(
     )
       return;
     e.stopImmediatePropagation();
-    if (play.disabled) return;
+    if (play.disabled || story.key(e)) return;
     const index = menu.findIndex((b) => b === document.activeElement);
     const current = Math.max(0, index);
     if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.code)) {
@@ -96,68 +101,57 @@ export function welcome(
     if (e.repeat && (e.key === "Enter" || e.code === "Space"))
       e.preventDefault();
   };
-  const picker = document.createElement("dialog");
-  picker.id = "protagonist";
-  picker.setAttribute("aria-labelledby", "pick-title");
-  picker.innerHTML =
-    '<h2 id="pick-title">選擇主人公</h2><p>想從誰的家門口出發？</p><div></div><button type="button">返回</button>';
-  root.append(picker);
-  picker.querySelector("button")!.onclick = () => picker.close();
-  const choices = actors.map(({ model: { spec } }, i) => {
-    const button = document.createElement("button");
-    const neighbourhood: Record<string, string> = {
-      bear: "東北・練武場",
-      cat: "西側・咖啡廳",
-      dog: "南側・書店",
-    };
-    button.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${spec.portrait}</svg><strong>${spec.name}</strong><small>${neighbourhood[spec.id] ?? "蜜灣小鎮"}</small>`;
-    button.onclick = () => {
-      picker.close();
-      enter(i);
-    };
-    picker.querySelector("div")!.append(button);
-    return button;
-  });
-  picker.onkeydown = (e) => {
-    e.stopPropagation();
-    const i = choices.findIndex((b) => b === document.activeElement);
-    if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
-      e.preventDefault();
-      choices[
-        (i + (e.code === "ArrowRight" ? 1 : -1) + choices.length) %
-          choices.length
-      ].focus();
-    }
-    if (e.repeat && (e.key === "Enter" || e.code === "Space"))
-      e.preventDefault();
+  const story = newGameSequence(
+    root,
+    actors,
+    scene,
+    camera,
+    orbit,
+    prepare,
+    saveNewGame,
+    finish,
+    reduced,
+  );
+  play.onclick = () => {
+    if (!hasSave(actors)) return story.show();
+    prepare();
+    finish();
   };
-  play.onclick = () => (hasSave(actors) ? enter() : picker.showModal());
   confirm.onclick = () => {
     restart.close();
-    picker.showModal();
+    story.show();
   };
-  function enter(protagonist?: number) {
-    window.removeEventListener("keydown", navigate, true);
+  function prepare(protagonist?: number) {
     for (const prop of hidden) prop.visible = true;
-    for (const a of actors) {
+    for (const [i, a] of actors.entries()) {
       const [x, z] = a.model.spec.spawn;
       const house = cottages.find((h) => h.owner === a.model.spec.id);
-      if (house) a.pos.set(house.x + doorX, 0, house.z + 4.65);
+      if (house && i === protagonist)
+        a.pos.set(house.x + bedX + 1.93, 0, house.z + bedZ + 0.38);
+      else if (house) a.pos.set(house.x + doorX, 0, house.z + 4.65);
       else a.pos.set(x, 0, z);
       a.model.root.scale.setScalar(a.model.spec.scale * worldScale);
       a.model.root.rotation.y = 0;
       a.wave = a.pose.wave = 0;
     }
-    root.remove();
-    document.body.classList.remove("opening");
     start(protagonist);
   }
+  function finish() {
+    window.removeEventListener("keydown", navigate, true);
+    if (story.inRoom) document.body.classList.add("first-morning");
+    root.remove();
+    document.body.classList.remove("opening");
+  }
 
-  let landscape = false;
+  let landscape = false,
+    halfHeight = 0.25;
   let nextWave = 0,
     turn = 0;
   return {
     camera,
+    get inRoom() {
+      return story.inRoom;
+    },
     get open() {
       return root.isConnected;
     },
@@ -165,28 +159,17 @@ export function welcome(
       // Shift the projection, rather than turning the characters away from the viewer.
       // Wide screens reserve the left side for the menu. Portraits reserve the bottom.
       landscape = aspect > 1.2;
-      const halfHeight = landscape
+      camera.aspect = aspect;
+      halfHeight = landscape
         ? Math.max(0.25, 0.525 / aspect)
         : Math.max(0.355, 0.325 / aspect);
-      camera.fov = MathUtils.radToDeg(2 * Math.atan(halfHeight));
-      camera.setViewOffset(
-        aspect,
-        1,
-        landscape ? -0.202 * aspect : 0,
-        landscape ? -0.038 : 0.096,
-        aspect,
-        1,
-      );
     },
-    animate(t: number, dt: number) {
-      const drift = reduced.matches ? 0 : Math.sin(t * 0.23) * 0.21;
-      camera.position.set(drift, landscape ? 3.57 : 2.78, 11.75);
-      camera.lookAt(0, 1.63, 0);
-      if (!reduced.matches && t >= nextWave && actors.length) {
+    animate(t: number, dt: number, elapsed: number) {
+      if (story.atTitle && !reduced.matches && t >= nextWave && actors.length) {
         actors[turn++ % actors.length].wave = 1.65;
         nextWave = t + 5.5;
       }
-      actors.forEach((a, i) => a.tick(t + 0.45 + i * 0.56, dt));
+      story.animate(t, dt, elapsed, landscape, halfHeight);
     },
     ready() {
       if (!play.disabled) return;

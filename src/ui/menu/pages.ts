@@ -1,6 +1,7 @@
 import { destinations } from "../../world/journeys/destinations";
 import type { GameClock } from "../../environment/clock";
 import type { BagItem, Category } from "../../items/types";
+import type { Actor } from "../../characters/controller";
 import type { CharacterSpec } from "../../characters/friends";
 import { cast } from "../../characters/roster";
 import { favoriteName, favoriteSnack } from "../../food/menu";
@@ -13,7 +14,7 @@ export const pages = [
   { id: "quests", label: "任務", title: "我的任務" },
   { id: "bag", label: "行李", title: "我的行李" },
   { id: "travel", label: "旅行", title: "選擇目的地" },
-  { id: "map", label: "地圖", title: "小熊的地圖簿" },
+  { id: "map", label: "地圖", title: "地圖簿" },
   { id: "settings", label: "設定", title: "設定" },
 ] as const;
 export type Page = (typeof pages)[number]["id"];
@@ -44,14 +45,6 @@ export function items(
 ) {
   switch (page) {
     case "characters":
-      return cast.map((spec) => ({
-        name: spec.name,
-        image:
-          '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-          spec.portrait +
-          "</svg>",
-        badge: "",
-      }));
     case "quests":
       return [];
     case "bag":
@@ -99,34 +92,42 @@ function caption(title: string, sub: string) {
 
 export function characterInfo(spec: CharacterSpec, outfit = spec.outfit) {
   return (
-    caption(spec.name, spec.displayName) +
+    '<div class="profile-name"><svg class="profile-portrait" viewBox="0 0 40 40" aria-hidden="true">' +
+    spec.portrait +
+    '</svg><h2 aria-live="polite"></h2></div>' +
     '<div class="profile-fact">' +
     icon("shirt") +
-    "<div>今天的穿搭<b>" +
+    "<div>今天的穿搭</div><b>" +
     outfit +
-    "</b></div></div>" +
+    "</b></div>" +
     '<div class="profile-fact">' +
     icon("heart") +
-    "<div>最愛的食物<b>" +
+    "<div>最愛的食物</div><b>" +
     favoriteName(spec.snack.favorite) +
-    "</b></div></div>"
+    "</b></div>"
   );
 }
 
-export function itemInfo(item: BagItem, clock: GameClock) {
+export function itemInfo(item: BagItem, clock: GameClock, actors: Actor[]) {
   const kind = "snack" in item.icon ? item.icon.snack : undefined;
   const fans = kind
-    ? cast.filter((spec) => favoriteSnack(kind, spec.snack.favorite))
+    ? actors.filter(({ model }) =>
+        favoriteSnack(kind, model.spec.snack.favorite),
+      )
     : [];
+  // Player names are plain text, even when they contain markup.
+  let favorites = "";
+  if (fans.length) {
+    const label = document.createElement("div");
+    label.className = "snack-fans";
+    label.innerHTML = icon("heart");
+    label.append(fans.map((a) => a.name).join("、") + "的最愛");
+    favorites = label.outerHTML;
+  }
   return (
     caption(item.name, item.subtitle) +
     (item.description ? "<p>" + item.description + "</p>" : "") +
     (item.readout?.(clock) ?? "") +
-    (fans.length
-      ? '<div class="snack-fans">' +
-        icon("heart") +
-        fans.map((s) => s.name).join("、") +
-        "的最愛</div>"
-      : "")
+    favorites
   );
 }

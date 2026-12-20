@@ -58,8 +58,16 @@ export function sleepSigns(f: Friend) {
 }
 
 // Keep the collision capsule in the aisle while the plush climbs onto the bed.
-const tuckedIn = 3.15;
-const upright = 1.38;
+export const tuckedIn = 3.15;
+export const upright = 1.38;
+
+export function poseQuilt(cover: T.Mesh, entry?: BedEntry) {
+  const weights = cover.morphTargetInfluences!;
+  weights[0] = entry?.cover ?? 0;
+  weights[1] = entry?.fold ?? 0;
+  weights[2] = Math.sin(Math.PI * weights[0]);
+}
+
 export class BedEntry {
   waking = false;
   private pause = 0;

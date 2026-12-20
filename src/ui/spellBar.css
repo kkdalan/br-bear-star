@@ -21,7 +21,8 @@
   color: var(--gem);
   padding: 0;
 }
-#spell-bar svg {
+#spell-bar svg,
+.profile-spells svg {
   width: 65%;
   height: 65%;
   fill: none;

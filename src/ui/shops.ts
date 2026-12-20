@@ -15,6 +15,7 @@ import {
   type Shop,
 } from "../world/buildings/dimensions";
 import { bedCamera, indoorView } from "../camera/shops";
+import { poseQuilt } from "../animation/sleep";
 import { tableSetting, type TableSetting } from "../animation/dining";
 import { makeHaircut, cutDuration, cutProgress } from "../animation/haircut";
 import {
@@ -163,7 +164,8 @@ export function shopUI(
     }
     const w = a.wallet,
       wardrobe = a.model.wardrobe;
-    panel.innerHTML = `<header><div><small>蜜灣小鎮　/　${shop.label}</small><h2>${shop.name}</h2></div><button aria-label="關閉">×</button></header><section>${a.model.spec.name}<strong></strong></section><article></article><footer role="status"></footer>`;
+    panel.innerHTML = `<header><div><small>蜜灣小鎮　/　${shop.label}</small><h2>${shop.name}</h2></div><button aria-label="關閉">×</button></header><section><strong></strong></section><article></article><footer role="status"></footer>`;
+    panel.querySelector("section")!.prepend(a.name);
     panel.querySelector("button")!.onclick = close;
     const list = panel.querySelector("article")!,
       status = panel.querySelector("footer")!;
@@ -377,11 +379,7 @@ export function shopUI(
     frame(dt: number, cam: PerspectiveCamera, blocked: boolean) {
       for (const [bed, { actor, cover }] of occupied) {
         const sleeping = actor.bed === bed;
-        cover.morphTargetInfluences![0] = sleeping ? actor.entry!.cover : 0;
-        cover.morphTargetInfluences![1] = sleeping ? actor.entry!.fold : 0;
-        cover.morphTargetInfluences![2] = sleeping
-          ? Math.sin(Math.PI * actor.entry!.cover)
-          : 0;
+        poseQuilt(cover, sleeping ? actor.entry : undefined);
         if (!sleeping) occupied.delete(bed);
       }
       const home = hero().bed;

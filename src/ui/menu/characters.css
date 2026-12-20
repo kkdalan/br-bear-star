@@ -1,4 +1,5 @@
 /* Character sheet. Keep the other tabs' list and preview layouts intact. */
+.character-step,
 .ratings {
   display: none;
 }
@@ -7,76 +8,80 @@
   --inset: clamp(11px, 3.6dvh, 48px);
   & #menu-page {
     grid-template-columns: 26% minmax(0, 1fr) 26%;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: "pick model stats" "bio model stats";
+    grid-template-rows:
+      1fr min(calc(31 * var(--type)), calc(100% - 2 * var(--inset)))
+      1fr;
+    grid-template-areas: ". model ." "bio model stats" ". model .";
+    align-items: stretch;
+  }
+  & .menu-side {
+    display: none;
   }
   & .showcase {
     grid-area: model;
-  }
-  & .menu-side {
-    grid-area: pick;
-    max-height: none;
-    margin-top: var(--inset);
-  }
-  & .side-heading {
-    display: none;
-  }
-  & .menu-list {
-    display: flex;
-    flex-direction: row;
-    gap: 5%;
-    padding: 5px 5px 12px;
-    scrollbar-width: none;
-  }
-  & .menu-row {
-    position: relative;
-    flex: none;
-    justify-content: center;
-    width: min(30%, 12dvh);
-    aspect-ratio: 1;
-    min-width: 0;
-    min-height: 0;
-    padding: 0;
-    border-radius: 26%;
-    border: 2px solid #fff8e9;
-    background: linear-gradient(155deg, #fffdf2, #f2dfbe);
-    box-shadow:
-      0 4px 0 #a8845e,
-      0 8px 12px #351d1633;
-  }
-  & .menu-row:hover {
-    transform: translateY(-2px);
-  }
-  & .menu-row[aria-pressed="true"] {
-    background: linear-gradient(145deg, #fff3b7, #ffbf47);
-    border-color: #fff9e8;
-    box-shadow:
-      0 0 0 3px #ffce58,
-      0 6px 0 #b96f32,
-      0 9px 15px #45291c44;
-  }
-  & .menu-row .item-icon,
-  & .menu-row[aria-pressed="true"] .item-icon {
-    width: 92%;
-    height: 92%;
-    background: none;
-  }
-  & .menu-row[aria-current="true"]::after {
-    content: "✓";
     display: grid;
-    place-items: center;
-    position: absolute;
-    bottom: -2px;
-    right: -2px;
-    width: 1.54em;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-bottom: var(--inset);
+  }
+  & .showcase canvas {
+    position: relative;
+    grid-area: 1 / 1;
+    min-height: 0;
+    min-width: 0;
+  }
+  & .character-step {
+    display: flex;
+    grid-area: 1 / 1;
+    position: relative;
+    width: clamp(42px, min(5.5vw, 8dvh), 82px);
     aspect-ratio: 1;
-    font-size: var(--type);
-    line-height: 1;
-    color: white;
-    background: #258574;
-    border: 2px solid #fff8de;
-    border-radius: 50%;
-    box-shadow: 0 2px #69442542;
+    padding: 0;
+    border: 2px solid #fff8dfa6;
+    background: #39271466;
+    box-shadow: 0 3px 8px #2a190b30;
+    color: #fff9df;
+    font-size: clamp(18px, min(2.6vw, 4dvh), 38px);
+    touch-action: manipulation;
+  }
+  & .character-step.previous {
+    justify-self: start;
+  }
+  & .character-step.previous svg {
+    transform: scaleX(-1);
+  }
+  & .character-step.next {
+    justify-self: end;
+  }
+  & .character-step:is(:hover, :focus-visible) {
+    color: var(--ink);
+    background: #ffe292;
+    border-color: var(--cream);
+  }
+  & .pose-reset,
+  & .menu-cta {
+    position: relative;
+    inset: auto;
+    justify-self: center;
+  }
+  & .pose-reset {
+    grid-area: 1 / 1;
+    left: min(29%, calc(14dvh + 17px));
+    top: min(38%, 17.5vw, 315px, calc(50% - 26px));
+  }
+  & .menu-cta {
+    grid-area: 2 / 1;
+    width: min(62%, 15em);
+    margin: 0;
+    min-height: 2.7em;
+  }
+  & .menu-cta,
+  & .menu-cta:disabled {
+    font-size: clamp(15px, min(1.68vw, 2.9dvh), 28px);
+  }
+  & .menu-cta:disabled {
+    transform: none;
   }
   & .profile,
   & .ratings {
@@ -86,41 +91,104 @@
   }
   & .profile {
     grid-area: bio;
-    align-self: end;
-    height: min(28em, calc(100% - var(--inset) - 2.6dvh));
-    margin-bottom: var(--inset);
-    display: flex;
-    flex-direction: column;
+    display: block;
   }
   & .profile-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   & .profile-name {
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    gap: 4%;
+    border-bottom: 2px dotted #c1a37766;
     padding-bottom: 0.65em;
     margin-bottom: 0;
   }
+  & .profile-portrait {
+    flex: none;
+    width: min(2.85em, 21%);
+    aspect-ratio: 1;
+    padding: 1.6%;
+    border-radius: 26%;
+    background: linear-gradient(#ffedbe, #ffda8a);
+    box-shadow:
+      inset 0 0 0 2px #fffcf2,
+      0 2px 0 #dcb77c;
+  }
   & .profile .gauges {
-    margin: 0.6em 0 0;
+    /* Reserve one more status row below SP, with the same height and gap. */
+    grid-template-rows: repeat(4, 1fr);
+    margin: 0.65em 0 0;
   }
   & .profile-name h2 {
-    font-size: 1.78em;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    font-size: min(1.78em, 11.5cqi);
+    letter-spacing: 0.06em;
+  }
+  & .profile-name.long-name h2 {
+    font-size: 1.16em;
+    line-height: 1.1;
+    letter-spacing: 0.03em;
+    text-wrap: balance;
+  }
+  & .profile-spells,
+  & .profile-text > .coin-amount {
+    margin-top: 0.65em;
+    border-top: 2px dotted #c1a37766;
+    padding-top: 0.72em;
+  }
+  /* Keep the second row free for learned spells without shifting the wallet. */
+  & .profile-spells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 2.55em);
+    justify-items: center;
+    row-gap: 0.4em;
+  }
+  & .profile-spells > span {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0.11em solid #f4d395;
+    color: var(--gem);
+    background: radial-gradient(circle at 42% 22%, #535068, #251a36);
+    box-shadow:
+      0 0.1em 0 #bd925c,
+      0 0.16em 0.3em #70442929;
+  }
+  & .profile-text > .coin-amount {
+    gap: 0.58em;
+  }
+  & .profile-text > .coin-amount > span {
+    width: 1.4em;
+    height: 1.4em;
   }
   & .profile-fact {
-    margin-top: 0.81em;
+    display: grid;
+    grid-template-columns: 1.4em auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.58em;
+    margin: 0.65em 0 0;
+  }
+  & .profile-fact .menu-icon {
+    place-self: center;
+    margin: 0;
+  }
+  & .profile-fact div {
+    font-size: 0.84em;
+    white-space: nowrap;
   }
   & .profile-fact b {
+    font-size: 1em;
     white-space: normal;
   }
   & .profile-fact:last-child .menu-icon {
     color: #d76a5b;
-  }
-  & .menu-cta {
-    margin-top: 1.05em;
-    font-size: 0.95em;
-    min-height: 2.65em;
   }
   & .ratings {
     grid-area: stats;
@@ -128,7 +196,6 @@
     display: grid;
     align-content: center;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    max-height: calc(100% - 2 * var(--inset));
     min-height: 0;
     row-gap: 0.4em;
     padding-block: 1.2em;
@@ -141,7 +208,7 @@
     font-size: 1.36em;
     text-align: center;
     letter-spacing: 0.12em;
-    color: #000;
+    color: var(--ink);
   }
   & .radar {
     display: block;
@@ -243,6 +310,9 @@
     & .ratings {
       padding: 1.2em;
     }
+    & .profile-spells {
+      grid-template-rows: repeat(2, 2.15em);
+    }
     & .profile-fact {
       margin-top: 0.55em;
     }
@@ -261,35 +331,10 @@
     & .ratings {
       font-size: var(--type);
     }
-    & .profile {
-      height: calc(100% - var(--inset));
-    }
     & .profile .gauges {
       margin: 0.28em 0;
     }
-    & .profile-fact {
-      display: flex;
-      margin: 0.25em 0.68em 0.1em 0;
-      gap: 0.36em;
-    }
-    & .profile-fact div {
-      font-size: 0;
-    }
-    & .profile-fact b {
-      font-size: var(--type);
-    }
-    & .profile-fact .menu-icon {
-      width: 1em;
-      height: 1em;
-    }
-    & .profile-name small {
-      font-size: 0.9em;
-    }
-    & .profile-name h2 {
-      font-size: 1.45em;
-    }
     & .menu-cta {
-      margin-top: 0.6em;
       padding: 0.34em;
       min-height: 2.15em;
     }
@@ -303,32 +348,23 @@
   #game-menu[data-page="characters"] {
     --type: clamp(11px, min(3.2vw, 1.73dvh), 18px);
     & #menu-page {
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-      grid-template-areas: "pick pick" "model model" "bio stats";
-      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "model model" "bio stats";
+      grid-template-rows: minmax(0, 1fr) auto;
       column-gap: 2.4vw;
     }
-    & .menu-side {
-      margin: 0;
+    & .showcase {
+      padding-bottom: clamp(14px, 2.6dvh, 30px);
     }
-    & .menu-list {
-      gap: 3vw;
-    }
-    & .menu-row {
-      width: clamp(44px, 7.4dvh, 84px);
+    & .pose-reset {
+      left: min(30%, 12dvh);
+      top: min(38%, 37vw, calc(50% - 26px));
     }
     & .profile,
     & .ratings {
-      display: grid;
-      height: auto;
       font-size: var(--type);
-      grid-template-columns: 100%;
       margin: 0 0 5px;
-      padding: 1.18em;
-      max-height: none;
-      align-self: stretch;
-      align-content: space-between;
-      row-gap: 0.45em;
+      padding: 1.18em 1em;
     }
     & .ratings {
       grid-template-rows: auto auto auto;
@@ -348,23 +384,19 @@
       left: 38%;
       height: 16px;
     }
-    & .profile-name h2 {
-      font-size: 1.48em;
-    }
     & .profile-fact {
-      display: flex;
-      margin: 0.48em 0;
-      gap: 0.38em;
-    }
-    & .profile-fact b {
-      font-size: var(--type);
+      font-size: 0.92em;
     }
     & .menu-cta {
-      width: 100%;
-      margin: 0;
       padding: 0.38em;
       min-height: 2.4em;
     }
+  }
+}
+@media (max-width: 730px), (max-width: 900px) and (orientation: portrait) {
+  #game-menu[data-page="characters"] .profile-fact {
+    letter-spacing: 0;
+    gap: 0.34em;
   }
 }
 @media (max-height: 690px) and (orientation: portrait), (max-height: 360px) {
@@ -386,6 +418,14 @@
     }
     & .profile .gauges {
       font-size: 9px;
+    }
+    & .profile-spells,
+    & .profile-text > .coin-amount {
+      margin-top: 0.33em;
+      padding-top: 0.4em;
+    }
+    & .profile-spells {
+      grid-template-rows: repeat(2, 1.85em);
     }
     & .profile-name {
       padding-bottom: 0;

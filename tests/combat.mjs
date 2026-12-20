@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -9,7 +10,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
-  await page.click("#protagonist div button:nth-child(3)");
+  await chooseHero(page, 2);
   const habitats = await page.evaluate(async () => {
     const { shops } = await import("/src/world/layout.ts");
     const { roadAt, coastAt } = await import("/src/world/geography/field.ts");

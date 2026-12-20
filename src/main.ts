@@ -406,7 +406,7 @@ function action(k: string) {
   if (k === "eat" && !actors[active].airborne) {
     stopInput();
     audio.page();
-    snacks.show(actor.model.spec, actor.supplies);
+    snacks.show(actor);
   }
   if (k === "sit") {
     walk.cancel();
@@ -429,7 +429,7 @@ function action(k: string) {
   }
 }
 const rescue = recovery();
-const select = hud(action);
+const select = hud(action, actors);
 const statusHud = vitalHud();
 const scope = rifleScope(canvas, orbit, action);
 orbit.camera.layers.enable(mirrorLayer);
@@ -475,14 +475,13 @@ const pauseMenu = gameMenu({
 });
 const title = welcome(
   actors,
-  scene.children,
+  scene,
+  orbit,
   shortcuts.showSystem,
   (protagonist) => {
     const startOver = protagonist !== undefined;
     const restored = restore(actors, journal, clock, startOver);
     active = protagonist ?? restored;
-    // Replace the one adventure slot only after the new party has been placed.
-    if (startOver) save(actors, active, journal, clock, "replace");
     audio.start();
     const a = actors[active];
     showLayer(
@@ -495,6 +494,11 @@ const title = welcome(
     orbit.center.copy(cameraTarget());
     orbit.center.y =
       heightAt(orbit.center.x, orbit.center.z, a.onCloud) + view.focusHeight;
+  },
+  () => {
+    // Keep the previous slot intact until the new hero's name is confirmed.
+    save(actors, active, journal, clock, "replace");
+    select(active);
   },
 );
 const paused = () =>
@@ -549,7 +553,9 @@ function draw(camera: T.PerspectiveCamera) {
     scene,
     camera,
     title.open
-      ? 11.75
+      ? title.inRoom
+        ? 3
+        : camera.position.length()
       : camera === scope.camera || orbit.scenic
         ? 440
         : T.MathUtils.lerp(
@@ -581,8 +587,13 @@ function frame(now: number) {
   audio.background(actors[active], clock.minutes, !title.open && paused());
   if (title.open) {
     time += dt;
-    title.animate(time, dt);
-    landscape();
+    if (!document.hidden) title.animate(time, dt, Math.min(elapsed, 0.1));
+    if (title.inRoom) {
+      const hero = actors[active];
+      light.update(clock.minutes, hero.pos, hero.layer);
+      updateOcclusion(scenery, title.camera, hero.pos, hero.pos, dt);
+    }
+    landscape(title.camera);
     draw(title.camera);
     requestAnimationFrame(frame);
     return;

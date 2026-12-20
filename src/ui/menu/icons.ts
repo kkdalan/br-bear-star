@@ -42,6 +42,7 @@ export const paths = {
   rotate:
     '<path d="M6 15C.5 13 .5 9 6 7s14-1 16 3.5c1 4-5 6.5-11 6.5m3.5-3.5L11 17l3.5 3.5"/>',
   check: '<path d="m5 12 5 5L20 6" stroke-width="3"/>',
+  chevron: '<path d="m9 5 7 7-7 7" stroke-width="3.2"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6" stroke-width="2.5"/>',
 };
 export type Icon = keyof typeof paths;

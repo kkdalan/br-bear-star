@@ -78,7 +78,6 @@ body:not(.loading) #welcome h1 {
   transform: translateY(3px);
 }
 .opening #shortcuts,
-#protagonist,
 #restart,
 #guide {
   position: fixed;
@@ -95,7 +94,6 @@ body:not(.loading) #welcome h1 {
   padding: 0;
 }
 .opening #shortcuts::backdrop,
-#protagonist::backdrop,
 #restart::backdrop,
 #guide::backdrop {
   background: #26392950;
@@ -219,7 +217,7 @@ body:not(.loading) #welcome h1 {
   .opening:not(.loading) #welcome nav {
     animation: welcome-in 0.38s ease-out;
   }
-  body:not(.opening)::after {
+  body:not(.opening, .first-morning)::after {
     content: "";
     position: fixed;
     inset: 0;
@@ -246,62 +244,202 @@ body:not(.loading) #welcome h1 {
   }
 }
 
+/* The opening camera and the title travel on the same timeline. */
+#welcome[data-phase] {
+  background: none;
+  overflow: hidden;
+  z-index: 120;
+}
+#welcome :is(h1, nav) {
+  translate: calc(-105vw * var(--depart, 0)) 0;
+  opacity: calc(1 - var(--depart, 0));
+}
 #protagonist {
-  width: min(560px, 94vw);
-  max-width: none;
-  text-align: center;
-  padding: clamp(12px, 3vw, 30px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(
+    #13242863,
+    transparent 21%,
+    transparent 74%,
+    #33231538
+  );
 }
 #protagonist h2 {
+  position: absolute;
+  top: 5%;
+  width: 100%;
+  text-align: center;
   margin: 0;
-  font-size: clamp(22px, 4vw, 30px);
-}
-#protagonist p {
-  margin: 8px 0 22px;
-}
-#protagonist div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(26%, 115px), 1fr));
-  gap: clamp(7px, 2vw, 16px);
-}
-#protagonist button {
-  background: #ffe4ac;
-  color: #633b28;
-  padding: 9px 22px;
-  box-shadow: 0 4px #d6a26a;
-}
-#protagonist > button {
-  display: block;
-  margin: 22px auto 0;
+  color: #fffbed;
+  font-size: clamp(19px, 3.9dvh, 43px);
+  letter-spacing: 0.14em;
+  text-shadow:
+    0 2px 4px #271a0fa8,
+    0 1px 16px #36231666;
 }
 #protagonist div button {
+  position: absolute;
+  border: none;
+  display: block;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  padding: 0;
+  outline: none;
+  touch-action: manipulation;
+}
+#protagonist [aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: clamp(22px, 4.4dvh, 46px);
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -110%);
+  background: #ffda5d;
+  clip-path: polygon(0 0, 50% 14%, 100% 0, 50% 100%);
+}
+#welcome .pick-back,
+#welcome .story-skip {
+  position: absolute;
+  top: max(4%, env(safe-area-inset-top));
+  padding: 0.59em 1.06em;
+  font-size: clamp(13px, 2.1dvh, 21px);
+  color: #fff9e7;
+  background: #30251b87;
+  border: 1.5px solid #fff9e7aa;
+  box-shadow: none;
+}
+.pick-back {
+  left: 3%;
+}
+.story-skip {
+  right: 3%;
+}
+.story-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #080506;
+  opacity: 0;
+}
+/* The upper eyelid moves farther than the lower one. */
+.story-shade.first-look {
+  background: radial-gradient(
+    ellipse 82% calc(0.01% + var(--open) * 78%) at 50%
+      calc(60% - var(--open) * 10%),
+    transparent 53%,
+    #37180f26 72%,
+    #180c09bd 87%,
+    #080506 100%
+  );
+  backdrop-filter: blur(var(--blur));
+}
+.name-prompt {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  border-radius: 20px;
-  padding: 16px 2px;
-  background: #ffedc9;
-  font-size: clamp(16px, 3vw, 22px);
+  justify-content: center;
+  gap: clamp(14px, 3dvh, 32px);
+  padding-top: min(23dvh, 28%);
+  background: linear-gradient(transparent 12%, #23120d45 57%, #210f0a85);
+  color: #fffbee;
 }
-#protagonist div button:nth-child(2) {
-  background: #ffdee3;
-  box-shadow: 0 4px #da9ca8;
+.name-prompt label {
+  font-size: clamp(29px, 5.2dvh, 60px);
+  letter-spacing: 0.13em;
+  text-shadow:
+    0 2px 4px #3b180f8c,
+    0 2px 20px #311109c4;
 }
-#protagonist div button:nth-child(3) {
-  background: #d9efe5;
-  box-shadow: 0 4px #84b4a3;
+.name-prompt > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: clamp(18px, min(3.6dvh, 4.9vw), 32px);
+  width: min(92vw, 19em);
+  color: #603820;
 }
-#protagonist svg {
-  width: min(18vw, 92px);
-  height: auto;
+.name-prompt input,
+.name-prompt button {
+  border-radius: 2em;
+  height: 2.65em;
+  border: 0.13em solid #fff8e3;
+  font: inherit;
+  color: inherit;
 }
-#protagonist small {
-  font-size: clamp(10px, 2.65vw, 14px);
-  white-space: nowrap;
+.name-field {
+  flex: 1;
+  min-width: 0;
+  position: relative;
 }
-#protagonist button:is(:hover, :focus-visible) {
-  outline: 3px solid #237871;
-  outline-offset: 3px;
-  transform: translateY(-2px);
+#name-count {
+  position: absolute;
+  right: 1.2em;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8d6845;
+  font-size: 0.68em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.name-prompt input {
+  width: 100%;
+  padding: 0 2.65em 0 1.15em;
+  background: #fff9ec;
+  box-shadow:
+    inset 0 3px 6px #84532225,
+    0 4px #b08960;
+  user-select: text;
+  text-align: center;
+  caret-color: #925427;
+  outline: none;
+}
+.name-prompt input:focus {
+  border-color: #ffdc79;
+}
+.name-prompt input::placeholder {
+  color: #9a785c;
+}
+.name-prompt button {
+  padding: 0 1.25em;
+  background: linear-gradient(#ffea92, #ffc044);
+  box-shadow: 0 4px #b86e31;
+}
+.name-prompt button:disabled {
+  cursor: default;
+  transform: none;
+  background: #ead4ae;
+  color: #876b51;
+  box-shadow: 0 4px #927456;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .name-prompt > * {
+    animation: name-in 0.42s ease-out;
+  }
+  @keyframes name-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.34em);
+    }
+  }
+}
+#welcome [hidden] {
+  display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #protagonist h2 {
+    top: clamp(13%, calc(32dvh - 24vw), 21%);
+    font-size: clamp(21px, 6vw, 34px);
+  }
+}
+@media (max-height: 430px) {
+  #protagonist h2 {
+    top: 3%;
+    font-size: 16px;
+  }
 }

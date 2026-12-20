@@ -470,18 +470,6 @@ body[data-hud="shown"] #menu-button {
   line-height: 1.42;
   letter-spacing: 0.11em;
 }
-#game-menu[data-page="characters"] .profile-name {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 0.45em;
-}
-#game-menu[data-page="characters"] .profile-name small {
-  grid-column: 1 / -1;
-}
-.profile-name .coin-amount {
-  font-size: 0.94em;
-}
 .profile-fact {
   display: flex;
   align-items: center;

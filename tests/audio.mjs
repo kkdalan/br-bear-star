@@ -1,3 +1,4 @@
+import { chooseHero } from "./start.mjs";
 import { findDive, moveTo } from "./reefJourney.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -64,8 +65,7 @@ async function offline() {
   await silent();
   await page.locator(".settings-done").tap();
   await page.locator("#play").tap();
-  if (await page.locator("#protagonist").isVisible())
-    await page.click("#protagonist div button:first-child");
+  await chooseHero(page);
   await page.waitForTimeout(1100);
   await silent();
   await page.keyboard.down("ArrowUp");
@@ -180,8 +180,7 @@ async function actions(url) {
     0,
   ]);
   await page.click("#play");
-  if (await page.locator("#protagonist").isVisible())
-    await page.click("#protagonist div button:first-child");
+  await chooseHero(page);
   await wait(() => window.rms?.() > 0.001);
   const clear = () =>
     page.evaluate(() => {

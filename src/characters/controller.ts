@@ -31,6 +31,10 @@ import { foot } from "./feet";
 import type { Friend } from "./friends";
 import { Wallet } from "./wallet";
 export class Actor {
+  nickname?: string;
+  get name() {
+    return this.nickname || this.model.spec.name;
+  }
   readonly wallet = new Wallet();
   diningEnergy?: number;
   readonly guard = guard();

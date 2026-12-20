@@ -28,6 +28,8 @@ export function wandCast(f: Friend, vitals: Vitals) {
     casting = wand = launch = undefined;
   }
   return {
+    // All characters currently know the full spell list, even with the wand unequipped.
+    known: spells,
     get selected() {
       return selected;
     },

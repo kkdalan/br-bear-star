@@ -1,7 +1,6 @@
-import type { Supplies } from "../items/supplies";
+import type { Actor } from "../characters/controller";
 import { energyFor } from "../characters/vitals";
 import type { WebGLRenderer } from "three";
-import type { CharacterSpec } from "../characters/friends";
 import { choices, favoriteSnack, menu, type SnackKind } from "../food/menu";
 import { foodPreviews } from "./foodPreviews";
 import "./snackTray.css";
@@ -69,12 +68,12 @@ export function snackTray(
     get open() {
       return panel.open;
     },
-    show(spec: CharacterSpec, supplies: Supplies) {
+    show({ name, model: { spec }, supplies }: Actor) {
       if (!ready) {
         foodPreviews(renderer, [...panel.querySelectorAll("canvas")]);
         ready = true;
       }
-      panel.querySelector("h2")!.textContent = spec.name + "的點心盤";
+      panel.querySelector("h2")!.textContent = name + "的點心盤";
       buttons.forEach((b, i) => {
         const kind = choices[i],
           qty = supplies.count(kind);
