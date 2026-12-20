@@ -57,6 +57,14 @@ function tailSway(time: number) {
 export const kitten: CharacterSpec = {
   id: "cat",
   name: "小貓",
+  ratings: {
+    attack: 60,
+    defense: 50,
+    speed: 90,
+    intelligence: 65,
+    luck: 85,
+    immunity: 60,
+  },
   displayName: "Br. Cat",
   outfit: "櫻花粉帽 T",
   portrait: `<path fill="#afa0ab" d="M3 20Q-1 -4 13 10Q20 8 27 10Q41 -4 37 20Q41 37 20 37Q-1 37 3 20"/>
@@ -70,7 +78,7 @@ export const kitten: CharacterSpec = {
   <circle cx="29" cy="10" r="2" fill="#ffa5b4"/>`,
   spawn: [0, 0],
   scale: 0.94,
-  snack: { favorite: "taiyaki", mouth: [-0.34, 0.769] },
+  snack: { favorite: "dessert", mouth: [-0.34, 0.769] },
   headHeight: 1.863,
   look: -0.072,
   earAngle: -0.52,

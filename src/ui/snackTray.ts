@@ -2,7 +2,7 @@ import type { Supplies } from "../items/supplies";
 import { energyFor } from "../characters/vitals";
 import type { WebGLRenderer } from "three";
 import type { CharacterSpec } from "../characters/friends";
-import { choices, menu, type SnackKind } from "../food/menu";
+import { choices, favoriteSnack, menu, type SnackKind } from "../food/menu";
 import { foodPreviews } from "./foodPreviews";
 import "./snackTray.css";
 
@@ -83,11 +83,16 @@ export function snackTray(
         b.querySelector(".meal-benefit")!.textContent = qty
           ? "SP +" + energyFor(kind, spec.snack.favorite)
           : "已用完";
-        b.classList.toggle("preferred", kind === spec.snack.favorite);
+        b.classList.toggle(
+          "preferred",
+          favoriteSnack(kind, spec.snack.favorite),
+        );
       });
       panel.showModal();
-      const favorite = buttons[choices.indexOf(spec.snack.favorite)];
-      (favorite.disabled ? buttons.find((b) => !b.disabled) : favorite)?.focus({
+      const favorite = buttons.find(
+        (b) => !b.disabled && b.classList.contains("preferred"),
+      );
+      (favorite ?? buttons.find((b) => !b.disabled))?.focus({
         preventScroll: true,
       });
     },

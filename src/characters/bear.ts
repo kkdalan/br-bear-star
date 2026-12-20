@@ -12,6 +12,14 @@ export const bear: CharacterSpec = {
   id: "bear",
   personalItems: [watch],
   name: "小熊",
+  ratings: {
+    attack: 90,
+    defense: 85,
+    speed: 60,
+    intelligence: 55,
+    luck: 60,
+    immunity: 80,
+  },
   displayName: "Br. Bear",
   outfit: "天空藍帽 T",
   portrait: `<g fill="#bd7d43"><circle cx="7.8" cy="10" r="6.6"/><circle cx="32.2" cy="10" r="6.6"/></g>
@@ -22,7 +30,7 @@ export const bear: CharacterSpec = {
   <path stroke="#42251f" stroke-width=".9" d="M20 24v5"/>`,
   spawn: [-2.06, 0],
   scale: 1,
-  snack: { favorite: "donut", mouth: [-0.33, 0.895] },
+  snack: { favorite: "curry", mouth: [-0.33, 0.895] },
   headHeight: 1.856,
   torsoWidth: 1.12,
   sitOffset: 0.3,

@@ -26,10 +26,11 @@ import {
 import { contents } from "../items/inventory";
 import { catStyle, defaultOwner } from "../items/garments";
 import { modelPreviews } from "./foodPreviews";
-import { mealMotion, type Dish } from "../food/plates";
+import { favoriteBonus } from "../characters/vitals";
+import { favoriteDish, mealMotion, type Dish } from "../food/plates";
 
 const dishes = [
-  ["蔬菜咖哩飯", "onigiri", 180, 55],
+  ["蔬菜咖喱飯", "curry", 180, 55],
   ["香烤雞腿飯", "chicken", 240, 80],
   ["草莓甜甜圈", "donut", 95, 30],
   ["冰鮮橙汁", "drink", 65, 20],
@@ -258,12 +259,15 @@ export function shopUI(
           : shop.style === "crispy"
             ? chickenMenu
             : dishes;
-      for (const [name, kind, price, sp] of menu)
+      for (const [name, kind, price, sp] of menu) {
+        const preferred = favoriteDish(kind, a.model.spec.snack.favorite);
+        const energy = sp + (preferred ? favoriteBonus : 0);
         row(
           name,
-          () => "入座享用　SP +" + sp,
+          () => (preferred ? "♥ 最愛" : "入座享用") + "　SP +" + energy,
           () => serviceProp(kind),
-        )("點餐", price, () => serve(shop, kind, sp));
+        )("點餐", price, () => serve(shop, kind, energy));
+      }
     } else {
       const weapons = shop.kind === "weapon",
         fashion = shop.kind === "fashion";

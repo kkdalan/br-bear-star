@@ -1,5 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { outlyingMeadows } from "./plan";
+import { wildflowerMeadow } from "../botany/garden";
 import { growTree } from "../botany/canopy";
 import { sequence } from "../archipelago/sites";
 import { Bricks, walnut, iron } from "../buildings/kit";
@@ -57,6 +59,9 @@ function silhouette(kind: Species) {
 }
 export function backcountry(scene: T.Scene) {
   const rand = sequence(730);
+  const meadows = outlyingMeadows.map(([x, z], i) =>
+    wildflowerMeadow(scene, x, z, i),
+  );
   const batches = (["fir", "snow", "maple", "broadleaf"] as const).map(
     (kind) => {
       const sites = trees.filter((t) => t.kind === kind);
@@ -140,6 +145,9 @@ export function backcountry(scene: T.Scene) {
     px = f.x;
     pz = f.z;
     high = f.y > 55;
+    for (const m of meadows)
+      m.visible =
+        !high && Math.hypot(m.position.x - px, m.position.z - pz) < 85;
     for (const { sites, pool, distant } of batches) {
       let count = 0,
         near = 0;

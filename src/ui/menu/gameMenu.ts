@@ -26,7 +26,9 @@ import {
 import { icon } from "./icons";
 import { categories, menuSettings } from "./settings";
 import { displayRig, showcase } from "./showcase";
+import { characterRatings } from "./ratings";
 import "./menu.css";
+import "./characters.css";
 
 import { destinations } from "../../world/journeys/destinations";
 const photos = import.meta.glob<string>("./postcards/*.jpg", {
@@ -96,6 +98,7 @@ export function gameMenu(game: GameActions) {
         <div class="profile-text"></div>
         <button class="menu-cta"></button>
       </div>
+      <section class="ratings paper" aria-label="基礎能力"></section>
       <div class="menu-map"></div>
       <div class="menu-settings paper"></div>
     </div>
@@ -224,12 +227,7 @@ export function gameMenu(game: GameActions) {
       heading
         .querySelector("small")!
         .append(wardrobe.current.grown ? " · 長大版" : " · 幼年版");
-      text.insertAdjacentHTML(
-        "beforeend",
-        '<div class="supply-progress">距離下次補給　' +
-          game.actors[cursor].supplies.remaining +
-          " m</div>",
-      );
+      find(".ratings").innerHTML = characterRatings(subject.ratings);
       primary.disabled = cursor === active;
       action = primary.disabled ? "使用中" : "切換角色";
     } else {
@@ -398,11 +396,10 @@ export function gameMenu(game: GameActions) {
         ({ name, image, badge }) =>
           '<button class="menu-row"><span class="item-icon">' +
           image +
-          "</span><span>" +
-          name +
           "</span>" +
-          badge +
-          icon("characters") +
+          (page === "characters"
+            ? ""
+            : "<span>" + name + "</span>" + badge + icon("characters")) +
           "</button>",
       )
       .join("");
@@ -429,6 +426,12 @@ export function gameMenu(game: GameActions) {
         else if (page === "characters" || page === "bag" || page === "travel")
           confirm();
       };
+      if (page === "characters") {
+        const active = i === game.active();
+        btn.title = cast[i].name + (active ? "（操控中）" : "");
+        btn.setAttribute("aria-label", btn.title);
+        btn.setAttribute("aria-current", String(active));
+      }
       const item = bag[i];
       if (page !== "bag") return;
       const buyer = game.actors[game.active()];

@@ -37,6 +37,53 @@ export async function checkMenu(page) {
   await key("1");
   await key("Tab");
   await pageIs("characters");
+  const portraits = menu.locator(".menu-row");
+  assert.equal(await portraits.count(), 3);
+  assert.equal(await portraits.locator(":scope > .menu-icon").count(), 0);
+  assert.doesNotMatch(
+    await menu.locator(".profile").innerText(),
+    /距離下次補給/,
+  );
+  const ratings = menu.locator(".ratings");
+  assert.deepEqual(await ratings.locator("dt").allTextContents(), [
+    "攻擊力",
+    "防禦力",
+    "速度",
+    "智力",
+    "運氣",
+    "免疫力",
+  ]);
+  const checkRatings = async (i) => {
+    const values = await page.evaluate((index) => {
+      const { attack, defense, speed, intelligence, luck, immunity } =
+        game.actors[index].model.spec.ratings;
+      return [attack, defense, speed, intelligence, luck, immunity];
+    }, i);
+    assert.deepEqual(
+      await ratings.locator("dd").allTextContents(),
+      values.map(String),
+    );
+    const inside = await ratings.locator(".radar").evaluate((chart) => {
+      const bounds = chart.getBoundingClientRect();
+      const paths = chart.querySelectorAll("[data-stat] path");
+      return (
+        paths.length >= 6 &&
+        [...paths].every((path) => {
+          const box = path.getBoundingClientRect();
+          return (
+            box.left >= bounds.left &&
+            box.top >= bounds.top &&
+            box.right <= bounds.right &&
+            box.bottom <= bounds.bottom
+          );
+        })
+      );
+    });
+    assert(inside, "Ability icons must stay inside the radar chart");
+  };
+  const favoriteFood = menu.locator(".profile-fact:last-child b");
+  await checkRatings(0);
+  assert.equal(await favoriteFood.textContent(), "咖喱飯");
   assert.deepEqual(await menu.getByRole("tab").allTextContents(), [
     "角色",
     "任務",
@@ -48,6 +95,10 @@ export async function checkMenu(page) {
   const before = await frozen();
   await key("ArrowDown");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "小貓");
+  await checkRatings(1);
+  assert.equal(await favoriteFood.textContent(), "甜點");
+  assert.equal(await portraits.nth(0).getAttribute("aria-current"), "true");
+  assert.equal(await portraits.nth(1).getAttribute("aria-pressed"), "true");
   assert.match(await menu.locator(".profile-text").innerText(), /最愛的食物/);
   assert.equal(await menu.locator(".profile-fact canvas").count(), 0);
   const balance = menu.locator(".profile-name .coin-amount");
@@ -81,10 +132,14 @@ export async function checkMenu(page) {
   await key("Enter");
   assert.equal(await active(), 2);
   await pageIs("characters");
+  await checkRatings(2);
+  assert.equal(await favoriteFood.textContent(), "炸雞");
+  assert.equal(await portraits.nth(2).getAttribute("aria-current"), "true");
   await key("Enter");
   await pageIs("characters");
   await key("e");
   await pageIs("quests");
+  assert(await ratings.isHidden());
   assert.equal(await menu.getByRole("status").textContent(), "目前沒有任務");
   await key("Enter");
   await key("e");

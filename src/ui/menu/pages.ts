@@ -3,7 +3,7 @@ import type { GameClock } from "../../environment/clock";
 import type { BagItem, Category } from "../../items/types";
 import type { CharacterSpec } from "../../characters/friends";
 import { cast } from "../../characters/roster";
-import { menu } from "../../food/menu";
+import { favoriteName, favoriteSnack } from "../../food/menu";
 
 import { categories } from "./settings";
 import { icon } from "./icons";
@@ -44,13 +44,13 @@ export function items(
 ) {
   switch (page) {
     case "characters":
-      return cast.map((spec, i) => ({
+      return cast.map((spec) => ({
         name: spec.name,
         image:
           '<svg viewBox="0 0 40 40" aria-hidden="true">' +
           spec.portrait +
           "</svg>",
-        badge: i === active ? '<small class="playing-mark">操控中</small>' : "",
+        badge: "",
       }));
     case "quests":
       return [];
@@ -62,7 +62,8 @@ export function items(
             ? picture.svg
             : '<canvas aria-hidden="true"></canvas>',
         badge:
-          "snack" in picture && picture.snack === cast[active].snack.favorite
+          "snack" in picture &&
+          favoriteSnack(picture.snack, cast[active].snack.favorite)
             ? icon("heart")
             : "",
       }));
@@ -107,14 +108,16 @@ export function characterInfo(spec: CharacterSpec, outfit = spec.outfit) {
     '<div class="profile-fact">' +
     icon("heart") +
     "<div>最愛的食物<b>" +
-    menu[spec.snack.favorite].name +
+    favoriteName(spec.snack.favorite) +
     "</b></div></div>"
   );
 }
 
 export function itemInfo(item: BagItem, clock: GameClock) {
-  const favorite = "snack" in item.icon ? item.icon.snack : undefined;
-  const fans = cast.filter((spec) => spec.snack.favorite === favorite);
+  const kind = "snack" in item.icon ? item.icon.snack : undefined;
+  const fans = kind
+    ? cast.filter((spec) => favoriteSnack(kind, spec.snack.favorite))
+    : [];
   return (
     caption(item.name, item.subtitle) +
     (item.description ? "<p>" + item.description + "</p>" : "") +

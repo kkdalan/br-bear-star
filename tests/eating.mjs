@@ -10,6 +10,11 @@ export async function checkEating(page) {
   await page.evaluate(() => game.enemy.reset());
   await key("1");
   await open();
+  assert.equal(await tray.locator(".preferred").count(), 0);
+  assert.equal(
+    await tray.locator('[data-food="onigiri"] small').textContent(),
+    "SP +50",
+  );
   assert.deepEqual(
     (await tray.locator("[data-food] span").allTextContents()).map(
       (text) => text.split(" ×")[0],
@@ -21,6 +26,11 @@ export async function checkEating(page) {
     (await tray.isHidden()) && (await page.locator("#island-map").isHidden()),
   );
   await key("b");
+  assert.equal(
+    await tray.locator("[data-food]:focus").getAttribute("data-food"),
+    "chicken",
+  );
+  await key("ArrowDown");
   await key("ArrowUp");
   await key("Enter");
   await wait(
@@ -40,6 +50,21 @@ export async function checkEating(page) {
   await key("e");
   await wait(() => game.actors[1].pose.sit > 0.96);
   await open();
+  assert.deepEqual(
+    await tray
+      .locator(".preferred")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => [
+          b.dataset.food,
+          b.querySelector("small").textContent,
+        ]),
+      ),
+    [
+      ["donut", "SP +45"],
+      ["taiyaki", "SP +50"],
+      ["matcha", "SP +50"],
+    ],
+  );
   await tray.getByRole("button", { name: "抹茶蛋糕" }).click();
   await wait(
     () => game.actors[1].model.body.getObjectByName("matcha")?.scale.x > 0.95,

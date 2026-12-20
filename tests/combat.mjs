@@ -10,10 +10,79 @@ try {
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
   await page.click("#protagonist div button:nth-child(3)");
-  await page.evaluate(() => {
+  const habitats = await page.evaluate(async () => {
+    const { shops } = await import("/src/world/layout.ts");
+    const { roadAt, coastAt } = await import("/src/world/geography/field.ts");
+    const scene = game.actors[0].model.root.parent;
+    const beds = scene.getObjectsByProperty("name", "wildflower-meadow");
+    const counts = beds.map((bed) => {
+      const homes = game.enemy.homes.filter(
+        (h) => Math.hypot(h.x - bed.position.x, h.z - bed.position.z) <= 3.2,
+      );
+      for (const home of homes) {
+        if (
+          roadAt(home.x, home.z) < 3 ||
+          coastAt(home.x, home.z) < 8 ||
+          shops.some((s) => Math.hypot(home.x - s.x, home.z - s.z) < 20)
+        )
+          throw Error("unsafe meadow spawn");
+        for (const part of ["botany-blossom", "botany-leaf"]) {
+          const batch = bed.getObjectByName(part);
+          const matrix = bed.matrix.clone(),
+            point = home.clone();
+          let nearby = false;
+          for (let i = 0; i < batch.count; i++) {
+            batch.getMatrixAt(i, matrix);
+            point.setFromMatrixPosition(matrix).add(bed.position);
+            if (point.distanceTo(home) < 1.65) {
+              nearby = true;
+              break;
+            }
+          }
+          if (!nearby) throw Error("missing ground cover: " + part);
+        }
+      }
+      return homes.length;
+    });
+    return { counts, total: game.enemy.homes.length };
+  });
+  assert.deepEqual(habitats, { counts: [3, 3, 3], total: 24 });
+  const poison = await page.evaluate(async () => {
+    const { Vitals } = await import("/src/characters/vitals.ts");
+    const stats = new Vitals();
+    const rates = game.actors.map(({ model }) => {
+      const { immunity } = model.spec.ratings;
+      let resisted = 0;
+      for (let i = 0; i < 100; i++) {
+        if (!stats.exposeToPoison(immunity, (i + 0.5) / 100)) resisted++;
+      }
+      return [immunity, resisted];
+    });
+    stats.restore({ hp: 90 });
+    const clean = stats.poisonSeconds;
+    stats.exposeToPoison(0);
+    for (let i = 0; i < 60; i++) stats.tick(1 / 60, false, "standing", 4);
+    const hp = [stats.hp];
+    const saved = stats.snapshot();
+    stats.restore();
+    stats.restore(saved);
+    stats.tick(2, false, "standing");
+    hp.push(stats.hp);
+    stats.exposeToPoison(0);
+    stats.tick(0.1, true, "sleeping");
+    return { rates, hp, clean, afterSleep: stats.poisonSeconds };
+  });
+  for (const [rating, resisted] of poison.rates) assert.equal(resisted, rating);
+  assert.deepEqual(poison.hp, [89, 87]);
+  assert.equal(poison.clean, 0);
+  assert.equal(poison.afterSleep, 0);
+  const originalImmunity = await page.evaluate(() => {
     const a = game.actors[game.active];
+    const immunity = a.model.spec.ratings.immunity;
+    a.model.spec.ratings.immunity = 0;
     a.pos.copy(game.enemy.homes[0]);
     a.pos.z += 5.5;
+    return immunity;
   });
   await page.waitForFunction(() => game.enemy.pack.length > 0);
   assert(await page.evaluate(() => !game.enemy.target));
@@ -21,7 +90,18 @@ try {
   await page.waitForFunction(() => game.enemy.target?.state === "emerge");
   await page.keyboard.up("ArrowUp");
   await page.waitForFunction(() => game.actors[2].vitals.hp === 92);
+  assert.equal(
+    await page.evaluate(() => game.actors[2].vitals.poisonSeconds),
+    0,
+  );
   await page.waitForFunction(() => game.actors[2].model.body.rotation.x < -1.3);
+  assert(
+    await page.evaluate((immunity) => {
+      const hero = game.actors[2];
+      hero.model.spec.ratings.immunity = immunity;
+      return hero.vitals.poisonSeconds > 0;
+    }, originalImmunity),
+  );
   assert.equal(await page.evaluate(() => game.actors[2].vitals.hp), 74);
   await page.waitForFunction(() => !game.enemy.locked);
 
@@ -87,6 +167,7 @@ try {
             parry,
             distance,
             hp: hero.vitals.hp,
+            poison: hero.vitals.poisonSeconds,
             cost: sp - hero.vitals.sp,
             shift: hero.pos.distanceTo(start),
           });
@@ -100,6 +181,7 @@ try {
     const expected = parry ? (heavy ? 2.25 : 1.85) : heavy ? 1.25 : 0.95;
     assert(Math.abs(distance - expected) < 0.001, JSON.stringify(row));
     assert.equal(hp, 100);
+    assert.equal(row.poison, 0);
     assert.equal(cost, 0);
     if (parry) assert(shift < 0.001, JSON.stringify(row));
     else assert(shift > 0, JSON.stringify(row));
@@ -123,7 +205,7 @@ try {
   for (const cost of costs) assert.deepEqual(cost, [15, 10, 0, "tired"]);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: grass ambush, knockdown and " +
+    "PASS: poison resistance, grass ambush, knockdown and " +
       cases.length +
       " guard and parry cases",
   );

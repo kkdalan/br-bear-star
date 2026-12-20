@@ -1,4 +1,4 @@
-import type { SnackKind } from "../food/menu";
+import { favoriteSnack, type Favorite, type SnackKind } from "../food/menu";
 
 export type RestPose = "standing" | "sitting" | "lying" | "sleeping";
 export const maximum = 100;
@@ -13,12 +13,17 @@ const foodEnergy: Record<SnackKind, number> = {
   taiyaki: 35,
   matcha: 35,
 };
-export function energyFor(kind: SnackKind, favorite: SnackKind) {
-  return foodEnergy[kind] + (kind === favorite ? 15 : 0);
+export const favoriteBonus = 15;
+export function energyFor(kind: SnackKind, favorite: Favorite) {
+  return foodEnergy[kind] + (favoriteSnack(kind, favorite) ? favoriteBonus : 0);
 }
 
 export type Vital = "hp" | "mp" | "sp";
-export type SavedVitals = Record<Vital, number> & { recoveryDelay: number };
+const poisonDuration = 3;
+export type SavedVitals = Record<Vital, number> & {
+  recoveryDelay: number;
+  poisonSeconds: number;
+};
 function bounded(value: unknown, limit: number, fallback: number) {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(limit, Math.max(0, value))
@@ -31,15 +36,19 @@ export class Vitals {
   mp = maximum;
   sp = maximum;
   private recoveryDelay = 0;
+  poisonSeconds = 0;
   snapshot(): SavedVitals {
     const { hp, mp, sp, recoveryDelay } = this;
-    return { hp, mp, sp, recoveryDelay };
+    return { hp, mp, sp, recoveryDelay, poisonSeconds: this.poisonSeconds };
   }
   restore(s?: Partial<SavedVitals>) {
     this.hp = bounded(s?.hp, maximum, maximum);
     this.mp = bounded(s?.mp, maximum, maximum);
     this.sp = bounded(s?.sp, maximum, maximum);
     this.recoveryDelay = bounded(s?.recoveryDelay, 3, 0);
+    this.poisonSeconds = this.hp
+      ? bounded(s?.poisonSeconds, poisonDuration, 0)
+      : 0;
   }
   replenish(key: Vital, amount: number) {
     const before = this[key];
@@ -48,6 +57,12 @@ export class Vitals {
   }
   damage(amount: number) {
     this.hp = Math.max(0, this.hp - Math.max(0, amount));
+    if (!this.hp) this.poisonSeconds = 0;
+  }
+  exposeToPoison(immunity: number, roll = Math.random()) {
+    if (!this.hp || roll < immunity / 100) return false;
+    this.poisonSeconds = poisonDuration;
+    return true;
   }
   land(drop: number, armored: boolean) {
     const hit = drop < 3 ? 0 : drop < 5 ? 10 : drop < 10 ? 25 : 50;
@@ -72,6 +87,19 @@ export class Vitals {
     return true;
   }
   tick(dt: number, resting: boolean, pose: RestPose, effort = 0) {
+    if (pose === "sleeping") this.poisonSeconds = 0;
+    if (this.poisonSeconds > 0) {
+      // Count whole seconds even when a frame crosses multiple ticks.
+      const before = Math.ceil(this.poisonSeconds);
+      const next = this.poisonSeconds - dt;
+      // Snap frame-time roundoff at second boundaries (e.g. 60 × 1/60).
+      this.poisonSeconds = Math.max(
+        0,
+        Math.abs(next - Math.round(next)) < 1e-8 ? Math.round(next) : next,
+      );
+      const ticks = before - Math.ceil(this.poisonSeconds);
+      if (ticks) this.damage(ticks);
+    }
     if (effort > 0 && this.sp > 0) {
       this.spendStamina(Math.min(this.sp, dt * effort));
       return;

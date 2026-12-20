@@ -355,6 +355,13 @@ export const seaRoutes: {
     current: 16,
   },
 ];
+// Open grass beyond the three residential paths, east, west and south.
+export const outlyingMeadows = [
+  [97, 10],
+  [-108, 12],
+  [-50, 77],
+] satisfies Point[];
+
 // Unoccupied stopping places. Keep the sight line across the path open for
 // future people, while reserving the whole clearing from scenery generation.
 export const clearings = [

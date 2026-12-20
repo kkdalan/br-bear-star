@@ -121,6 +121,10 @@ export function mushroom(
     }
 
     reaction.startHit(a, back, heavy, blocked, heavy ? 18 : 8);
+    if (heavy && !blocked && !practice && a.vitals.hp > 0) {
+      if (!a.vitals.exposeToPoison(a.model.spec.ratings.immunity))
+        notify("抵抗中毒");
+    }
     // Rebound away from the player. One leap can deal damage only once.
     enter("rest");
     if (blocked) rebound(heavy ? 1.25 : 0.95, 0.26);

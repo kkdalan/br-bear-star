@@ -76,8 +76,19 @@ export const menu = {
 
 export type SnackKind = keyof typeof menu;
 export const choices = Object.keys(menu) as SnackKind[];
+export type Favorite = SnackKind | "dessert" | "curry";
+export function favoriteName(favorite: Favorite) {
+  if (favorite === "dessert") return "甜點";
+  if (favorite === "curry") return "咖喱飯";
+  return menu[favorite].name;
+}
+export function favoriteSnack(kind: SnackKind, favorite: Favorite) {
+  if (favorite === "dessert")
+    return kind === "donut" || kind === "taiyaki" || kind === "matcha";
+  return kind === favorite;
+}
 export interface SnackSpec {
-  favorite: SnackKind;
+  favorite: Favorite;
   // Mouth centre in head-local coordinates (Y, Z).
   mouth: [number, number];
 }

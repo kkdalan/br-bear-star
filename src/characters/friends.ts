@@ -28,6 +28,15 @@ export interface CharacterSpec {
   outfit: string;
   personalItems?: readonly BagItem[];
   abilities?: Partial<Abilities>;
+  // Profile scores (0–100). Immunity is the chance to resist poison.
+  ratings: {
+    attack: number;
+    defense: number;
+    speed: number;
+    intelligence: number;
+    luck: number;
+    immunity: number;
+  };
   portrait: string;
   spawn: readonly [number, number];
   scale: number;

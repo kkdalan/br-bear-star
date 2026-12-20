@@ -100,7 +100,7 @@ export function tableSetting(kind: Dish) {
     bites.length,
   );
   const glass = dish.getObjectByName("juice-glass") as Group | undefined;
-  const tool = glass ?? cutlery(dish, kind === "onigiri");
+  const tool = glass ?? cutlery(dish, kind === "curry");
   const juice = glass?.getObjectByName("juice"),
     ice = glass?.getObjectByName("ice");
   const effect = atmosphere(

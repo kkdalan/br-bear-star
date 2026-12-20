@@ -1,3 +1,4 @@
+import { favoriteSnack } from "../food/menu";
 import { potions } from "./potions";
 import { timeMachine } from "./timeMachine";
 import { catStyle, defaultOwner } from "./garments";
@@ -39,7 +40,8 @@ export function initialItem(owner: CharacterSpec, bag: BagItem[]) {
   return Math.max(
     0,
     bag.findIndex(
-      ({ icon }) => "snack" in icon && icon.snack === owner.snack.favorite,
+      ({ icon }) =>
+        "snack" in icon && favoriteSnack(icon.snack, owner.snack.favorite),
     ),
   );
 }

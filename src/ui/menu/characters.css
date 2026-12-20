@@ -1,0 +1,394 @@
+/* Character sheet. Keep the other tabs' list and preview layouts intact. */
+.ratings {
+  display: none;
+}
+#game-menu[data-page="characters"] {
+  --type: clamp(10.5px, min(1.52vw, 2.24dvh), 24px);
+  --inset: clamp(11px, 3.6dvh, 48px);
+  & #menu-page {
+    grid-template-columns: 26% minmax(0, 1fr) 26%;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "pick model stats" "bio model stats";
+  }
+  & .showcase {
+    grid-area: model;
+  }
+  & .menu-side {
+    grid-area: pick;
+    max-height: none;
+    margin-top: var(--inset);
+  }
+  & .side-heading {
+    display: none;
+  }
+  & .menu-list {
+    display: flex;
+    flex-direction: row;
+    gap: 5%;
+    padding: 5px 5px 12px;
+    scrollbar-width: none;
+  }
+  & .menu-row {
+    position: relative;
+    flex: none;
+    justify-content: center;
+    width: min(30%, 12dvh);
+    aspect-ratio: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border-radius: 26%;
+    border: 2px solid #fff8e9;
+    background: linear-gradient(155deg, #fffdf2, #f2dfbe);
+    box-shadow:
+      0 4px 0 #a8845e,
+      0 8px 12px #351d1633;
+  }
+  & .menu-row:hover {
+    transform: translateY(-2px);
+  }
+  & .menu-row[aria-pressed="true"] {
+    background: linear-gradient(145deg, #fff3b7, #ffbf47);
+    border-color: #fff9e8;
+    box-shadow:
+      0 0 0 3px #ffce58,
+      0 6px 0 #b96f32,
+      0 9px 15px #45291c44;
+  }
+  & .menu-row .item-icon,
+  & .menu-row[aria-pressed="true"] .item-icon {
+    width: 92%;
+    height: 92%;
+    background: none;
+  }
+  & .menu-row[aria-current="true"]::after {
+    content: "✓";
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 1.54em;
+    aspect-ratio: 1;
+    font-size: var(--type);
+    line-height: 1;
+    color: white;
+    background: #258574;
+    border: 2px solid #fff8de;
+    border-radius: 50%;
+    box-shadow: 0 2px #69442542;
+  }
+  & .profile,
+  & .ratings {
+    font-size: var(--type);
+    padding: 1.54em 1.48em;
+    min-width: 0;
+  }
+  & .profile {
+    grid-area: bio;
+    align-self: end;
+    height: min(28em, calc(100% - var(--inset) - 2.6dvh));
+    margin-bottom: var(--inset);
+    display: flex;
+    flex-direction: column;
+  }
+  & .profile-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  & .profile-name {
+    padding-bottom: 0.65em;
+    margin-bottom: 0;
+  }
+  & .profile .gauges {
+    margin: 0.6em 0 0;
+  }
+  & .profile-name h2 {
+    font-size: 1.78em;
+  }
+  & .profile-fact {
+    margin-top: 0.81em;
+  }
+  & .profile-fact b {
+    white-space: normal;
+  }
+  & .profile-fact:last-child .menu-icon {
+    color: #d76a5b;
+  }
+  & .menu-cta {
+    margin-top: 1.05em;
+    font-size: 0.95em;
+    min-height: 2.65em;
+  }
+  & .ratings {
+    grid-area: stats;
+    font-size: clamp(11px, min(1.44vw, 2.46dvh), 24px);
+    display: grid;
+    align-content: center;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: calc(100% - 2 * var(--inset));
+    min-height: 0;
+    row-gap: 0.4em;
+    padding-block: 1.2em;
+  }
+  & .ratings::after {
+    background-color: #ffbe68;
+    rotate: 4deg;
+  }
+  & .ratings h2 {
+    font-size: 1.36em;
+    text-align: center;
+    letter-spacing: 0.12em;
+    color: #000;
+  }
+  & .radar {
+    display: block;
+    margin: auto;
+    width: 100%;
+    height: min(31dvh, 21vw, 360px);
+    max-height: 100%;
+    overflow: hidden;
+  }
+  & .radar-grid {
+    stroke: #000;
+    stroke-width: 0.75;
+    fill: none;
+  }
+  & .radar-fill {
+    fill: #ffdf74;
+    stroke: #000;
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .radar-fill {
+      animation: ability-pulse 2s ease-in-out infinite;
+    }
+  }
+  & .radar circle {
+    fill: currentColor;
+    stroke: #fffae8;
+    stroke-width: 1.5;
+  }
+  & .ratings dl {
+    margin: 0;
+  }
+  & .ratings dl div {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.22em 0;
+  }
+  & .ratings dl div::after {
+    content: "";
+    flex: 1;
+    border-bottom: 2px dotted #bf965562;
+  }
+  & .ratings dt {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+    color: var(--ink);
+  }
+  & .ratings dt .menu-icon {
+    color: var(--accent);
+    width: 1.3em;
+    height: 1.3em;
+  }
+  & .ratings dd {
+    order: 1;
+    margin: 0;
+    font:
+      900 1.24em/1.15 ui-rounded,
+      system-ui;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  & [data-stat] {
+    color: var(--accent);
+  }
+  & [data-stat="attack"] {
+    --accent: #d45142;
+  }
+  & [data-stat="defense"] {
+    --accent: #367cbb;
+  }
+  & [data-stat="speed"] {
+    --accent: #dc8816;
+  }
+  & [data-stat="intelligence"] {
+    --accent: #8c60b4;
+  }
+  & [data-stat="immunity"] {
+    --accent: #c34e81;
+  }
+  & [data-stat="luck"] {
+    --accent: #369557;
+  }
+}
+@keyframes ability-pulse {
+  0%,
+  100% {
+    fill: #ffd45c;
+  }
+  50% {
+    fill: #fff6b0;
+  }
+}
+@media (max-height: 600px), (max-width: 800px) {
+  #game-menu[data-page="characters"] {
+    & .profile,
+    & .ratings {
+      padding: 1.2em;
+    }
+    & .profile-fact {
+      margin-top: 0.55em;
+    }
+    & .profile-name {
+      padding-bottom: 0.38em;
+    }
+    & .ratings dl div {
+      padding: 0.15em 0;
+    }
+  }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  #game-menu[data-page="characters"] {
+    --type: clamp(10px, 2.8dvh, 12px);
+    --inset: 1.8dvh;
+    & .ratings {
+      font-size: var(--type);
+    }
+    & .profile {
+      height: calc(100% - var(--inset));
+    }
+    & .profile .gauges {
+      margin: 0.28em 0;
+    }
+    & .profile-fact {
+      display: flex;
+      margin: 0.25em 0.68em 0.1em 0;
+      gap: 0.36em;
+    }
+    & .profile-fact div {
+      font-size: 0;
+    }
+    & .profile-fact b {
+      font-size: var(--type);
+    }
+    & .profile-fact .menu-icon {
+      width: 1em;
+      height: 1em;
+    }
+    & .profile-name small {
+      font-size: 0.9em;
+    }
+    & .profile-name h2 {
+      font-size: 1.45em;
+    }
+    & .menu-cta {
+      margin-top: 0.6em;
+      padding: 0.34em;
+      min-height: 2.15em;
+    }
+    & .profile::after,
+    & .ratings::after {
+      display: none;
+    }
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #game-menu[data-page="characters"] {
+    --type: clamp(11px, min(3.2vw, 1.73dvh), 18px);
+    & #menu-page {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      grid-template-areas: "pick pick" "model model" "bio stats";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      column-gap: 2.4vw;
+    }
+    & .menu-side {
+      margin: 0;
+    }
+    & .menu-list {
+      gap: 3vw;
+    }
+    & .menu-row {
+      width: clamp(44px, 7.4dvh, 84px);
+    }
+    & .profile,
+    & .ratings {
+      display: grid;
+      height: auto;
+      font-size: var(--type);
+      grid-template-columns: 100%;
+      margin: 0 0 5px;
+      padding: 1.18em;
+      max-height: none;
+      align-self: stretch;
+      align-content: space-between;
+      row-gap: 0.45em;
+    }
+    & .ratings {
+      grid-template-rows: auto auto auto;
+      row-gap: 0.25em;
+    }
+    & .radar {
+      height: min(13.7dvh, 32vw);
+    }
+    & .ratings dl div {
+      padding: 0.11em 0;
+    }
+    & .ratings h2 {
+      font-size: 1.15em;
+    }
+    & .ratings::after {
+      width: 24%;
+      left: 38%;
+      height: 16px;
+    }
+    & .profile-name h2 {
+      font-size: 1.48em;
+    }
+    & .profile-fact {
+      display: flex;
+      margin: 0.48em 0;
+      gap: 0.38em;
+    }
+    & .profile-fact b {
+      font-size: var(--type);
+    }
+    & .menu-cta {
+      width: 100%;
+      margin: 0;
+      padding: 0.38em;
+      min-height: 2.4em;
+    }
+  }
+}
+@media (max-height: 690px) and (orientation: portrait), (max-height: 360px) {
+  #game-menu[data-page="characters"] .ratings .radar {
+    display: none;
+  }
+  #game-menu[data-page="characters"] .ratings {
+    align-content: space-evenly;
+    grid-template-rows: auto auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  #game-menu[open][data-page="characters"] {
+    grid-template-rows: 46px minmax(0, 1fr) 32px;
+    & .profile,
+    & .ratings {
+      padding: 10px;
+    }
+    & .profile .gauges {
+      font-size: 9px;
+    }
+    & .profile-name {
+      padding-bottom: 0;
+    }
+  }
+}

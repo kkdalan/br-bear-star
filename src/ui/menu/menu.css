@@ -321,15 +321,6 @@ body[data-hud="shown"] #menu-button {
   color: #d96050;
   width: 0.93em;
 }
-.playing-mark {
-  font-size: clamp(10px, 0.86vw, 16px);
-  line-height: 1.7;
-  color: #fff;
-  background: #388575;
-  padding: 0.04em 0.6em;
-  border-radius: 19px;
-  letter-spacing: 0.02em;
-}
 #game-menu[data-page="map"] .menu-row,
 #game-menu[data-page="bag"] .menu-row,
 #game-menu[data-page="settings"] .menu-row {
@@ -430,7 +421,8 @@ body[data-hud="shown"] #menu-button {
   padding: clamp(21px, 2.25vw, 48px) clamp(21px, 2.05vw, 43px);
   font-size: clamp(14px, 1.32vw, 23px);
 }
-.profile::after {
+.profile::after,
+.ratings::after {
   content: "";
   position: absolute;
   width: 34%;
@@ -798,12 +790,6 @@ body[data-hud="shown"] #menu-button {
   .menu-settings .pointer-guide {
     font-size: 0.85em;
   }
-  .menu-row .playing-mark {
-    font-size: 9px;
-  }
-  #game-menu .menu-row:has(.playing-mark) > .menu-icon:last-child {
-    display: none;
-  }
 }
 @media (max-width: 900px) and (orientation: portrait) {
   #game-menu[open] {
@@ -858,8 +844,7 @@ body[data-hud="shown"] #menu-button {
     gap: 0.4em;
     justify-content: center;
   }
-  #game-menu .menu-row > .menu-icon:last-child,
-  .playing-mark {
+  #game-menu .menu-row > .menu-icon:last-child {
     display: none !important;
   }
   .side-heading {

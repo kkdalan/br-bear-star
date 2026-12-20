@@ -106,17 +106,19 @@ export function vitalHud() {
       const text =
         remaining > 0
           ? message
-          : flight
-            ? flight === "land"
-              ? "正在降落"
-              : stats.mp <= 20
-                ? "魔力偏低 · R 降落"
-                : "飛行中　R 降落"
-            : stats.hp <= 0
-              ? "正在恢復…"
-              : stats.sp <= 0
-                ? "休息一下，或吃點東西"
-                : "";
+          : stats.poisonSeconds > 0
+            ? `中毒　${Math.ceil(stats.poisonSeconds)} 秒　每秒 −1 HP`
+            : flight
+              ? flight === "land"
+                ? "正在降落"
+                : stats.mp <= 20
+                  ? "魔力偏低 · R 降落"
+                  : "飛行中　R 降落"
+              : stats.hp <= 0
+                ? "正在恢復…"
+                : stats.sp <= 0
+                  ? "休息一下，或吃點東西"
+                  : "";
       const coins = remaining > 0 ? bonus : 0;
       if (shownText !== text || shownBonus !== coins) {
         shownText = text;

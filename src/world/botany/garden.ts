@@ -1,7 +1,9 @@
+import { sequence } from "../../core/sequence";
+import { roadAt, coastAt } from "../geography/field";
 import { containsShop } from "../buildings/dimensions";
 import { bonsai } from "./trees";
 import * as T from "three";
-import { heightAt, shops, trees } from "../layout";
+import { heightAt, nearObstacles, shops, trees } from "../layout";
 import { Kit, offset, pos } from "./pieces";
 
 const tau = 2 * Math.PI;
@@ -180,6 +182,72 @@ export function windowGarden(shop: T.Group, variant: number) {
     }
   }
   kit.finish(window);
+}
+
+// Break up the open grass into small irregular drifts. These are scenery
+// only, so walking and dodging between the flowers needs no collision checks.
+export function wildflowerMeadow(
+  scene: T.Scene,
+  x: number,
+  z: number,
+  index: number,
+) {
+  const meadow = new T.Group();
+  meadow.name = "wildflower-meadow";
+  meadow.position.set(x, 0, z);
+  const kit = new Kit(),
+    rand = sequence(912 + index);
+  const colors = [
+    [0xfff9e7, 0xffc033, 0xff965c],
+    [0xfff5e3, 0xe882aa, 0xb59bea],
+    [0xffefd1, 0xffda52, 0xed8380],
+  ][index % 3];
+  for (let j = 0; j < 155; j++) {
+    const angle = j * 2.4,
+      radius = 5.6 * Math.sqrt((j + 0.5) / 155);
+    const dx = radius * Math.sin(angle) + (rand() - 0.5) * 0.6;
+    const dz = radius * Math.cos(angle) + (rand() - 0.5) * 0.6 - 0.85;
+    const u = x + dx,
+      v = z + dz;
+    if (
+      coastAt(u, v) < 6 ||
+      roadAt(u, v) < 2.1 ||
+      nearObstacles(u, v).some((o) => Math.hypot(o.x - u, o.z - v) < o.r + 0.55)
+    )
+      continue;
+    const base = pos(dx, heightAt(u, v) - 0.018, dz);
+    for (let k = 0; k < 4; k++) {
+      const len = 0.15 + rand() * 0.19;
+      kit.leaf(
+        base,
+        angle + k * 1.57,
+        0.42 + rand() * 0.83,
+        len,
+        len * 0.36,
+        leaves[Math.floor(rand() * leaves.length)],
+      );
+    }
+    if (j % 4 || radius > 4.7) continue;
+    const color = colors[Math.floor(rand() * colors.length)];
+    for (let k = 0; k < 3; k++) {
+      const a = angle + k * 2.4,
+        r = 0.08 + rand() * 0.23;
+      const sx = dx + Math.sin(a) * r,
+        sz = dz + Math.cos(a) * r;
+      daisy(
+        kit,
+        pos(sx, heightAt(x + sx, z + sz), sz),
+        0.22 + 0.16 * rand(),
+        k === 1 ? colors[0] : color,
+        a,
+        0.35 + rand() * 0.83,
+        0.072 + 0.048 * rand(),
+      );
+    }
+  }
+  kit.finish(meadow, { shadowStuds: false });
+  scene.add(meadow);
+  return meadow;
 }
 
 export function plantMeadow(

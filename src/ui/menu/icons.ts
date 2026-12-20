@@ -1,8 +1,22 @@
-const paths = {
-  quests: '<rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="currentColor" stroke="none"/><path d="m8 12 1.5 1.5 3-3M15 12h1.5M8 17h8"/>',
-  watch: '<circle cx="12" cy="12" r="7"/><path d="m8 6 1-4h6l1 4M8 18l1 4h6l1-4M12 8v4l2 1"/>',
+export const paths = {
+  attack:
+    '<path d="M7.6 13.4 17.5 3l4-1-.7 4-10.2 10.2M4.4 11.3l8 8M8 15.2l-5 5M2.5 18.4l3 3"/>',
+  defense:
+    '<path d="M12 2q4 3 9 3v6c-.3 5-4 9-9 11-5-2-8.7-6-9-11V5q5 0 9-3Z"/><path d="M12 6v11Q7 14 7 10V8l5-2Z" fill="currentColor" stroke="none"/>',
+  speed:
+    '<path d="M2 15V2h8v1.5"/><path fill="currentColor" stroke="none" d="M16 1a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 16 1Z"/><path d="M5.5 11 8.3 7l5 .9 3.9 4 4.4-1.9" stroke-width="2.6"/><path d="m13.1 8.5-3.2 4.9" stroke-width="4.5"/><path d="M2 19h4.4l3.5-5.6 6.8 2.1 2.8 5.9" stroke-width="3.2"/>',
+  immunity:
+    '<path d="M12 21 3.5 12.6C-2 6.5 6 .1 12 6c6-5.9 14 0.5 8.5 6.6Z" fill="currentColor" stroke="none"/><path d="M12 8.5v7m-3.5-3.5h7" stroke="#fff9eb" stroke-width="2.4"/>',
+  intelligence:
+    '<path fill="currentColor" stroke="none" d="M12 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM8.5 9q3.5-1.7 7 0l-.8 6.7-2.7 1-2.7-1Z"/><path d="m2 14 3.3-.9L8.5 10h7l3.2 3.1 3.3.9" stroke-width="2.5"/><path d="m9 21 10-3.7q2.8-.9 1 1.1l-3.3 2.3M8 17.8l-3-1q-2.8-.7-.7 1.4l1.1.8" stroke-width="3.1"/>',
+  luck: '<g fill="none" stroke-width="1.8"><path d="M12 11C10 9 7.5 6.8 7.5 4.5c0-2.8 2.8-3.8 4.5-1.6 1.7-2.2 4.5-1.2 4.5 1.6C16.5 6.8 14 9 12 11Z"/><path d="M12 11c2-2 4.2-4.5 6.5-4.5 2.8 0 3.8 2.8 1.6 4.5 2.2 1.7 1.2 4.5-1.6 4.5C16.2 15.5 14 13 12 11Z"/><path d="M12 11c2 2 4.5 4.2 4.5 6.5 0 2.8-2.8 3.8-4.5 1.6-1.7 2.2-4.5 1.2-4.5-1.6C7.5 15.2 10 13 12 11Z"/><path d="M12 11c-2 2-4.2 4.5-6.5 4.5-2.8 0-3.8-2.8-1.6-4.5-2.2-1.7-1.2-4.5 1.6-4.5C7.8 6.5 10 9 12 11Z"/><path d="M12 11Q8 18 2 21.5"/></g>',
+  quests:
+    '<rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="currentColor" stroke="none"/><path d="m8 12 1.5 1.5 3-3M15 12h1.5M8 17h8"/>',
+  watch:
+    '<circle cx="12" cy="12" r="7"/><path d="m8 6 1-4h6l1 4M8 18l1 4h6l1-4M12 8v4l2 1"/>',
   food: '<path d="M4 3v5a4 4 0 0 0 8 0V3M8 3v18M20 21V3q-5 2-5 10h5"/>',
-  tools: '<path d="M3 8h18v11q0 2-2 2H5q-2 0-2-2zM8 8V5q0-2 2-2h4q2 0 2 2v3M3 13h7m4 0h7"/><rect x="10" y="12" width="4" height="4" rx="1"/>',
+  tools:
+    '<path d="M3 8h18v11q0 2-2 2H5q-2 0-2-2zM8 8V5q0-2 2-2h4q2 0 2 2v3M3 13h7m4 0h7"/><rect x="10" y="12" width="4" height="4" rx="1"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5.6q6 6.4 0 12.8"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
   travel:

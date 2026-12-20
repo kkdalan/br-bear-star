@@ -320,15 +320,6 @@ body[data-hud="hidden"] #vitals,
   letter-spacing: 0.08em;
   opacity: 0;
 }
-.supply-progress {
-  margin-top: 1.15em;
-  padding-top: 0.9em;
-  border-top: 2px dotted #c1a37766;
-  font-size: 0.8em;
-  color: #387568;
-  font-weight: 800;
-  letter-spacing: 0;
-}
 @keyframes mana-low {
   50% {
     filter: brightness(1.65);
@@ -343,12 +334,4 @@ body[data-hud="hidden"] #vitals,
   .menu-row[aria-pressed="true"]:has(.supply-count)
   > .menu-icon:last-child {
   display: none;
-}
-@media (max-height: 540px), (max-width: 900px) and (orientation: portrait) {
-  .supply-progress {
-    font-size: 11px;
-    padding: 0;
-    margin-top: 0.4em;
-    border: 0;
-  }
 }

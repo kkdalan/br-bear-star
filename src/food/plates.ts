@@ -1,7 +1,7 @@
 import * as T from "three";
 import { ball, box, group, lathe, line, shape } from "../core/shapes";
 import { texture } from "../render/grain";
-import type { SnackKind } from "./menu";
+import type { Favorite, SnackKind } from "./menu";
 import {
   isDrink,
   isCake,
@@ -15,8 +15,13 @@ import {
 } from "./specials";
 type Motion = Extract<SnackKind, "chicken" | "onigiri" | "donut" | "drink">;
 
-export type Dish = Motion | Cake | Drink | Fried;
+export type Dish = "curry" | "chicken" | "donut" | Drink | Cake | Fried;
+export function favoriteDish(kind: Dish, favorite: Favorite) {
+  if (favorite === "dessert") return kind === "donut" || isCake(kind);
+  return favorite === "curry" && kind === "curry";
+}
 export function mealMotion(kind: Dish): Motion {
+  if (kind === "curry") return "onigiri";
   if (isDrink(kind)) return "drink";
   if (isCake(kind)) return "donut";
   if (isFried(kind)) return "chicken";

@@ -61,6 +61,14 @@ function floppyEar(head: T.Group, side: number) {
 export const puppy: CharacterSpec = {
   id: "dog",
   name: "小狗",
+  ratings: {
+    attack: 65,
+    defense: 70,
+    speed: 65,
+    intelligence: 90,
+    luck: 60,
+    immunity: 70,
+  },
   displayName: "Br. Dog",
   outfit: "檸檬黃上衣",
   spawn: [2.1, 0],
