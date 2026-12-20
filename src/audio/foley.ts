@@ -31,11 +31,15 @@ export const coinFlight: Voice = () => {
 
 export const coinChime: Voice = () => {
   const clip = new Clip(0.27);
-  coinStrike(clip, 0, 1860, 0.78);
-  coinStrike(clip, 0.023, 2140, 0.45);
-  coinStrike(clip, 0.078, 2470, 1);
-  coinStrike(clip, 0.091, 2110, 0.56);
-  coinStrike(clip, 0.138, 2260, 0.85);
+  coinStrike(clip, 0, 2083, 0.78);
+  coinStrike(clip, 0.023, 2397, 0.45);
+  coinStrike(clip, 0.078, 2766, 1);
+  coinStrike(clip, 0.091, 2363, 0.56);
+  coinStrike(clip, 0.138, 2531, 0.85);
+  // Emphasize the rim clicks and soften the low thud.
+  const { data } = clip;
+  for (let i = data.length - 1; i > 0; i--)
+    data[i] = 1.13 * data[i] - 0.29 * data[i - 1];
   return clip;
 };
 
