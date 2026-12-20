@@ -15,7 +15,7 @@ export class Orbit {
   yaw = 0;
   pitch = 0.131;
   zoom = 1;
-  distance = 9;
+  distance = view.distance;
   groupWidth = 4.8;
   private lift = 0;
   private jumping = false;
@@ -132,7 +132,12 @@ export class Orbit {
     const cam = this.camera;
     // At street level keep the plush centred. Frame the skyline on the wide orbit.
     const wide =
-      1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.wideStart);
+      1 - T.MathUtils.smoothstep(this.zoom, view.overviewStart, view.wideStart);
+    // Release landmark framing for a free, high overview beyond the scenic orbit.
+    const overview =
+      1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.overviewStart);
+    const portrait = T.MathUtils.smoothstep(this.zoom, 2.1, view.maxZoom);
+    const focusHeight = view.focusHeight + (sitting ? 0 : 0.34 * portrait);
     const skyline =
       activeLayer !== "surface"
         ? 0
@@ -151,9 +156,9 @@ export class Orbit {
     const floor = heightAt(target.x, target.z, onCloud);
     // Follow the swimmer at the waterline instead of sinking with the seabed.
     const focusY = flying
-      ? target.y + view.focusHeight + skyline
+      ? target.y + focusHeight + skyline
       : (activeLayer === "surface" ? Math.max(floor, seaLevel - 0.75) : floor) +
-        (sitting && !clearance ? 1.17 * worldScale : view.focusHeight) +
+        (sitting && !clearance ? 1.17 * worldScale : focusHeight) +
         skyline +
         rise;
     this.center.lerp(
@@ -184,7 +189,11 @@ export class Orbit {
     const biome = walkerRegion(activeLayer, target.x, target.z)?.biome;
     this.lift = T.MathUtils.damp(
       this.lift,
-      wide * view.wideLift * (biome ? 0.34 : 1),
+      T.MathUtils.lerp(
+        wide * view.wideLift * (biome ? 0.34 : 1),
+        0.97,
+        overview,
+      ),
       9,
       dt,
     );
@@ -199,12 +208,15 @@ export class Orbit {
         );
     const approach =
       framing *
+      (1 - overview) *
       (1 - ramp(this.zoom, 0.65, 1.26)) *
       (1 - ramp(this.pitch, 0.19, 0.73));
     this.vista = T.MathUtils.damp(this.vista, approach, 5, dt);
     const frame = this.vista < 0.001 ? 0 : this.vista;
     const focus = biome
-      ? (1 - ramp(this.zoom, 0.59, 1.08)) * (1 - ramp(this.pitch, 0.43, 0.97))
+      ? (1 - overview) *
+        (1 - ramp(this.zoom, 0.59, 1.08)) *
+        (1 - ramp(this.pitch, 0.43, 0.97))
       : 0;
     // Look along the cloud bank as it first comes into view. Manual
     // tilting, turning away or zooming in releases the scenic framing.
@@ -214,7 +226,8 @@ export class Orbit {
     );
     const cloudView =
       activeLayer === "surface" && (onCloud || cloudOpen)
-        ? (onCloud ? 1 : 1 - ramp(toFoot, 4, 11)) *
+        ? (1 - overview) *
+          (onCloud ? 1 : 1 - ramp(toFoot, 4, 11)) *
           ramp(Math.cos(this.yaw), 0.25, 0.9) *
           (1 - ramp(this.pitch, 0.18, 0.68)) *
           (1 - ramp(this.zoom, 0.97, 1.38))
@@ -319,8 +332,9 @@ export class Orbit {
     cam.position.copy(this.center).addScaledVector(offset, this.distance);
     // Keep the line of sight clear when looking uphill from the foot of the slope.
     const p = cam.position;
-    for (let i = 1; i <= 16; i++) {
-      const t = i / 16;
+    const samples = Math.max(16, Math.ceil(this.distance / 1.5));
+    for (let i = 1; i <= samples; i++) {
+      const t = i / samples;
       const x = T.MathUtils.lerp(this.center.x, p.x, t),
         z = T.MathUtils.lerp(this.center.z, p.z, t);
       const floor = heightAt(x, z) + 0.56 + 0.64 * frame;

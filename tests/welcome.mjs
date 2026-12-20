@@ -88,19 +88,31 @@ export async function checkWelcome(page) {
   await page.waitForSelector("#welcome", { state: "detached" });
   assert(await page.locator("footer").isHidden());
   assert(await page.locator("#menu-button").isVisible());
+  await page.waitForFunction(() => game.orbit.distance > 0);
+  const initialDistance = await page.evaluate(() => {
+    const { camera, groupWidth } = game.orbit;
+    return Math.max(
+      7.8,
+      groupWidth / (2 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360)),
+    );
+  });
   await page.mouse.move(600, 395);
   await page.mouse.wheel(0, 100);
   await wait(() => Math.abs(game.orbit.zoom - Math.exp(-0.16)) < 0.001);
   await page.mouse.wheel(0, 2000);
   await wait(
     () =>
-      game.orbit.zoom === 0.32 &&
-      game.orbit.distance > 28 &&
-      game.orbit.camera.position.y > 15,
+      game.orbit.zoom === 0.08 &&
+      game.orbit.distance > 90 &&
+      game.orbit.camera.position.y > 60,
   );
+  await page.mouse.wheel(0, -3000);
+  await wait(() => game.orbit.zoom === 4.2 && game.orbit.distance < 2);
   await press("v");
-  await wait(
-    () => game.orbit.zoom === 1 && Math.abs(game.orbit.distance - 9) < 0.03,
+  await page.waitForFunction(
+    (distance) =>
+      game.orbit.zoom === 1 && Math.abs(game.orbit.distance - distance) < 0.03,
+    initialDistance,
   );
   await page.reload();
   await ready();

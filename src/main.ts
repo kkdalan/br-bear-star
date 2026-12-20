@@ -823,7 +823,7 @@ function frame(now: number) {
     displacement,
     orbit.camera,
   );
-  light.update(clock.minutes, hero.pos, hero.layer);
+  light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
   landscape();
   const cam = orbit.camera.position;
   // The base coat has the same markings as the individual fibres at a distance.

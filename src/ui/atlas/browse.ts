@@ -20,7 +20,8 @@ export function browse(
   const W = 1536,
     H = 1024,
     center: Point = [W / 2, H / 2],
-    max = 5;
+    min = 0.65,
+    max = 16;
   let scale = 1,
     x = 0,
     y = 0,
@@ -28,14 +29,20 @@ export function browse(
     nearby = 3;
   let drag: Point | undefined;
   function render() {
-    x = MathUtils.clamp(x, W * (1 - scale), 0);
-    y = MathUtils.clamp(y, H * (1 - scale), 0);
+    if (scale <= 1) {
+      x = W * (1 - scale) / 2;
+      y = H * (1 - scale) / 2;
+    } else {
+      x = MathUtils.clamp(x, W * (1 - scale), 0);
+      y = MathUtils.clamp(y, H * (1 - scale), 0);
+    }
     measure((W / 2 - x) / scale, (H / 2 - y) / scale, scale);
     plane.setAttribute(
       "transform",
       "translate(" + x + " " + y + ") scale(" + scale + ")",
     );
-    minus.disabled = home.disabled = scale <= 1;
+    minus.disabled = scale <= min;
+    home.disabled = scale === 1;
     plus.disabled = scale >= max;
     svg.style.cursor = drag ? "grabbing" : scale > 1 ? "grab" : "";
   }
@@ -48,7 +55,7 @@ export function browse(
     layout(scale);
   }
   function zoom(v: number, [u, w]: Point) {
-    v = MathUtils.clamp(v, 1, max);
+    v = MathUtils.clamp(v, min, max);
     if (v === scale) return;
     x = u - ((u - x) * v) / scale;
     y = w - ((w - y) * v) / scale;
@@ -64,7 +71,7 @@ export function browse(
   }
   minus.onclick = () => zoom(scale / 1.55, center);
   home.onclick = () => focus(1);
-  plus.onclick = () => (scale === 1 ? focus(1.55) : zoom(scale * 1.55, center));
+  plus.onclick = () => (scale <= 1 ? focus(1.55) : zoom(scale * 1.55, center));
   locate.onclick = () => focus(nearby);
   svg.addEventListener(
     "wheel",
@@ -90,7 +97,7 @@ export function browse(
     { passive: false },
   );
   svg.onpointerdown = (e) => {
-    if (scale === 1 || !e.isPrimary || e.button !== 0) return;
+    if (scale <= 1 || !e.isPrimary || e.button !== 0) return;
     const p = point(e);
     drag = [p[0] - x, p[1] - y];
     svg.setPointerCapture(e.pointerId);
@@ -113,7 +120,7 @@ export function browse(
     openNearby: boolean,
   ) => {
     anchor = position ?? center;
-    nearby = closeUp;
+    nearby = MathUtils.clamp(closeUp, min, max);
     locate.hidden = !position;
     focus(openNearby && position ? nearby : 1);
   };

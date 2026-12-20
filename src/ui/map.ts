@@ -274,9 +274,9 @@ export function islandMap(
   }
   function ruler(metres: number, scale: number, area: string) {
     metres =
-      [100, 50, 25, 10, 5, 2, 1, 0.5].find(
+      [100, 50, 25, 10, 5, 2, 1, 0.5, 0.25, 0.1, 0.05].find(
         (m) => m <= metres && m * scale <= 152,
-      ) ?? 0.5;
+      ) ?? 0.05;
     const length = metres * scale;
     const bar = svg.querySelector("#map-scale")!;
     if (bar.getAttribute("data-scale") === area + scale) return;

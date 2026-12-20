@@ -89,7 +89,12 @@ export function lighting(scene: T.Scene) {
   const up = new T.Vector3(0, 1, 0);
   const nightRim = new T.Color(0x8ab6ff),
     dayRim = new T.Color(0xffebcf);
-  function update(minutes: number, focus: T.Vector3, layer: Layer = "surface") {
+  function update(
+    minutes: number,
+    focus: T.Vector3,
+    layer: Layer = "surface",
+    cameraDistance = 0,
+  ) {
     const hour = minutes / 60;
     let i = 1;
     while (hour > keys[i].hour) i++;
@@ -164,6 +169,8 @@ export function lighting(scene: T.Scene) {
         fill.intensity += day * 0.24;
       }
     }
+    // Pulling the camera back should not put the player behind a wall of fog.
+    fog.density *= 35 / Math.max(35, cameraDistance);
     across.crossVectors(up, axis).normalize();
     vertical.crossVectors(axis, across);
     // Snap the focus to the shadow texel grid as the friends travel.
