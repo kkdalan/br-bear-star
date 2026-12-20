@@ -144,13 +144,17 @@ export function makeHaircut() {
     f.body.position.y -= drop / f.root.scale.y;
     f.wardrobe.pose(false, 0);
     f.head.rotation.y *= 0.18;
-    f.head.rotation.x += smoothstep(u, 0.88, 1) * 0.24;
+    const bow = smoothstep(u, 0.84, 0.99);
+    f.head.rotation.x += bow * 0.32;
+    f.head.position.y -= 0.11 * bow;
     const head = f.head;
     head.updateWorldMatrix(true, true);
     head.getWorldPosition(centre);
     const yaw = Math.PI - angle;
+    // Finish on the near side of the crown as the customer bows.
+    const reachableLift = Math.min(lift, 0.82 - 0.32 * bow);
     outward
-      .setFromSphericalCoords(1, Math.PI / 2 - lift, yaw)
+      .setFromSphericalCoords(1, Math.PI / 2 - reachableLift, yaw)
       .transformDirection(head.matrixWorld);
     ray.ray.origin.copy(centre).addScaledVector(outward, 2);
     ray.ray.direction.copy(outward).negate();
@@ -164,7 +168,12 @@ export function makeHaircut() {
       1 -
       smoothstep(t, 0, lead) +
       smoothstep(t, lead + cuttingTime, cutDuration);
-    contact.addScaledVector(outward, standoff + 0.19 * away);
+    contact.addScaledVector(outward, standoff + 0.19 * away * (1 - u));
+    // Draw the scissors back toward the stylist instead of lifting overhead.
+    contact.addScaledVector(
+      hinge.set(0, 0, -1).transformDirection(chair.parent!.matrixWorld),
+      0.22 * away * u,
+    );
     // Seat-local -Z points at the stylist. Tilt the handles clear of the face
     // and place the cutting edge, not the pivot, against the coat.
     hinge.set(1, 0, 0).transformDirection(chair.parent!.matrixWorld);
@@ -179,6 +188,7 @@ export function makeHaircut() {
     tool.position.copy(contact).addScaledVector(along, -0.129);
     for (const [i, arm] of halves.entries())
       arm.rotation.z = (i ? 1 : -1) * (0.006 + 0.32 * opening);
+    chair.scissors = tool;
     chair.grip = tool.localToWorld(grip.set(0, -0.19, -0.041));
     if (count > completed) {
       audio.snip();
@@ -207,16 +217,16 @@ export function makeHaircut() {
     }
     const eye = chair.parent!.localToWorld(
       cam.position.set(
-        chair.position.x + 2.94,
+        chair.position.x + 2.15,
         centre.y + 1.31,
-        chair.position.z - 2.17,
+        chair.position.z - 2.88,
       ),
     );
     indoorView(
       cam,
       centre.x,
       centre.y + 0.015,
-      centre.z + (eye.z - centre.z) * 0.215,
+      centre.z + (eye.z - centre.z) * 0.15,
       1.185,
     );
   }

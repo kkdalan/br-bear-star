@@ -9,6 +9,7 @@ export const seatX = -1.43,
 export class SalonChair extends Group {
   name = "salon-chair";
   grip?: Vector3;
+  scissors?: Group;
 }
 export function furniture(b: Bricks, s: Style, room: Group) {
   const salon = s.motif === "salon",

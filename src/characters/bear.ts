@@ -6,6 +6,7 @@ import { hoodie, sleeve } from "./outfits";
 import { polish } from "./textiles";
 import { beadEye, roundedHead, type CharacterSpec } from "./friends";
 const caramel = 0xc48650;
+const muzzle = { y: -0.235, width: 0.518, height: 0.34 };
 
 export const bear: CharacterSpec = {
   id: "bear",
@@ -44,10 +45,19 @@ export const bear: CharacterSpec = {
       42500,
       0.071,
       true,
-      true,
+      muzzle,
     );
     groom(
-      ball(head, coat(muzzleCream), 0, -0.235, 0.7, 0.518, 0.34, 0.198),
+      ball(
+        head,
+        coat(muzzleCream),
+        0,
+        muzzle.y,
+        0.7,
+        muzzle.width,
+        muzzle.height,
+        0.198,
+      ),
       5600,
       0.034,
       false,

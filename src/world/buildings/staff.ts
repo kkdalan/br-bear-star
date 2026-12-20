@@ -210,18 +210,20 @@ function sleeve(
       // Solve the elbow in the shoulder's local plane, with the fingers on the rings.
       chest.worldToLocal(reach.copy(grip)).sub(arm.position);
       const length = reach.length();
-      const bend = Math.acos(Math.min(1, length / 0.606));
-      const stretch = Math.max(1, (length - 0.06) / 0.546);
-      // Lengthen the sleeves only. Keep the wrist and fingers their normal size.
-      upper.scale.y = lower.scale.y = stretch;
-      elbow.scale.y = hand.scale.y = 1 / stretch;
+      // Fixed shoulder-to-elbow and elbow-to-palm lengths.
+      const distance = T.MathUtils.clamp(length, 0.019, 0.606);
+      const bend = Math.acos(T.MathUtils.clamp(
+        (distance ** 2 + 0.294 ** 2 - 0.312 ** 2) / (2 * distance * 0.294), -1, 1,
+      ));
+      const flex = Math.acos(T.MathUtils.clamp(
+        (distance ** 2 - 0.294 ** 2 - 0.312 ** 2) / (2 * 0.294 * 0.312), -1, 1,
+      ));
       arm.quaternion.setFromUnitVectors(axis, reach.normalize());
       arm.rotateX(bend);
-      elbow.rotation.set(-2 * bend, 0, 0);
+      elbow.rotation.set(-flex, 0, 0);
       hand.rotation.set(0, 0, 0);
-      return;
+      return hand.localToWorld(reach.set(0, -0.06, 0));
     }
-    upper.scale.y = lower.scale.y = elbow.scale.y = hand.scale.y = 1;
     arm.rotation.y = 0;
     const hi = j === 1 ? wave : 0;
     arm.rotation.z = j * (0.212 + 0.029 * Math.sin(2.8 * t) + hi * 0.98);
@@ -245,6 +247,7 @@ export function staff(room: T.Group, s: Style, chair?: SalonChair) {
     const blink = face(head, job, s, female);
     const cloth = uniform(person, chest, job, s, female);
     const arms = sides.map((j) => sleeve(chest, j, skin, cloth));
+    const shoulder = new T.Vector3(), reachPoint = new T.Vector3();
     let age = 0;
     return (dt: number, px: number, pz: number, entered: boolean) => {
       if (entered) age = 0;
@@ -257,7 +260,7 @@ export function staff(room: T.Group, s: Style, chair?: SalonChair) {
         T.MathUtils.smoothstep(t, 0, 0.55) *
         (1 - T.MathUtils.smoothstep(t, 1.7, 2.26));
       const grip = chair?.grip;
-      person.position.set(x - (grip ? 0.34 : 0), 0.022, z + (grip ? 0.32 : 0));
+      person.position.set(x - (grip ? 0.49 : 0), 0.022, z + (grip ? 0.22 : 0));
       const yaw = grip
         ? 0.22
         : T.MathUtils.clamp(
@@ -287,10 +290,27 @@ export function staff(room: T.Group, s: Style, chair?: SalonChair) {
           -0.067,
           0.054,
         );
-        chest.rotation.x = 0.096;
+        chest.rotation.x = 0.025;
+        // Step toward the rings when the crown is beyond normal reach.
+        chest.localToWorld(shoulder.set(0.284, 0.213, 0));
+        room.worldToLocal(shoulder);
+        const dz = room.worldToLocal(reachPoint.copy(grip)).z - shoulder.z;
+        const dy = reachPoint.y - shoulder.y;
+        const dx = reachPoint.x - shoulder.x;
+        const forward = Math.sqrt(Math.max(0.085, (0.59 * stature) ** 2 - dy * dy - dx * dx));
+        // Leave clearance for the customer's head even during the final stroke.
+        person.position.z += T.MathUtils.clamp(dz - forward, 0, 0.24);
+        chest.position.y += Math.sign(dy) * Math.max(0, Math.abs(dy) - 0.51) / stature;
       }
       blink(t + stature, grip ? 0 : nod);
-      for (const animate of arms) animate(t, greet, grip);
+      for (const animate of arms) {
+        const palm = animate(t, greet, grip);
+        if (palm && grip && chair?.scissors) {
+          // The trim prop uses world coordinates. Keep the rings in the palm
+          // even when a taller customer's head is beyond the arm's reach.
+          chair.scissors.position.add(palm.sub(grip));
+        }
+      }
     };
   });
   return (dt: number, x: number, z: number, entered: boolean) =>

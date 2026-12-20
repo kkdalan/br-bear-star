@@ -45,8 +45,9 @@ export class Wallet {
     for (const [k, v] of Object.entries(s.stock ?? {}))
       if (Number.isSafeInteger(v) && v >= 0) this.stock[k] = v;
   }
-  trim() {
+  trim(model: Friend) {
     this.seconds = this.growthSeconds = 0;
+    this.apply(model);
   }
   get length() {
     return this.growthSeconds / (shaggyCoat + this.growthSeconds);

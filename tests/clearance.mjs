@@ -132,7 +132,9 @@ async function checkCoat(page) {
       values.push(fur.morphTargetInfluences[0]);
     }
     const save = wallet.snapshot();
-    wallet.trim();
+    wallet.trim({ pile: [fur] });
+    if (fur.morphTargetInfluences[0] !== 0)
+      throw Error("coat still grown after trim");
     values.push(wallet.length);
     wallet.restore(save);
     values.push(wallet.length);

@@ -8,7 +8,10 @@ export function groom(
   count: number,
   length: number,
   curly: boolean,
-  face: boolean | "puppy" = false,
+  face:
+    | boolean
+    | "puppy"
+    | { y: number; width: number; height: number } = false,
 ) {
   const geo = mesh.geometry,
     index = geo.index!;
@@ -94,18 +97,28 @@ export function groom(
         (curly
           ? Math.hypot(x * 1.69, (y + 0.3) * 2.16) < 1.02
           : Math.abs(x) < 0.27 && y < -0.1));
-    // The puppy's muzzle is a separate cream patch. Feather the underlying
-    // brown curls and their growth along its seam, including the bridge.
+    // Roots are in unit skull coordinates. Match the sewn patch in head
+    // space and taper both the original curls and subsequent growth.
     const muzzle =
-      face === "puppy" && z > 0.47
+      typeof face === "object" && z > 0.47
         ? T.MathUtils.smoothstep(
-            Math.hypot(x / 0.518, (y + 0.328) / 0.478),
-            1.08,
-            1.52,
+            Math.hypot(
+              (x * mesh.scale.x) / face.width,
+              (y * mesh.scale.y - face.y) / face.height,
+            ),
+            1.02,
+            1.36,
           )
-        : 1;
-    const trim = 0.12 + 0.88 * muzzle;
-    const len = length * (0.61 + 0.68 * random()) * (clear ? 0.23 : trim);
+        : face === "puppy" && z > 0.47
+          ? T.MathUtils.smoothstep(
+              Math.hypot(x / 0.518, (y + 0.328) / 0.478),
+              1.08,
+              1.52,
+            )
+          : 1;
+    const trim = typeof face === "object" ? muzzle : 0.12 + 0.88 * muzzle;
+    const len =
+      length * (0.61 + 0.68 * random()) * (clear ? Math.min(0.23, trim) : trim);
     const width =
       length * trim * (curly ? 0.15 : 0.086) * (0.65 + 0.62 * random());
     const tilt = (random() - 0.5) * 0.6;
