@@ -62,6 +62,7 @@ export function roundedHead(
   chin: number,
 ) {
   const skull = ball(head, material, 0, 0, 0, width, height, depth);
+  skull.name = "plush-skull";
   const geo = (skull.geometry = skull.geometry.clone()),
     v = geo.attributes.position;
   for (let i = 0; i < v.count; i++) {

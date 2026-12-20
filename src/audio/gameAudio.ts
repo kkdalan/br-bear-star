@@ -10,6 +10,7 @@ import {
   swish,
   cutAir,
   smack,
+  snip,
   ringHit,
   hop,
   leap,
@@ -140,6 +141,12 @@ class GameAudio {
   portal(phase: "rise" | "open") {
     // The entrance pauses world audio. Both buses follow the effects slider.
     this.mix?.play(phase === "rise" ? portalRise : portalOpen, "ui", 0.9);
+  }
+  snip() {
+    this.mix?.play(snip, "effects", 0.88, 0.94 + Math.random() * 0.12);
+  }
+  ceiling() {
+    this.mix?.play(smack, "effects", 0.49, 0.83);
   }
   airJump() {
     this.mix?.play(leap, "effects", 0.92, 1.28);

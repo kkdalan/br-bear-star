@@ -1,3 +1,4 @@
+import { coinAmount } from "../coin";
 import { profileVitals } from "../vitals";
 import { energyFor } from "../../characters/vitals";
 import { portalMenu } from "./portalMenu";
@@ -200,7 +201,9 @@ export function gameMenu(game: GameActions) {
         d.note +
         "</p>";
       primary.disabled = game.actors[active].sleeping;
-      primary.innerHTML = primary.disabled ? "請先按休息鍵起床" : "出發" + icon("arrow");
+      primary.innerHTML = primary.disabled
+        ? "請先按休息鍵起床"
+        : "出發" + icon("arrow");
       return;
     }
     viewer ??= showcase(find<HTMLCanvasElement>(".showcase canvas"));
@@ -208,20 +211,18 @@ export function gameMenu(game: GameActions) {
     let action;
     if (page === "characters") {
       const subject = cast[cursor];
-      const wardrobe = game.actors[cursor].model.wardrobe;
+      const actor = game.actors[cursor];
+      const wardrobe = actor.model.wardrobe;
+      actor.wallet.apply(models[cursor]);
       models[cursor].wardrobe.set(wardrobe.current);
       viewer.preview(models[cursor]);
       text.innerHTML = characterInfo(subject, wardrobe.outfit);
-      text
-        .querySelector(".profile-name")!
-        .insertAdjacentHTML(
-          "afterend",
-          profileVitals(game.actors[cursor].vitals),
-        );
-      text
-        .querySelector(".profile-name small")!
+      const heading = text.querySelector(".profile-name")!;
+      heading.append(coinAmount(actor.wallet.coins));
+      heading.insertAdjacentHTML("afterend", profileVitals(actor.vitals));
+      heading
+        .querySelector("small")!
         .append(wardrobe.current.grown ? " · 長大版" : " · 幼年版");
-      thumbnail(text.querySelector("canvas")!, subject.snack.favorite);
       text.insertAdjacentHTML(
         "beforeend",
         '<div class="supply-progress">距離下次補給　' +
@@ -235,6 +236,7 @@ export function gameMenu(game: GameActions) {
       const wardrobe = game.actors[active].model.wardrobe;
       if (rows[cursor].classList.contains("age-locked")) {
         const mannequin = models[active];
+        game.actors[active].wallet.apply(mannequin);
         mannequin.wardrobe.set(wardrobe.current);
         viewer.preview(mannequin);
         text.innerHTML = itemInfo(item, game.clock);
@@ -249,6 +251,7 @@ export function gameMenu(game: GameActions) {
         viewer.preview(models[active]);
       } else if (item.wear?.slot === "body") {
         const mannequin = models[active];
+        game.actors[active].wallet.apply(mannequin);
         mannequin.wardrobe.set({
           grown: wardrobe.current.grown,
           body: item.wear.id,
@@ -356,7 +359,10 @@ export function gameMenu(game: GameActions) {
     list.setAttribute("aria-label", info.title);
     if (page === "bag") {
       const owner = cast[game.active()];
-      inventory = contents(owner);
+      inventory = contents(owner).filter(
+        (item) =>
+          !item.wear || game.actors[game.active()].wallet.count(item.id) > 0,
+      );
       return selectSection(0);
     }
     renderList();
@@ -411,8 +417,11 @@ export function gameMenu(game: GameActions) {
       };
       const item = bag[i];
       if (page !== "bag") return;
-      if (item.supply) {
-        const qty = game.actors[game.active()].supplies.count(item.supply);
+      const buyer = game.actors[game.active()];
+      if (item.supply || (item.wear && buyer.wallet.count(item.id) > 1)) {
+        const qty = item.supply
+          ? buyer.supplies.count(item.supply)
+          : buyer.wallet.count(item.id);
         const badge = document.createElement("span");
         badge.className = "supply-count" + (!qty ? " empty" : "");
         badge.textContent = "×" + qty;

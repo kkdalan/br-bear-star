@@ -1,6 +1,15 @@
 import { Clip, hz, vary, type Voice } from "./synth";
 import type { SnackKind } from "../food/menu";
 
+// A short shearing hiss, then the two halves meet at the stop.
+export const snip: Voice = () =>
+  new Clip(0.23)
+    .air(0, 0.086, 1550, 8500, 0.29, 0.009)
+    .air(0.023, 0.064, 4800, 9900, 0.25, 0.003)
+    .air(0.042, 0.045, 690, 4600, 0.29, 0.001)
+    .note(0.043, 0.08, 3940, 3540, 0.12, 0.001)
+    .note(0.044, 0.105, 2070, 1980, 0.11, 0.001);
+
 // A fluttering inhale followed by a soft, airy whistle.
 export const snore: Voice = () => {
   const c = new Clip(2.9)

@@ -1,4 +1,6 @@
 import { MathUtils } from "three";
+import { shops } from "../regions/honey-bay/plan";
+import { facing, front, lot } from "../buildings/dimensions";
 import { regions, type Region } from "../regions";
 import { bridges } from "../archipelago/bridges";
 import { roadAt, coastGrid, index } from "./field";
@@ -88,6 +90,26 @@ function relief(x: number, z: number, d: number) {
 for (let z = north; z <= south; z++)
   for (let x = west, k = index(west, z); x <= east; x++, k++)
     height[k] = relief(x, z, shoreGrid[k]);
+
+// Level the complete shop foundations, including the grid vertices
+// interpolated under the back corners beyond the village's flat centre.
+for (const shop of shops) {
+  const { w, back } = lot(shop.kind),
+    side = facing(shop);
+  const rearZ = shop.z - side * back,
+    frontZ = shop.z + side * front;
+  for (
+    let z = Math.floor(Math.min(rearZ, frontZ));
+    z <= Math.ceil(Math.max(rearZ, frontZ));
+    z++
+  ) {
+    height.fill(
+      0,
+      index(Math.floor(shop.x - w), z),
+      index(Math.ceil(shop.x + w), z) + 1,
+    );
+  }
+}
 
 // Grade the approaches to the passes, while leaving the natural relief off
 // the paths. Two bidirectional sweeps propagate the low end of each slope.

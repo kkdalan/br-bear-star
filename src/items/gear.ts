@@ -14,6 +14,24 @@ type Entry = [
 ];
 const catalog: Entry[] = [
   [
+    { slot: "body", id: "moonBoutique" },
+    "月光圓點裙",
+    "Luna",
+    "蜜灣限定，霧藍裙身搭配奶油色滾邊。",
+  ],
+  [
+    { slot: "body", id: "brWearHoodBoutique" },
+    "松林帽T",
+    "Evergreen",
+    "蜜灣限定，沉靜的松綠色與溫暖的麥芽色。",
+  ],
+  [
+    { slot: "body", id: "pupRibBoutique" },
+    "莓果羅紋衫",
+    "Berry",
+    "蜜灣限定，莓果粉的柔軟橫向羅紋。",
+  ],
+  [
     { slot: "hand", id: "sword" },
     "短劍",
     "Tideblade",

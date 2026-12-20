@@ -48,6 +48,16 @@ export async function checkMenu(page) {
   const before = await frozen();
   await key("ArrowDown");
   assert.equal(await menu.locator(".profile-name h2").textContent(), "小貓");
+  assert.match(await menu.locator(".profile-text").innerText(), /最愛的食物/);
+  assert.equal(await menu.locator(".profile-fact canvas").count(), 0);
+  const balance = menu.locator(".profile-name .coin-amount");
+  assert.equal(
+    await balance.textContent(),
+    await page.evaluate(() =>
+      game.actors[1].wallet.coins.toLocaleString("zh-TW"),
+    ),
+  );
+  assert.equal(await menu.locator(".profile-text .coin-amount").count(), 1);
   assert.equal(await active(), 0);
   const box = await menu.locator(".showcase canvas").boundingBox();
   const x = box.x + box.width / 2,

@@ -1,3 +1,4 @@
+import { ceiling, shopAt } from "../world/buildings/dimensions";
 import { audio } from "../audio/gameAudio";
 import { sleepSigns, breathSeconds } from "../animation/sleep";
 import { guard } from "../animation/guard";
@@ -26,7 +27,10 @@ import { JumpMotion } from "../physics/jump";
 import { move, free } from "../physics/move";
 import { foot } from "./feet";
 import type { Friend } from "./friends";
+import { Wallet } from "./wallet";
 export class Actor {
+  readonly wallet = new Wallet();
+  diningEnergy?: number;
   readonly guard = guard();
   readonly dodge = dodge();
   readonly combat: ReturnType<typeof melee>;
@@ -310,9 +314,6 @@ export class Actor {
       this.onCloud,
     ).applyAxisAngle(new T.Vector3(0, 1, 0), -root.rotation.y);
     this.shadow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal);
-    const localHeight = this.h / root.scale.y;
-    this.shadow.position.y = 0.009 - localHeight;
-    this.shadow.material.opacity = 0.93 / (1 + 1.35 * this.h);
     this.wave -= dt;
     if (
       (water || this.airborne || !hitTest) &&
@@ -353,13 +354,55 @@ export class Actor {
     if (
       this.eating.kind &&
       this.eating.cue === "heart" &&
-      this.supplies.take(this.eating.kind)
+      (this.diningEnergy !== undefined || this.supplies.take(this.eating.kind))
     )
       this.vitals.replenish(
         "sp",
-        energyFor(this.eating.kind, this.model.spec.snack.favorite),
+        this.diningEnergy ??
+          energyFor(this.eating.kind, this.model.spec.snack.favorite),
       );
     this.swimming.pose(t, dt, speed, water, this.submerged, this.wave > 0);
+    if (
+      this.layer === "surface" &&
+      !this.onCloud &&
+      this.airborne &&
+      previousY < ceiling &&
+      shopAt(this.pos.x, this.pos.z)
+    ) {
+      // Measure the animated ears and headwear in world space, including grown forms.
+      const head = this.model.head;
+      head.updateWorldMatrix(true, true);
+      let top = this.pos.y;
+      head.traverseVisible((node) => {
+        if (!(node instanceof T.Mesh) || node.name === "plush-pile") return;
+        const p = node.geometry.attributes.position,
+          m = node.matrixWorld.elements;
+        for (let i = 0; i < p.count; i++)
+          top = Math.max(
+            top,
+            m[1] * p.getX(i) + m[5] * p.getY(i) + m[9] * p.getZ(i) + m[13],
+          );
+      });
+      const motion = this.magic ?? this.flight;
+      const excess = Math.min(
+        motion.height,
+        top + 0.023 + 0.07 * this.wallet.length - ceiling,
+      );
+      if (excess > 0) {
+        motion.height -= excess;
+        this.pos.y -= excess;
+        const speed = motion.speed;
+        if (this.magic) this.magic.stopRising();
+        else if (speed > 0) motion.speed = -speed * 0.18;
+        if (speed > 1.8) {
+          this.pose.stuffing.land(speed);
+          audio.ceiling();
+        }
+      }
+    }
+    const localHeight = this.h / root.scale.y;
+    this.shadow.position.y = 0.009 - localHeight;
+    this.shadow.material.opacity = 0.93 / (1 + 1.35 * this.h);
     const rest = this.pose.recline;
     this.shadow.scale.y = 1 + rest * 1.6;
     this.shadow.position.z = -0.24 * rest;

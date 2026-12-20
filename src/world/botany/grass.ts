@@ -1,5 +1,6 @@
 import * as T from "three";
-import { heightAt, radius } from "../layout";
+import { containsShop } from "../buildings/dimensions";
+import { heightAt, radius, shops } from "../layout";
 import { focus, paws, seconds, breeze } from "../../render/weather";
 
 // The blades belong to fixed cells in the landscape. The finite drawing
@@ -63,6 +64,9 @@ export function grassField(
   const c = mask.getContext("2d")!;
   c.drawImage(canvas, 0, 0, size, size);
   const paint = c.getImageData(0, 0, size, size).data;
+  const stores = shops.filter(
+    (s) => Math.abs(s.x - x) < r + 6 && Math.abs(s.z - z) < r + 7,
+  );
   const data = new Uint8Array(size * size * 4);
   for (let j = 0; j < size; j++)
     for (let i = 0; i < size; i++) {
@@ -79,6 +83,11 @@ export function grassField(
         tile || Math.hypot(u, v) < r - 1
           ? Math.max(0, Math.min(255, (paint[k + 1] - paint[k] - 2) * 13))
           : 0;
+      if (
+        stores.length &&
+        stores.some((s) => containsShop(s, u + x, v + z, 0.24 + (2 * r) / size))
+      )
+        data[k + 2] = 0;
       data[k + 3] = paint[k + 1];
     }
   const chart = new T.DataTexture(data, size, size);

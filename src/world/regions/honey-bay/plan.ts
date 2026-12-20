@@ -23,20 +23,20 @@ export const places = [
 export const trees = [
   [6, -7],
   [-5.45, -4.85],
-  [11, 3],
-  [-8, 13],
+  [10.75, -3.87],
+  [-13.1, 14.4],
   [-16, -10],
   [16, -8],
   [-20, 0],
-  [-5.4, 19.8],
-  [-11, 19],
-  [18, 2.5],
+  [-14, 21.8],
+  [-14.5, 19.12],
+  [19.96, -3.86],
   [22, 8],
-  [12.15, 22.52],
+  [19.58, 16.83],
   [-19, 12],
   [-10, -13],
   [11, -14],
-  [1, 23.5],
+  [-5.3, 25.07],
   [-21, -5],
 ];
 export function cherry(x: number, z: number) {
@@ -44,45 +44,57 @@ export function cherry(x: number, z: number) {
 }
 export const shops = [
   {
-    x: 1.65,
+    x: -5.29,
     z: 7.45,
     style: "florist",
-    name: "花 日 和",
+    name: "Br. Fashion",
+    kind: "fashion",
+    label: "服飾店",
     floors: 1,
   },
   {
-    x: 8.65,
+    x: 5.37,
     z: 7.45,
     style: "bakery",
-    name: "海 風 堂",
+    name: "Br. Weapon Shop",
+    kind: "weapon",
+    label: "武器屋",
     floors: 2,
   },
   {
-    x: 15.65,
+    x: 15.19,
     z: 7.45,
     style: "books",
-    name: "小 島 書 店",
+    name: "Br. Book Store",
+    kind: "book",
+    label: "書店",
     floors: 1,
   },
   {
-    x: -0.1,
+    x: -7.57,
     z: 18.55,
     style: "honey",
-    name: "蜂 蜜 屋",
+    name: "Br. Salon",
+    kind: "salon",
+    label: "理髮店",
     floors: 2,
   },
   {
-    x: 6.9,
+    x: 2.44,
     z: 18.55,
     style: "cafe",
-    name: "喫 茶 室",
+    name: "Br. Kitchen",
+    kind: "kitchen",
+    label: "餐廳",
     floors: 1,
   },
   {
-    x: 13.9,
+    x: 12.45,
     z: 18.55,
     style: "gifts",
-    name: "空 色 雜 貨",
+    name: "Br. Item Shop",
+    kind: "item",
+    label: "道具屋",
     floors: 2,
   },
 ] as const;
@@ -108,5 +120,10 @@ export const grassEdge = Array.from({ length: 256 }, (_, i) => {
 export function homeElevation(x: number, z: number) {
   const d = Math.hypot(x - hill.x, z - hill.z);
   const mound = 1 - MathUtils.smoothstep(d, 2.4, hill.radius);
-  return mound * hill.height;
+  return (
+    mound *
+    hill.height *
+    MathUtils.smoothstep(-x, 10.14, 12.98) *
+    (1 - MathUtils.smoothstep(z, 13.4, 15.55))
+  );
 }

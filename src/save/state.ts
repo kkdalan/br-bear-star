@@ -19,6 +19,7 @@ type Save = {
   active: string;
   points: Record<string, Position>;
   supplyProgress?: Record<string, number>;
+  wallets?: Record<string, import("../characters/wallet").PersonalState>;
   supplies?: Record<string, Counts>;
   potionPack?: boolean;
   vitals?: Record<string, SavedVitals>;
@@ -99,6 +100,7 @@ export function save(
       points = { ...prior?.points },
       layers = { ...prior?.layers };
     const supplyProgress = { ...prior?.supplyProgress };
+    const wallets = { ...prior?.wallets };
     const supplies = { ...prior?.supplies };
     const vitals = { ...prior?.vitals };
     const outfits = { ...prior?.outfits };
@@ -111,9 +113,11 @@ export function save(
       swimming,
       waterReturn,
       vitals: stats,
+      wallet,
       supplies: bag,
     } of actors) {
       supplyProgress[model.spec.id] = bag.progress;
+      wallets[model.spec.id] = wallet.snapshot();
       supplies[model.spec.id] = bag.snapshot();
       vitals[model.spec.id] = stats.snapshot();
       outfits[model.spec.id] = model.wardrobe.current;
@@ -136,6 +140,7 @@ export function save(
         outfits,
         vitals,
         supplies,
+        wallets,
         potionPack: true,
         supplyProgress,
         layers,
@@ -178,6 +183,8 @@ export function restore(
         data?.supplyProgress?.[model.spec.id],
       );
       if (!data?.potionPack) actor.supplies.stockPotions();
+      actor.wallet.restore(data?.wallets?.[model.spec.id]);
+      actor.wallet.apply(model);
       actor.vitals.restore(data?.vitals?.[model.spec.id]);
       model.wardrobe.set(data?.outfits?.[model.spec.id] ?? {});
       actor.layer = spot?.layer ?? "surface";

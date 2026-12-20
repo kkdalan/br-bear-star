@@ -1,3 +1,4 @@
+import { shopAt } from "./buildings/dimensions";
 import { seascape } from "./geography/seascape";
 import { terrainTiles } from "./geography/tiles";
 import { backcountry } from "./geography/wildlife";
@@ -72,7 +73,8 @@ export function island(scene: T.Scene, light: SkyUniforms) {
         z + Math.cos(t + i),
       );
       obj.rotation.set(t + i, t * 2, i);
-      obj.scale.set(0.068, 0.034, 0.012);
+      if (shopAt(obj.position.x, obj.position.z)) obj.scale.setScalar(0);
+      else obj.scale.set(0.068, 0.034, 0.012);
       obj.updateMatrix();
       petals.setMatrixAt(i, obj.matrix);
     });

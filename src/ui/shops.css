@@ -1,0 +1,163 @@
+#shop-prompt,
+#br-shop {
+  font: 700 16px system-ui;
+  color: #543527;
+  background: #fff6df;
+  border: 3px solid #fffdf2;
+  border-radius: 26px;
+  box-shadow:
+    0 5px 0 #b78047,
+    0 12px 30px #321b1638;
+}
+#shop-prompt {
+  position: fixed;
+  z-index: 6;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#shop-prompt[hidden],
+#br-shop:not([open]) {
+  display: none;
+}
+#br-shop {
+  margin: auto;
+  max-height: 85dvh;
+  width: min(480px, 94vw);
+  padding: 0;
+  overflow: auto;
+}
+#br-shop::backdrop {
+  background: #28180d6b;
+  backdrop-filter: blur(4px);
+}
+#br-shop header,
+#br-shop section,
+#br-shop article > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+}
+#br-shop header {
+  background: #23695e;
+  color: #fff4ce;
+  padding: 20px 22px;
+}
+#br-shop header {
+  position: static;
+  pointer-events: auto;
+}
+#br-shop footer {
+  display: block;
+  left: auto;
+  right: auto;
+}
+#br-shop strong {
+  font-size: 19px;
+  letter-spacing: 0;
+}
+#br-shop article {
+  max-height: calc(85dvh - 205px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#br-shop .seat-choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 20px;
+  font-size: 15px;
+}
+#br-shop select {
+  color: #21584a;
+  font: inherit;
+  background: #fffdf4;
+  border: 1.5px solid #d6b489;
+  border-radius: 11px;
+  padding: 6px 10px;
+}
+#br-shop:has(.seat-choice) article {
+  max-height: calc(85dvh - 255px);
+}
+#br-shop h2 {
+  font: bold 29px Georgia;
+  margin: 5px 0 0;
+}
+#br-shop small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.82;
+}
+#br-shop section {
+  background: #f6e3bc;
+  padding-block: 7px;
+}
+#br-shop strong,
+#br-shop header button {
+  margin-left: auto;
+}
+#br-shop article > div {
+  border-bottom: 1px dashed #cdac79;
+  padding: 9px 15px;
+  gap: 6px;
+}
+#br-shop article > div > div {
+  flex: 1;
+}
+#br-shop canvas {
+  width: 52px;
+  height: 52px;
+  position: static;
+  background: #fffcf2;
+  border-radius: 16px;
+}
+#br-shop button {
+  background: #ffcf68;
+  color: #5d3518;
+  font: inherit;
+  font-size: 14px;
+  padding: 10px;
+  border-radius: 20px;
+  border: 0;
+  cursor: pointer;
+}
+#br-shop button:hover,
+#shop-prompt:hover {
+  background: #ffdf97;
+}
+#br-shop button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+#br-shop header button {
+  font-size: 24px;
+  line-height: 20px;
+  width: 40px;
+}
+#br-shop footer {
+  padding: 16px;
+  text-align: center;
+  color: #206958;
+  font-size: 14px;
+  position: sticky;
+  bottom: 0;
+  background: #fff5df;
+}
+@media (max-width: 450px) {
+  #br-shop article > div {
+    padding: 8px;
+    font-size: 14px;
+  }
+  #br-shop canvas {
+    width: 36px;
+    height: 36px;
+  }
+  #br-shop button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+}

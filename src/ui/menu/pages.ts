@@ -106,9 +106,9 @@ export function characterInfo(spec: CharacterSpec, outfit = spec.outfit) {
     "</b></div></div>" +
     '<div class="profile-fact">' +
     icon("heart") +
-    "<div>最愛的點心<b>" +
+    "<div>最愛的食物<b>" +
     menu[spec.snack.favorite].name +
-    '</b></div><canvas aria-hidden="true"></canvas></div>'
+    "</b></div></div>"
   );
 }
 

@@ -10,7 +10,7 @@ export type Style = {
   stripe: number;
   roof: number;
   ridge: number;
-  motif: "flower" | "bread" | "book" | "bee" | "coffee" | "gift";
+  motif: "fashion" | "weapon" | "book" | "salon" | "kitchen" | "item";
   roofline: "greenhouse" | "tower" | "gable" | "crown" | "mansard" | "terrace";
 };
 
@@ -25,7 +25,7 @@ export const styles = {
     stripe: 0xea7d98,
     roof: 0x448882,
     ridge: 0x2b5d60,
-    motif: "flower",
+    motif: "fashion",
     roofline: "greenhouse",
   },
   bakery: {
@@ -37,7 +37,7 @@ export const styles = {
     stripe: 0x336896,
     roof: 0x315479,
     ridge: 0x233f60,
-    motif: "bread",
+    motif: "weapon",
     roofline: "tower",
   },
   books: {
@@ -61,7 +61,7 @@ export const styles = {
     stripe: 0xf6b226,
     roof: 0xc96642,
     ridge: 0x884535,
-    motif: "bee",
+    motif: "salon",
     roofline: "crown",
   },
   cafe: {
@@ -73,7 +73,7 @@ export const styles = {
     stripe: 0x459a79,
     roof: 0x334d51,
     ridge: 0x22383c,
-    motif: "coffee",
+    motif: "kitchen",
     roofline: "mansard",
   },
   gifts: {
@@ -85,7 +85,7 @@ export const styles = {
     stripe: 0xd75b55,
     roof: 0x527895,
     ridge: 0x384d69,
-    motif: "gift",
+    motif: "item",
     roofline: "terrace",
   },
 } as const satisfies Record<string, Style>;

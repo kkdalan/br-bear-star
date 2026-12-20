@@ -32,6 +32,11 @@ export class MagicFlight {
   constructor(start: Vector3) {
     this.safe = start.clone();
   }
+  stopRising() {
+    this.lifting = false;
+    this.impulse = 0;
+    this.speed = Math.min(0, this.speed);
+  }
   nudge(direction: number) {
     if (!this.landing) this.impulse = direction * 0.18;
   }

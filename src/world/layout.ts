@@ -36,7 +36,9 @@ export * from "./regions/honey-bay/plan";
 export const walkRadius = radius + shoreWidth;
 export const obstacles = [
   ...trees.map(([x, z]) => ({ x, z, r: 0.47 })),
-  ...shops.flatMap(({ x, z }) => shopWalls(x, z, z < town.z ? 1 : -1)),
+  ...shops.flatMap(({ x, z, kind }) =>
+    shopWalls(x, z, z < town.z ? 1 : -1, kind),
+  ),
   ...parasols.map(({ x, z }) => ({ x, z, r: 0.21 })),
   { ...windmill, r: 2.26 },
   ...regions.flatMap((r) =>
@@ -69,9 +71,9 @@ export const nearObstacles = (x: number, z: number) =>
 
 // Paths use the same metre-based coordinates for Canvas and SVG.
 export const trail =
-  "M0 -21 C4 -15 -4 -11 -2 -5 Q-1 -3 0 0 C-2 4 -8 3 -13 8 M0 0 C4 4 -3 8 0 13 L19 13 M-13 8 Q-10 17 0 13 " +
+  "M0 -21 C4 -15 -4 -11 -2 -5 Q-1 -3 0 0 C-8 0 -11 0 -13 8 M0 0 C.1 4 -.1 8 0 13 L19 13 M-13 8 Q-12 13 -9 13 L0 13 " +
   pathData(home);
-export const street = "M0 13 H19";
+export const street = "M-10 13 H19";
 const localBounds = Object.fromEntries(
   Object.values(realms).map((layer) => [
     layer.id,

@@ -1,3 +1,4 @@
+import { containsShop } from "../buildings/dimensions";
 import { bonsai } from "./trees";
 import * as T from "three";
 import { heightAt, shops, trees } from "../layout";
@@ -124,7 +125,12 @@ function chrysanthemum(
 }
 
 export function windowGarden(shop: T.Group, variant: number) {
-  if (variant === 0 || variant === 5) return bonsai(shop, variant === 0);
+  // Keep the full width of the door clear, including the planter feet.
+  const window = new T.Group();
+  window.position.x = -0.39;
+  window.scale.x = 0.81;
+  shop.add(window);
+  if (variant === 0 || variant === 5) return bonsai(window, variant === 0);
   const kit = new Kit();
   for (let index = 0; index < 3; index++) {
     const n = (index + variant) % 3;
@@ -173,7 +179,7 @@ export function windowGarden(shop: T.Group, variant: number) {
       }
     }
   }
-  kit.finish(shop);
+  kit.finish(window);
 }
 
 export function plantMeadow(
@@ -200,7 +206,7 @@ export function plantMeadow(
     return (
       isMeadow(x, z) &&
       !(Math.abs(x) < 3.3 && Math.abs(z) < 1.32) &&
-      !shops.some((s) => Math.abs(x - s.x) < 3.39 && Math.abs(z - s.z) < 2.65)
+      !shops.some((s) => containsShop(s, x, z, 0.4))
     );
   }
   // Low, curved three-leaf sprigs leave room for the taller flower clusters.

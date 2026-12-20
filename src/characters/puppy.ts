@@ -91,7 +91,7 @@ export const puppy: CharacterSpec = {
       0.058,
       0.087,
     );
-    groom(skull, 40300, 0.096, true, true);
+    groom(skull, 40300, 0.096, true, "puppy");
     const muzzle = ball(
       head,
       coat(muzzleCream),

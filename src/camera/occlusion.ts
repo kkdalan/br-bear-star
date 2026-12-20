@@ -1,48 +1,54 @@
-import { Box3, MathUtils, Object3D, Ray, Vector3 } from "three";
-
+import {
+  Box3,
+  MathUtils,
+  Object3D,
+  PerspectiveCamera,
+  Ray,
+  Vector3,
+} from "three";
 const sight = new Ray(),
   hit = new Vector3();
-function hidesPlush(box: Box3, eye: Vector3, actor: Vector3) {
-  sight.origin.copy(eye);
-  for (const height of [0.38, 1.94, 2.58]) {
-    sight.direction.copy(actor).sub(eye);
-    sight.direction.y += height;
-    const distance = sight.direction.lengthSq();
-    sight.direction.normalize();
-    if (sight.intersectBox(box, hit) && hit.distanceToSquared(eye) < distance)
-      return true;
-  }
-  return box.containsPoint(eye);
-}
-
+// The walls stay opaque. Keep each facade and roof in place even during door motion.
 export function updateOcclusion(
   scenery: Object3D[],
-  cam: Vector3,
+  cam: PerspectiveCamera,
   center: Vector3,
   actor: Vector3,
+  dt = 0,
 ) {
-  const ray = center.clone().sub(cam);
-  ray.y = 0;
-  const span = Math.max(ray.lengthSq(), 1e-8);
-  // Protect the upper silhouette as well as the waist. The clearance narrows
-  // toward the lens, so distant objects still frame the edges of the shot.
+  let indoor = false;
+  sight.origin.copy(center);
+  sight.direction.subVectors(cam.position, center);
+  const desired = sight.direction.length();
+  sight.direction.normalize();
+  let distance = desired;
   for (const object of scenery) {
-    const { radius, top, base, trunk, volumes, cutaway } =
-      object.userData.occluder;
-    if (volumes) {
-      object.visible =
-        !cutaway?.(actor) &&
-        !volumes.some((box: Box3) => hidesPlush(box, cam, actor));
-      continue;
+    const { volumes, cutaway } = object.userData.occluder;
+    if (!volumes) continue;
+    if (cutaway) {
+      const inside = cutaway(actor, dt);
+
+      indoor ||= inside;
     }
-    const offset = object.position.clone().sub(cam);
-    offset.y = 0;
-    const u = MathUtils.clamp(offset.dot(ray) / span, 0, 1);
-    const y = cam.y * (1 - u) + center.y * u - object.position.y;
-    const separation = offset.distanceTo(ray.clone().multiplyScalar(u));
-    object.visible =
-      u === 1 ||
-      y > top + u * 1.03 ||
-      separation > (y + u * 1.03 < base ? trunk : radius) + u * 0.94;
+    for (const box of volumes as Box3[]) {
+      if (box.containsPoint(center)) continue;
+      // A view across the street or from high above may legitimately be obscured.
+      if (desired > 12 && !box.containsPoint(cam.position)) continue;
+      if (sight.intersectBox(box, hit))
+        distance = Math.min(
+          distance,
+          Math.max(0.12, center.distanceTo(hit) - 0.28),
+        );
+    }
   }
+  if (indoor || distance >= desired) return;
+  sight.at(distance, cam.position);
+  cam.position.y += 2.37 * (1 - MathUtils.smoothstep(distance, 0.4, 2.91));
+  cam.zoom *= MathUtils.clamp(
+    cam.position.distanceTo(center) / desired,
+    0.32,
+    1,
+  );
+  cam.lookAt(center);
+  cam.updateProjectionMatrix();
 }

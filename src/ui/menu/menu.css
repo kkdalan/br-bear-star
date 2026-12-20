@@ -189,10 +189,10 @@ body[data-hud="shown"] #menu-button {
   box-shadow: 0 -2px 18px #ffcf6380;
 }
 #game-menu .menu-return {
-  position:absolute;
-  right:0;
-  font-size:clamp(12px,1.1vw,18px);
-  color:#fff9e9;
+  position: absolute;
+  right: 0;
+  font-size: clamp(12px, 1.1vw, 18px);
+  color: #fff9e9;
 }
 .pose-reset {
   position: absolute;
@@ -478,6 +478,18 @@ body[data-hud="shown"] #menu-button {
   line-height: 1.42;
   letter-spacing: 0.11em;
 }
+#game-menu[data-page="characters"] .profile-name {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.45em;
+}
+#game-menu[data-page="characters"] .profile-name small {
+  grid-column: 1 / -1;
+}
+.profile-name .coin-amount {
+  font-size: 0.94em;
+}
 .profile-fact {
   display: flex;
   align-items: center;
@@ -494,11 +506,6 @@ body[data-hud="shown"] #menu-button {
   color: var(--ink);
   white-space: nowrap;
   display: block;
-}
-.profile-fact canvas {
-  width: 2.65em;
-  height: 2.65em;
-  margin-left: auto;
 }
 .profile-fact .menu-icon {
   color: #649c92;
@@ -714,10 +721,6 @@ body[data-hud="shown"] #menu-button {
     gap: 3%;
     font-size: 15px;
   }
-  #game-menu .profile-fact canvas {
-    width: 2.12em;
-    height: 2.12em;
-  }
   .menu-hints > div {
     gap: 0.68em;
   }
@@ -736,7 +739,7 @@ body[data-hud="shown"] #menu-button {
     font-size: 14px;
   }
   #game-menu .menu-return {
-    display:none;
+    display: none;
   }
   .menu-hints > div:first-child {
     display: none;
@@ -903,7 +906,6 @@ body[data-hud="shown"] #menu-button {
   .profile-fact .menu-icon {
     width: 1em;
   }
-  .profile-fact canvas,
   .snack-fans {
     display: none;
   }
@@ -963,9 +965,6 @@ body[data-hud="shown"] #menu-button {
   .profile-text p,
   .snack-fans {
     line-height: 1.35;
-  }
-  #game-menu .profile-fact canvas {
-    display: none;
   }
   .menu-settings {
     max-height: 96%;
@@ -1377,5 +1376,14 @@ body[data-hud="shown"] #watch-time {
     --size: clamp(39px, min(4.8vw, 5.65dvh), 70px);
   }
 }
-#game-menu .menu-row.age-locked{opacity:.65;filter:grayscale(.75);cursor:pointer;transform:none}
-#game-menu .menu-row.age-locked small{display:block;font-size:.72em;line-height:1.2}
+#game-menu .menu-row.age-locked {
+  opacity: 0.65;
+  filter: grayscale(0.75);
+  cursor: pointer;
+  transform: none;
+}
+#game-menu .menu-row.age-locked small {
+  display: block;
+  font-size: 0.72em;
+  line-height: 1.2;
+}

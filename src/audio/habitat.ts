@@ -7,13 +7,13 @@ import { woodland, besidePath } from "../world/archipelago/sites";
 import {
   grassRadius,
   heightAt,
-  shops,
   trees,
   town,
   windmill,
   trail,
 } from "../world/layout";
-import { shopPlan } from "../world/buildings/plan";
+import { shopAt } from "../world/buildings/dimensions";
+export { shopAt };
 import { glacier, lagoon } from "../world/regions";
 import { snowPines } from "../world/regions/glacier";
 import { palms } from "../world/regions/lagoon";
@@ -33,14 +33,6 @@ const pen = document.createElement("canvas").getContext("2d")!;
 pen.lineWidth = 1.68;
 export const near = (d: number, start: number, end: number) =>
   1 - MathUtils.smoothstep(d, start, end);
-
-export function shopAt(x: number, z: number) {
-  return shops.find(
-    (shop) =>
-      Math.abs(shop.x - x) < shopPlan.halfWidth &&
-      Math.abs(shop.z - z) < shopPlan.halfDepth,
-  );
-}
 
 export function surfaceAt(layer: Layer, x: number, z: number): Surface {
   if (layer === "stars") return "star";
@@ -68,7 +60,7 @@ export function surfaceAt(layer: Layer, x: number, z: number): Surface {
   const d = Math.hypot(a, b);
   if (r.id === "home") {
     if (shopAt(x, z)) return "wood";
-    if (Math.abs(z - town.z) < 2.8 && x >= -2.6 && x <= 21.6) return "stone";
+    if (Math.abs(z - town.z) < 2.8 && x >= -12.2 && x <= 21.6) return "stone";
     if (d > grassRadius(Math.atan2(b, a))) return "sand";
     return d > 3.7 && pen.isPointInStroke(path, x, z) ? "dirt" : "grass";
   }

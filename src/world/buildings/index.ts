@@ -1,4 +1,5 @@
-import { shopPlan, doorX, opening } from "./plan";
+import { shopPlan, doorX } from "./plan";
+import { lot, front, containsShop, ceiling } from "./dimensions";
 import { interior } from "./interior";
 import {
   Box3,
@@ -18,7 +19,7 @@ import { type House, type Style, styles } from "./styles";
 import { shopfront } from "./store";
 import { roof } from "./roofs";
 
-// The soft patch belongs to the house so it disappears with an occluding roof.
+// Match the footprint to the width and depth of each lot.
 function contactShadow() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
@@ -68,7 +69,7 @@ const footprint = contactShadow();
 
 function base(b: Bricks, s: Style) {
   // Narrow paving underneath the pots, with a tiled edge along the walk.
-  b.box(0x837264, 0, 0.009, 0, 4.785, 0.024, 3.996);
+  b.box(0x837264, 0, -0.021, 0, 4.785, 0.024, 3.996);
   for (let i = -5; i <= 5; i++) {
     b.box(
       i % 2 ? sill : 0xe7cfae,
@@ -89,32 +90,39 @@ function base(b: Bricks, s: Style) {
       0.113,
     );
   }
-  b.box(s.sash, 0, 0.234, 0, 4.569, 0.374, 3.628);
-  b.box(sill, 0, 0.104, 0, 4.683, 0.141, 3.771);
-  b.box(milk, 0, 0.455, 0, 4.596, 0.133, 3.741);
+  for (const [tone, y, h] of [
+    [s.sash, 0.234, 0.374],
+    [sill, 0.104, 0.141],
+    [milk, 0.455, 0.133],
+  ]) {
+    for (const side of sides) b.box(tone, side * 2.276, y, 0, 0.107, h, 3.7);
+    b.box(tone, 0, y, -1.837, 4.59, h, 0.102);
+  }
   for (const sign of sides) {
-    const side = b.at(2.231 * sign, 0.411, 0, (sign * pi) / 2);
+    const side = b
+      .at(2.231 * sign, 0.411, 0, (sign * pi) / 2)
+      .stretch(1, 1, 0.33);
     masonry(side, s, 3.516, 2.927, 5);
     windowBay(side.at(0, 0.328, 0), s, true, true, true);
   }
-  const back = b.at(0, 0.411, -1.77, pi);
+  const back = b.at(0, 0.411, -1.834, pi).stretch(1, 1, 0.31);
   masonry(back, s, 4.438, 2.927, 6);
   for (const sign of sides)
     windowBay(back.at(sign * 0.978, 0.332, 0), s, false, sign < 0, true);
 
-  // The bays share a shadowed core, but the shop window is set further back.
-  b.box(s.joint, 0, 1.788, -0.122, 4.319, 3.188, 3.245);
+  // Close the attic above the walkable storey, leaving the shop floor hollow.
+  b.box(s.joint, 0, 3.028, -0.122, 4.319, 0.66, 3.245);
   for (const side of sides)
     for (const end of sides) {
       for (let i = 0; i < 9; i++)
         b.box(
           i % 2 ? milk : porcelain,
-          side * 2.14,
+          side * 2.234,
           0.679 + i * 0.303,
-          end * 1.628,
-          i % 2 ? 0.291 : 0.384,
+          end * 1.725,
+          i % 2 ? 0.133 : 0.146,
           0.295,
-          i % 2 ? 0.401 : 0.314,
+          i % 2 ? 0.22 : 0.19,
         );
     }
 }
@@ -176,19 +184,49 @@ export function storefront(scene: Scene, shop: House) {
   g.userData.shop = shop.style;
   const b = new Bricks(),
     s = styles[shop.style];
+  const { w, back } = lot(shop.kind);
+  const sx = w / shopPlan.halfWidth,
+    sz = (front + back) / (2 * shopPlan.halfDepth),
+    offset = (front - back) / (2 * shopPlan.depthScale);
   const shadow = footprint.clone();
+  shadow.position.z = offset;
+  shadow.scale.set(sx, sz, 1);
   shadow.raycast = () => {};
   g.add(shadow);
-  base(b, s);
-  shopfront(b, g, s, shop.name);
-  cornice(b, s, 3.528);
+  base(b.at(0, 0, offset).stretch(sx, 1, sz), s);
+  const swing = shopfront(b, g, s, shop);
+  for (const side of sides) {
+    const start = 2.12,
+      end = 2.239 * sx,
+      span = end - start;
+    const extra = b.at((side * (start + end)) / 2, 0, 1.766);
+    extra.box(s.wall, 0, 1.869, 0, span, 3.01, 0.19);
+    for (const y of [0.4, 2.97])
+      extra.box(s.trim, 0, y, 0.082, span, 0.24, 0.16);
+    if (shop.kind === "kitchen")
+      windowBay(
+        extra.at(0, 0.48, 0.064).stretch(1.06, 1.21, 1),
+        s,
+        true,
+        true,
+        false,
+      );
+  }
+  // The roof and upper storey remain attached on both sides of the door.
+  const upper = group(g),
+    top = new Bricks();
+  upper.name = "shop-roof";
+  upper.scale.set(sx, 1, sz);
+  upper.position.z = offset;
+  cornice(top, s, 3.528);
   const double = shop.floors === 2;
   if (double) {
-    apartment(b.at(0, 3.739, 0), s);
-    cornice(b, s, 5.881);
+    apartment(top.at(0, 3.739, 0), s);
+    cornice(top, s, 5.881);
   }
   const roofBase = double ? 6.092 : 3.739;
-  const updateTime = roof(b.at(0, roofBase, 0), s, g);
+  const updateTime = roof(top.at(0, roofBase, 0), s, upper);
+  top.finish(upper);
   b.finish(g);
   windowGarden(g, shops.indexOf(shop));
   // A narrow clock tower should not obscure the entire view across the street.
@@ -202,8 +240,8 @@ export function storefront(scene: Scene, shop: House) {
     top: number,
   ) {
     return new Box3(
-      new Vector3(x - halfWidth, base, z - halfDepth),
-      new Vector3(x + halfWidth, top, z + halfDepth),
+      new Vector3((x - halfWidth) * sx, base, offset + (z - halfDepth) * sz),
+      new Vector3((x + halfWidth) * sx, top, offset + (z + halfDepth) * sz),
     ).applyMatrix4(g.matrix);
   }
   const volumes = [
@@ -221,22 +259,35 @@ export function storefront(scene: Scene, shop: House) {
   ];
   if (s.roofline === "tower")
     volumes.push(volume(-1.227, 0.898, 1, 1, roofBase, roofBase + 3.6));
-  const room = interior(s);
+  const room = interior(s, shop.label);
   room.position.copy(g.position);
   room.rotation.copy(g.rotation);
   scene.add(room);
-  const face = shop.z < town.z ? 1 : -1;
+  let wasInside = false;
+  const sign = shop.z < town.z ? 1 : -1;
+
   g.userData.occluder = {
     volumes,
-    cutaway(actor: Vector3) {
-      const x = (actor.x - shop.x) * face,
-        z = (actor.z - shop.z) * face;
-      room.visible =
-        Math.abs(x) < shopPlan.halfWidth &&
-        z > -shopPlan.halfDepth &&
-        (z < shopPlan.halfDepth ||
-          (z < 3.75 && Math.abs(x - doorX) < opening / 2));
-      return room.visible;
+    cutaway(actor: Vector3, dt = 0) {
+      const inside = actor.y < ceiling && containsShop(shop, actor.x, actor.z);
+      const entered = inside && !wasInside;
+      wasInside = inside;
+      const open = swing(
+        (actor.x - shop.x) * sign - doorX,
+        (actor.z - shop.z) * sign - front,
+        actor.y,
+        dt,
+      );
+      room.visible = inside || open;
+      if (room.visible) {
+        room.userData.greet(
+          dt,
+          (actor.x - shop.x) * sign,
+          (actor.z - shop.z) * sign,
+          entered,
+        );
+      }
+      return inside;
     },
   };
   return updateTime;

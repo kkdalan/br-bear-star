@@ -22,6 +22,9 @@ const palettes = {
   snowCape: [0x322f39, 0xfff9ed, 0x211d29],
   checkHat: [0x141426, 0xfff9ef, 0xd50928],
   tweed: [0x242333, 0xfff8ef, 0xd91c40],
+  moonBoutique: [0xb7d6fc, 0xfff7ed, 0x7c659b],
+  brWearHoodBoutique: [0x397e70, 0x214f53, 0xffdb93],
+  pupRibBoutique: [0xf39da3, 0xc96369, 0xffedbc],
   vanilla: [0xfff2d5, 0xfff9ed, 0xc48b43],
   rose: [0xa9355b, 0xf782a2, 0xa51949],
   picnic: [0xfff4e5, 0x2659a2, 0xd71932],
@@ -79,6 +82,7 @@ const catStyles = [
   "snowCape",
   "checkHat",
   "tweed",
+  "moonBoutique",
   "vanilla",
   "rose",
   "picnic",
@@ -123,7 +127,7 @@ function boutique(id: CatSuit) {
       c.fillRect(i, 0, 2, 256);
       c.fillRect(0, i, 1024, 2);
     }
-  } else if (id === "vanilla" || id === "frostDot") {
+  } else if (id === "moonBoutique" || id === "vanilla" || id === "frostDot") {
     c.fillStyle = id === "frostDot" ? "#afa5b2" : "#be9566";
     for (let j = 0; j < 6; j++)
       for (let i = 0; i < 16; i++) {
@@ -379,6 +383,7 @@ function boutique(id: CatSuit) {
       buttons(plate(gold));
       knot(0, 0.88, 0.54);
       break;
+    case "moonBoutique":
     case "vanilla":
       band(body, trim, 0.35, 0.655, 0.068);
       band(bodice, bow, 0.69, 0.563, 0.031);

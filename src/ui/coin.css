@@ -1,0 +1,40 @@
+.coin-amount {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 0.27em;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.coin-amount > span {
+  width: 1.52em;
+  height: 1.52em;
+  flex: none;
+  background: url("./coin.svg?inline") center/contain no-repeat;
+  filter: drop-shadow(0 0.07em 0.05em #99490e38);
+}
+.profile-text .coin-amount > span {
+  width: 1.78em;
+  height: 1.78em;
+}
+#br-shop article button {
+  gap: 0.36em;
+  white-space: nowrap;
+}
+#br-shop article .coin-amount {
+  gap: 0.16em;
+}
+#br-shop button .coin-amount > span {
+  width: 1.31em;
+  height: 1.31em;
+}
+@media (max-width: 420px) {
+  #br-shop article button {
+    display: grid;
+    justify-items: center;
+    gap: 0.15em;
+    min-width: 5.6em;
+    border-radius: 15px;
+  }
+}

@@ -8,7 +8,7 @@ export function groom(
   count: number,
   length: number,
   curly: boolean,
-  face = false,
+  face: boolean | "puppy" = false,
 ) {
   const geo = mesh.geometry,
     index = geo.index!;
@@ -35,6 +35,7 @@ export function groom(
   const pos = new Float32Array(count * size * 3),
     normals = new Float32Array(pos.length),
     uvs = new Float32Array(count * size * 2);
+  const growth = new Float32Array(pos.length);
   const triangles = new Uint32Array(count * (size - 2) * 3);
   const root = new T.Vector3(),
     n = new T.Vector3(),
@@ -93,9 +94,29 @@ export function groom(
         (curly
           ? Math.hypot(x * 1.69, (y + 0.3) * 2.16) < 1.02
           : Math.abs(x) < 0.27 && y < -0.1));
-    const len = length * (0.61 + 0.68 * random()) * (clear ? 0.23 : 1);
-    const width = length * (curly ? 0.15 : 0.086) * (0.65 + 0.62 * random());
+    // The puppy's muzzle is a separate cream patch. Feather the underlying
+    // brown curls and their growth along its seam, including the bridge.
+    const muzzle =
+      face === "puppy" && z > 0.47
+        ? T.MathUtils.smoothstep(
+            Math.hypot(x / 0.518, (y + 0.328) / 0.478),
+            1.08,
+            1.52,
+          )
+        : 1;
+    const trim = 0.12 + 0.88 * muzzle;
+    const len = length * (0.61 + 0.68 * random()) * (clear ? 0.23 : trim);
+    const width =
+      length * trim * (curly ? 0.15 : 0.086) * (0.65 + 0.62 * random());
     const tilt = (random() - 0.5) * 0.6;
+    const brow =
+      face && z > 0.48
+        ? T.MathUtils.smoothstep(
+            Math.hypot(Math.abs(x) - 0.37, y - (curly ? 0.08 : -0.14)),
+            curly ? 0.19 : 0.31,
+            curly ? 0.41 : 0.48,
+          )
+        : 1;
     const first = j;
     for (let h = 0; h <= steps; h++) {
       const f = h / steps,
@@ -121,6 +142,20 @@ export function groom(
           .addScaledVector(across, side * width * (1 - f))
           .toArray(pos, j * 3);
         lighting.toArray(normals, j * 3);
+        // Keep the roots fixed and protect the eye sockets and embroidered features.
+        if (!clear && length > 0.019) {
+          const extra =
+            f *
+            brow *
+            muzzle *
+            (face ? 0.275 : Math.min(0.21, length * 1.48)) *
+            (len / length);
+          a.copy(n)
+            .multiplyScalar(extra * (curly ? 0.88 : 0.73))
+            .addScaledVector(dir, extra * (curly ? sweep * 0.64 : 0.46));
+          a.y -= extra * f * (face ? 0.29 : 0.59);
+          a.toArray(growth, j * 3);
+        }
         uvs[j * 2] = texX;
         uvs[j * 2 + 1] = texY;
         j++;
@@ -139,6 +174,8 @@ export function groom(
   strands.setAttribute("normal", new T.BufferAttribute(normals, 3));
   strands.setAttribute("uv", new T.BufferAttribute(uvs, 2));
   strands.setIndex(new T.BufferAttribute(triangles, 1));
+  strands.morphTargetsRelative = true;
+  strands.morphAttributes.position = [new T.BufferAttribute(growth, 3)];
   const fibers = new T.Mesh(strands, mesh.material);
   fibers.name = "plush-pile";
   fibers.receiveShadow = true;

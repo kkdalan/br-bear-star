@@ -1,5 +1,6 @@
 import { maximum, type Vitals, type Vital } from "../characters/vitals";
 import "./vitals.css";
+import { coinAmount } from "./coin";
 
 const keys: Vital[] = ["hp", "mp", "sp"];
 const labels = { hp: "生命值", mp: "魔力", sp: "體力" };
@@ -44,13 +45,17 @@ export function vitalHud() {
   });
   const note = panel.querySelector<HTMLElement>(".vital-note")!;
   let message = "",
+    bonus = 0,
+    shownText = "",
+    shownBonus = 0,
     remaining = 0;
   return {
     reset() {
       remaining = 0;
       for (const b of bars) b.last = -1;
     },
-    notify(text: string) {
+    notify(text: string, gain = 0) {
+      bonus = gain;
       message = text;
       remaining = 2;
     },
@@ -88,9 +93,13 @@ export function vitalHud() {
               : stats.sp <= 0
                 ? "休息一下，或吃點東西"
                 : "";
-      if (note.textContent !== text) {
+      const coins = remaining > 0 ? bonus : 0;
+      if (shownText !== text || shownBonus !== coins) {
+        shownText = text;
+        shownBonus = coins;
         note.hidden = !text;
         note.textContent = text;
+        if (coins) note.append("　+", coinAmount(coins));
       }
     },
   };

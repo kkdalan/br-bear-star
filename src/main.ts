@@ -40,6 +40,9 @@ import { Actor } from "./characters/controller";
 import { updateOcclusion } from "./camera/occlusion";
 import { Orbit } from "./camera/orbit";
 import { setup, input, swimAxis, clearSwim } from "./input/controls";
+import { shopAt, ceiling } from "./world/buildings/dimensions";
+import { storeCamera } from "./camera/shops";
+import { shopUI } from "./ui/shops";
 import { snackTray } from "./ui/snackTray";
 import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
@@ -250,7 +253,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveTrip();
 });
 function selectActor(index: number) {
-  if (travel.busy) return;
+  if (travel.busy || stores.busy) return;
   walk.cancel();
   if (index !== active) {
     clearSwim();
@@ -297,8 +300,20 @@ function offerSnack(kind: SnackKind) {
   hero.eating.start(kind, orbit.yaw);
 }
 const snacks = snackTray(renderer, offerSnack);
+const stores = shopUI(
+  renderer,
+  scene,
+  () => actors[active],
+  () => {
+    walk.cancel();
+    stopInput();
+  },
+  saveTrip,
+  () => audio.page(),
+);
 let entrance: ReturnType<typeof placePortal> | undefined;
 function action(k: string) {
+  if (stores.busy || stores.open) return;
   if (k === "liftGuard") return actors[active].guard.lift();
   if (k === "releaseGuard") return actors[active].guard.release();
   if (rescue.active) return;
@@ -350,6 +365,7 @@ function action(k: string) {
   }
   if (actors[active].guard.held && k !== "Tab") return;
   if (k === "KeyF") {
+    if (stores.openShop()) return;
     actors[active].combat.cancel();
     return travel.interact();
   }
@@ -490,6 +506,7 @@ const title = welcome(
   },
 );
 const paused = () =>
+  stores.open ||
   rescue.active ||
   !!entrance ||
   title.open ||
@@ -499,7 +516,7 @@ const paused = () =>
   pauseMenu.open;
 const clearInput = setup(
   action,
-  () => paused() || travel.busy,
+  () => paused() || stores.busy || travel.busy,
   () => actors[active].afloat || !!actors[active].magic,
   () => actors[active].restPose === "lying" || actors[active].sleeping,
 );
@@ -511,7 +528,8 @@ const cancelPointer = scenePointer(
   scenery,
   selectActor,
   (point, cloud) => {
-    if (travel.busy || paused() || actors[active].sleeping) return;
+    if (stores.busy || travel.busy || paused() || actors[active].sleeping)
+      return;
     walk.start(actors[active], point, others, cloud);
     if (walk.target) audio.tap();
   },
@@ -589,7 +607,7 @@ function frame(now: number) {
       const actor = actors[active];
       light.update(clock.minutes, actor.pos, actor.layer);
       landscape(camera);
-      updateOcclusion(scenery, camera.position, target, actor.pos);
+      updateOcclusion(scenery, camera, target, actor.pos, dt);
       draw(camera);
     });
     if (done) {
@@ -621,7 +639,10 @@ function frame(now: number) {
   time += dt;
   if (!travel.busy) {
     clock.advance(elapsed);
-    for (const actor of actors) actor.advanceSleep(elapsed);
+    for (const actor of actors) {
+      actor.advanceSleep(elapsed);
+      actor.wallet.advance(elapsed, actor.model);
+    }
   }
   const transit = travel.tick(dt, actors[active].magic ? 0 : swimAxis());
   starReveal.value = T.MathUtils.smoothstep(travel.ascentProgress, 0.5, 0.7);
@@ -634,6 +655,7 @@ function frame(now: number) {
       : input(orbit.yaw, hero.abilities);
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
   if (
+    stores.busy ||
     hero.sleeping ||
     hero.combat.busy ||
     hero.dodge.busy ||
@@ -747,15 +769,18 @@ function frame(now: number) {
       12 * dt,
       Math.hypot(hero.pos.x - startX, hero.pos.z - startZ),
     );
+    const before = hero.supplies.progress;
     const supply = hero.supplies.explore(distance);
+    const gain = hero.supplies.progress < before ? 150 : 0;
+    hero.wallet.coins += gain;
     if (supply) {
       const item = contents(hero.model.spec).find(
         (item) => item.supply === supply,
       );
-      if (item) statusHud.notify("探索補給　" + item.name + " +1");
+      if (item) statusHud.notify("探索補給　" + item.name + " +1", gain);
     }
   }
-  if (travel.busy) enemy.reset();
+  if (travel.busy || stores.inside) enemy.reset();
   else {
     enemy.tick(hero, dt, others);
     if (enemy.locked) walk.cancel();
@@ -816,6 +841,11 @@ function frame(now: number) {
     cam.zoom = 0.78;
     cam.updateProjectionMatrix();
   }
+  if (!travel.busy && hero.layer === "surface" && hero.pos.y < ceiling) {
+    const shop = shopAt(hero.pos.x, hero.pos.z);
+    if (shop) storeCamera(orbit.camera, hero.pos, shop, orbit.zoom);
+  }
+  stores.frame(dt, orbit.camera, travel.busy);
   transformStar(
     time,
     travel.ascentProgress,
@@ -823,6 +853,7 @@ function frame(now: number) {
     displacement,
     orbit.camera,
   );
+  updateOcclusion(scenery, orbit.camera, orbit.center, hero.pos, dt);
   light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
   landscape();
   const cam = orbit.camera.position;
@@ -831,7 +862,7 @@ function frame(now: number) {
     const detailed = cam.distanceToSquared(actor.pos) < 19 * 19;
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
-  updateOcclusion(scenery, cam, orbit.center, hero.pos);
+
   draw(orbit.camera);
   hero.pos.sub(displacement);
   requestAnimationFrame(frame);

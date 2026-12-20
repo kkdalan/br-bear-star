@@ -11,7 +11,9 @@ export const home: Region = {
   z: centres.home[1],
   r: radius,
   autoJoin: false,
-  signs: [{ at: [5.8, 2.15], yaw: -1.07, label: "南岬　→", color: "#7b4736" }],
+  signs: [
+    { at: [4.82, -2.13], yaw: -1.07, label: "南岬　→", color: "#7b4736" },
+  ],
   elevation: homeElevation,
   palette: ["#90b550", "#739251", "#eed19a"],
   forest: { trees: "broadleaf", count: 0, seed: 2831 },

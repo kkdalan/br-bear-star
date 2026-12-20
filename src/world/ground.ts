@@ -1,6 +1,7 @@
 import { paintLawn } from "./botany/turf";
 import * as T from "three";
 
+import { containsShop } from "./buildings/dimensions";
 import { grassEdge, heightAt, radius, street, trail, shops } from "./layout";
 
 export function paintVillage() {
@@ -45,10 +46,10 @@ export function paintVillage() {
   c.stroke(road);
   c.save();
   const pavers = new Path2D();
-  pavers.roundRect(-2.78, 10.22, 24.56, 5.56, 2.78);
+  pavers.roundRect(-12.22, 10.22, 34, 5.56, 2.78);
   c.clip(pavers);
   for (let row = 0; row < 14; row++) {
-    for (let col = -5; col < 30; col++) {
+    for (let col = -16; col < 30; col++) {
       c.fillStyle = ["#ffe5bb", "#f9dcb1", "#ffe3b6", "#f6d7a8"][
         Math.floor(rng() * 4)
       ];
@@ -86,8 +87,7 @@ export function paintVillage() {
   }
   c.resetTransform();
   function isMeadow(x: number, z: number) {
-    if (shops.some((s) => Math.abs(x - s.x) < 3.36 && Math.abs(z - s.z) < 2.83))
-      return false;
+    if (shops.some((s) => containsShop(s, x, z, 0.53))) return false;
     if (!c.isPointInPath(lawn, x, z)) return false;
     if (Math.hypot(x, z) < 3.8) return true;
     c.lineWidth = 1.88;

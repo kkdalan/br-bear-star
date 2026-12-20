@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 
 export async function checkBuildings(page) {
   const results = await page.evaluate(async () => {
-    const { shops } = await import("/src/world/layout.ts");
+    const { storeCamera } = await import("/src/camera/shops.ts");
+    const { lot, nearClerk, shopAt, front, ceiling } = await import(
+      "/src/world/buildings/dimensions.ts"
+    );
+    const { shops, heightAt } = await import("/src/world/layout.ts");
     const { free, move } = await import("/src/physics/move.ts");
     const { pathTo } = await import("/src/physics/path.ts");
     const { doorX, opening, doorHeight } = await import(
@@ -24,6 +28,38 @@ export async function checkBuildings(page) {
       )
         failures.push("missing parts: " + shop.style);
       const side = shop.z < 13 ? 1 : -1;
+      const { w, back } = lot(shop.kind);
+      for (const x of [-w, w]) {
+        for (const z of [front, -back]) {
+          if (Math.abs(heightAt(shop.x + side * x, shop.z + side * z)) > 0.01)
+            failures.push("shop floor: " + shop.kind);
+        }
+      }
+      // The rendered heading and keyboard movement must agree even with
+      // a wall directly behind the player, on either side of the street.
+      const camera = game.orbit.camera.clone(),
+        direction = vector(0, 0);
+      for (const z of [front - 0.01, front - 0.65, 0.3, -1.75]) {
+        const position = vector(shop.x + side * doorX, shop.z + side * z);
+        if (z > 1 && nearClerk(shop, position.x, position.z))
+          failures.push("prompt at door: " + shop.kind);
+        for (const yaw of [0, 0.19, 1.56, Math.PI, 3.31, 5.7]) {
+          const pitch = 0.13;
+          camera.rotation.set(-pitch, yaw, 0, "YXZ");
+          storeCamera(camera, position, shop, 1);
+          camera.getWorldDirection(direction);
+          const forward = vector(-Math.sin(yaw), -Math.cos(yaw)).multiplyScalar(
+            Math.cos(pitch),
+          );
+          forward.y = -Math.sin(pitch);
+          if (
+            direction.distanceTo(forward) > 1e-5 ||
+            shopAt(camera.position.x, camera.position.z) !== shop ||
+            camera.position.y >= ceiling
+          )
+            failures.push("shop view: " + shop.kind);
+        }
+      }
       // Approach the display and both street corners from outside.
       for (const x of [-2.2, -1.72, -0.75]) {
         const p = vector(shop.x + x * side, 13);
@@ -39,10 +75,10 @@ export async function checkBuildings(page) {
         !house.userData.occluder.cutaway(visitor)
       )
         failures.push("entrance: " + shop.style);
-      for (let i = 0; i < 50; i++) move(visitor, vector(0, -side * 0.095));
-      if ((visitor.z - shop.z) * side < -1.45)
+      for (let i = 0; i < 100; i++) move(visitor, vector(0, -side * 0.095));
+      if ((visitor.z - shop.z) * side < -lot(shop.kind).back + 0.9)
         failures.push("back wall: " + shop.style);
-      for (let i = 0; i < 70; i++) move(visitor, vector(0, side * 0.095));
+      for (let i = 0; i < 131; i++) move(visitor, vector(0, side * 0.095));
       if (
         (visitor.z - shop.z) * side < 4.9 ||
         house.userData.occluder.cutaway(visitor)
