@@ -16,6 +16,24 @@ type Entry = [
 ];
 const catalog: Entry[] = [
   [
+    { slot: "body", id: "galaBoutique" },
+    "星夜絲絨禮服",
+    "Midnight Gala",
+    "蜜灣限定，深藍禮服配緞面翻領、酒紅領結與同色口袋巾。",
+  ],
+  [
+    { slot: "body", id: "duffleBoutique" },
+    "栗色格紋大衣",
+    "Chestnut Duffle",
+    "蜜灣限定，駝色格紋大衣配牛角扣與奶油色翻領，領口繫著莓紅圍巾。",
+  ],
+  [
+    { slot: "body", id: "captainBoutique" },
+    "白帆海軍外套",
+    "Ivory Captain",
+    "蜜灣限定，象牙白雙排扣外套，藏青色翻領與袖口鑲著金邊。",
+  ],
+  [
     { slot: "body", id: "moonBoutique" },
     "月光圓點裙",
     "Luna",

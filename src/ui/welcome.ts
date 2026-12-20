@@ -1,3 +1,5 @@
+import { cottages } from "../world/regions/honey-bay/plan";
+import { doorX } from "../world/buildings/plan";
 import { worldScale } from "../config/settings";
 import { portraitLayout } from "../characters/portrait";
 import { MathUtils, PerspectiveCamera, type Object3D } from "three";
@@ -10,7 +12,7 @@ export function welcome(
   actors: Actor[],
   scenery: Object3D[],
   settings: () => void,
-  start: (startOver: boolean) => void,
+  start: (protagonist?: number) => void,
 ) {
   const root = document.querySelector<HTMLElement>("#welcome")!;
   const play = root.querySelector<HTMLButtonElement>("#play")!;
@@ -94,24 +96,61 @@ export function welcome(
     if (e.repeat && (e.key === "Enter" || e.code === "Space"))
       e.preventDefault();
   };
-  play.onclick = () => enter(false);
+  const picker = document.createElement("dialog");
+  picker.id = "protagonist";
+  picker.setAttribute("aria-labelledby", "pick-title");
+  picker.innerHTML =
+    '<h2 id="pick-title">選擇主人公</h2><p>想從誰的家門口出發？</p><div></div><button type="button">返回</button>';
+  root.append(picker);
+  picker.querySelector("button")!.onclick = () => picker.close();
+  const choices = actors.map(({ model: { spec } }, i) => {
+    const button = document.createElement("button");
+    const neighbourhood: Record<string, string> = {
+      bear: "東北・練武場",
+      cat: "西側・咖啡廳",
+      dog: "南側・書店",
+    };
+    button.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${spec.portrait}</svg><strong>${spec.name}</strong><small>${neighbourhood[spec.id] ?? "蜜灣小鎮"}</small>`;
+    button.onclick = () => {
+      picker.close();
+      enter(i);
+    };
+    picker.querySelector("div")!.append(button);
+    return button;
+  });
+  picker.onkeydown = (e) => {
+    e.stopPropagation();
+    const i = choices.findIndex((b) => b === document.activeElement);
+    if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+      e.preventDefault();
+      choices[
+        (i + (e.code === "ArrowRight" ? 1 : -1) + choices.length) %
+          choices.length
+      ].focus();
+    }
+    if (e.repeat && (e.key === "Enter" || e.code === "Space"))
+      e.preventDefault();
+  };
+  play.onclick = () => (hasSave(actors) ? enter() : picker.showModal());
   confirm.onclick = () => {
     restart.close();
-    enter(true);
+    picker.showModal();
   };
-  function enter(startOver: boolean) {
+  function enter(protagonist?: number) {
     window.removeEventListener("keydown", navigate, true);
     for (const prop of hidden) prop.visible = true;
     for (const a of actors) {
       const [x, z] = a.model.spec.spawn;
-      a.pos.set(x, 0, z);
+      const house = cottages.find((h) => h.owner === a.model.spec.id);
+      if (house) a.pos.set(house.x + doorX, 0, house.z + 4.65);
+      else a.pos.set(x, 0, z);
       a.model.root.scale.setScalar(a.model.spec.scale * worldScale);
       a.model.root.rotation.y = 0;
       a.wave = a.pose.wave = 0;
     }
     root.remove();
     document.body.classList.remove("opening");
-    start(startOver);
+    start(protagonist);
   }
 
   let landscape = false;

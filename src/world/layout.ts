@@ -3,6 +3,7 @@ import { trees as wildTrees, stones, fixtures } from "./geography/groves";
 import { inlet, seafloor } from "./regions/reef/profile";
 import { surfaceHeight } from "./geography/relief";
 import { bankHeight } from "./regions/heaven/route";
+import { facing } from "./buildings/dimensions";
 import { shopWalls } from "./buildings/plan";
 import {
   home,
@@ -27,7 +28,6 @@ import {
   radius,
   trees,
   shops,
-  town,
   parasols,
   windmill,
   homeElevation,
@@ -36,9 +36,7 @@ export * from "./regions/honey-bay/plan";
 export const walkRadius = radius + shoreWidth;
 export const obstacles = [
   ...trees.map(([x, z]) => ({ x, z, r: 0.47 })),
-  ...shops.flatMap(({ x, z, kind }) =>
-    shopWalls(x, z, z < town.z ? 1 : -1, kind),
-  ),
+  ...shops.flatMap(shopWalls),
   ...parasols.map(({ x, z }) => ({ x, z, r: 0.21 })),
   { ...windmill, r: 2.26 },
   ...regions.flatMap((r) =>

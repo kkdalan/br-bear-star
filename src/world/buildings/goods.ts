@@ -1,4 +1,6 @@
+import { lookingGlass } from "../../render/lookingGlass";
 import type { Group } from "three";
+import { fashionRail } from "./fashion";
 import { armory, itemRow } from "./stock";
 import { Bricks, brass, iron, milk, porcelain, sides, walnut } from "./kit";
 import type { Style } from "./styles";
@@ -49,22 +51,23 @@ function cup(b: Bricks, c: number) {
   b.post(walnut, 0, 0.237, 0, 0.098, 0.008);
   b.hoop(c, 0.135, 0.132, 0, 0.077);
 }
-export function display(b: Bricks, k: Kind, parent: Group, side = 0) {
+import { cakes } from "../../food/specials";
+export function display(
+  b: Bricks,
+  k: Kind,
+  parent: Group,
+  side = 0,
+  style?: string,
+) {
   if (k === "salon") {
     b.disc(brass, 0, 1.58, 0, 0.72, 0.08);
-    b.disc(0xb5d8df, 0, 1.58, 0.052, 0.666, 0.04);
+    if (!side) lookingGlass(b.at(0, 1.58, 0.056).mount(parent), 0.666);
     for (const s of sides)
       for (let j = 0; j < 4; j++)
         b.dome(0xffedbf, 0.84 * s, 1.08 + j * 0.32, 0.05, 0.079);
   }
   if (k === "weapon") armory(b, parent, side);
-  if (k === "fashion") {
-    b.box(brass, 0, 2.16, 0, 2.14, 0.043, 0.047);
-    for (let j = -1; j <= 1; j++) {
-      const p = b.at(j * 0.684, 1.24, 0.054);
-      shirt(p.stretch(1, 1.42, 1), colors[j + 1]);
-    }
-  }
+  if (k === "fashion") fashionRail(b, parent, side);
   for (let i = 0; i < 3; i++) {
     if (i && ["weapon", "fashion", "salon"].includes(k)) break;
     const row = b.at(0, 0.74 + 0.58 * i, 0);
@@ -97,7 +100,41 @@ export function display(b: Bricks, k: Kind, parent: Group, side = 0) {
           p.box(milk, 0, 0.142, 0.101, 0.129, 0.086, 0.015);
         }
       }
-      if (k === "kitchen") cup(p, c);
+      if (k === "book") {
+        for (const n of [-1, 0, 1]) {
+          const h = 0.31 + 0.034 * ((j + i + n + 3) % 5);
+          const book = p.at(n * 0.133, 0, 0);
+          book.box(
+            colors[(j + 2 * i + n + 3) % 5],
+            0,
+            h / 2,
+            0,
+            0.124,
+            h,
+            0.26,
+          );
+          for (const level of [0.055, h - 0.054])
+            book.box(brass, 0, level, 0.134, 0.119, 0.022, 0.014);
+        }
+      }
+      if (k === "kitchen") {
+        if (style === "crispy") {
+          p.post(milk, 0, 0.113, 0, 0.158, 0.225);
+          for (const h of [0.06, 0.177]) p.post(0xbd3624, 0, h, 0, 0.162, 0.05);
+          for (const k of sides) {
+            const leg = p.at(k * 0.063, 0.26, 0, 0, -k * 0.36);
+            leg.post(milk, 0, 0.093, 0, 0.023, 0.184);
+            leg.dome(0xd77921, 0, 0.022, 0, 0.081, 0.111, 0.076);
+            leg.dome(milk, 0, 0.187, 0, 0.04, 0.029, 0.03);
+          }
+        } else if (style === "latte" && i !== 1) {
+          const [base, cream, topping] = Object.values(cakes)[j + 2];
+          p.post(base, 0, 0.104, 0, 0.164, 0.208);
+          for (const h of [0.098, 0.208]) p.post(cream, 0, h, 0, 0.166, 0.045);
+          for (const k of [-1, 0, 1])
+            p.dome(topping, k * 0.079, 0.264, 0, 0.042, 0.056, 0.042);
+        } else cup(p, c);
+      }
     }
   }
 }

@@ -5,6 +5,7 @@ import { beadEye, roundedHead, type CharacterSpec } from "./friends";
 import { foot } from "./feet";
 import { groom } from "./groom";
 import { defaultPuppyShirt } from "./outfits";
+import { isJacket } from "../items/tailoring";
 import { polish } from "./textiles";
 
 const chestnut = 0xb27a45;
@@ -167,7 +168,9 @@ export const puppy: CharacterSpec = {
   ) {
     // Swing the hem forward around the shoulders to clear the raised paw.
     const shirt =
-      !wardrobe.current.body || wardrobe.current.body.startsWith("pup");
+      !wardrobe.current.body ||
+      wardrobe.current.body.startsWith("pup") ||
+      isJacket(wardrobe.current.body);
     const lift = Math.max(legs[0].position.y, legs[1].position.y) - foot.hip;
     const tilt = shirt ? 0.175 * stride + 0.065 * Math.abs(step) : 0;
     torso.rotation.x = -tilt;

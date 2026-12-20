@@ -8,6 +8,12 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
+  await page.click("#protagonist div button:first-child");
+  await page.evaluate(() => {
+    const a = game.actors[game.active];
+    a.pos.copy(game.enemy.homes[0]);
+    a.pos.z += 12;
+  });
   await page.waitForFunction(() => game.enemy.pack.length > 0);
   const ammo = page.locator('#vitals [data-vital="am"]');
   assert.equal(await ammo.isVisible(), false);
@@ -60,8 +66,14 @@ try {
         a.combat.cancel();
         if (a.vitals.sp !== 100 || count() !== before)
           throw Error("interrupted cost");
+        const balances = actors.map((hero) => hero.wallet.coins);
         if (!enemy.shoot(a) || enemy.shoot(a)) throw Error("repeat gate");
         for (let j = 0; j < 1.33 / dt; j++) step();
+        const defeated = enemy.pack.filter((m) => m.hp === 0).length;
+        for (const [j, hero] of actors.entries()) {
+          if (hero.wallet.coins !== balances[j] + (j === i ? defeated * 50 : 0))
+            throw Error("incorrect coin reward " + w.id);
+        }
         rows.push([a.model.spec.id, w.id, foe.hp, a.vitals.sp, count()]);
         if (
           foe.hp !== Math.max(0, 56 - w.damage * w.rounds) ||

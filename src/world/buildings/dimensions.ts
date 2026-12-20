@@ -1,6 +1,6 @@
-import { shops, town } from "../regions/honey-bay/plan";
+import { shops } from "../regions/honey-bay/plan";
 export type Shop = (typeof shops)[number];
-export const facing = (s: Shop) => (s.z < town.z ? 1 : -1);
+export const facing = (s: Shop) => ("north" in s ? -1 : 1);
 // Shop coordinates refer to the original entrance bay. Expand towards the back
 // of each lot, keeping every door at the same distance from the main street.
 export const front = 2.29,
@@ -47,6 +47,7 @@ export function nearClerk(shop: Shop, px: number, pz: number) {
   );
 }
 export function staffSpots(kind: string) {
+  if (kind === "home") return [];
   if (kind === "kitchen")
     return [
       { x: -0.86, z: -5.35, female: true },

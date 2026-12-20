@@ -9,6 +9,7 @@ export interface Enemy {
   readonly hp: number;
   readonly locked: boolean;
   readonly targetable: boolean;
+  takeCoins(): number;
   aim(actor: Actor): void;
   hit(
     from: T.Vector3,

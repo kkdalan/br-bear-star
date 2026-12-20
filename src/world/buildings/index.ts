@@ -1,5 +1,7 @@
+import { trainingStand } from "./homes";
+import { cabin } from "./cabin";
 import { shopPlan, doorX } from "./plan";
-import { lot, front, containsShop, ceiling } from "./dimensions";
+import { facing, lot, front, containsShop, ceiling } from "./dimensions";
 import { interior } from "./interior";
 import {
   Box3,
@@ -12,7 +14,7 @@ import {
 } from "three";
 import { group } from "../../core/shapes";
 import { windowGarden } from "../botany/garden";
-import { shops, town } from "../layout";
+import { shops } from "../layout";
 import { Bricks, milk, pi, porcelain, sides, sill } from "./kit";
 import { balcony, cornice, masonry, windowBay } from "./windows";
 import { type House, type Style, styles } from "./styles";
@@ -176,23 +178,16 @@ function apartment(b: Bricks, s: Style) {
   }
 }
 
-export function storefront(scene: Scene, shop: House) {
-  const g = group(scene, shop.x, 0, shop.z);
-  g.rotation.y = shop.z < town.z ? 0 : pi;
+function storeShell(
+  g: ReturnType<typeof group>,
+  shop: Exclude<House, { kind: "home" }>,
+  s: Style,
+  sx: number,
+  sz: number,
+  offset: number,
+) {
   g.scale.set(shopPlan.widthScale, shopPlan.heightScale, shopPlan.depthScale);
-  g.name = "building";
-  g.userData.shop = shop.style;
-  const b = new Bricks(),
-    s = styles[shop.style];
-  const { w, back } = lot(shop.kind);
-  const sx = w / shopPlan.halfWidth,
-    sz = (front + back) / (2 * shopPlan.halfDepth),
-    offset = (front - back) / (2 * shopPlan.depthScale);
-  const shadow = footprint.clone();
-  shadow.position.z = offset;
-  shadow.scale.set(sx, sz, 1);
-  shadow.raycast = () => {};
-  g.add(shadow);
+  const b = new Bricks();
   base(b.at(0, 0, offset).stretch(sx, 1, sz), s);
   const swing = shopfront(b, g, s, shop);
   for (const side of sides) {
@@ -259,12 +254,34 @@ export function storefront(scene: Scene, shop: House) {
   ];
   if (s.roofline === "tower")
     volumes.push(volume(-1.227, 0.898, 1, 1, roofBase, roofBase + 3.6));
-  const room = interior(s, shop.label);
+  return { volumes, swing, updateTime };
+}
+export function storefront(scene: Scene, shop: House) {
+  const g = group(scene, shop.x, 0, shop.z);
+  g.rotation.y = facing(shop) === 1 ? 0 : pi;
+  g.name = "building";
+  g.userData.shop = shop.style;
+  const s = styles[shop.style];
+  const { w, back } = lot(shop.kind);
+  const sx = w / shopPlan.halfWidth,
+    sz = (front + back) / (2 * shopPlan.halfDepth),
+    offset = (front - back) / (2 * shopPlan.depthScale);
+  const shadow = footprint.clone();
+  shadow.position.z =
+    shop.kind === "home" ? offset * shopPlan.depthScale : offset;
+  shadow.scale.set(sx, sz, 1);
+  shadow.raycast = () => {};
+  g.add(shadow);
+  const { volumes, swing, updateTime } =
+    shop.kind === "home"
+      ? cabin(g, shop, s)
+      : storeShell(g, shop, s, sx, sz, offset);
+  const room = interior(s, shop);
   room.position.copy(g.position);
   room.rotation.copy(g.rotation);
   scene.add(room);
   let wasInside = false;
-  const sign = shop.z < town.z ? 1 : -1;
+  const sign = facing(shop);
 
   g.userData.occluder = {
     volumes,
@@ -290,5 +307,6 @@ export function storefront(scene: Scene, shop: House) {
       return inside;
     },
   };
+  if (shop.kind === "home" && shop.owner === "bear") return trainingStand(room);
   return updateTime;
 }

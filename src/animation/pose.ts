@@ -36,6 +36,7 @@ export class Pose {
     flying = false,
     crouch = 0,
     lying = false,
+    bedLean?: number,
   ) {
     const grown = f.wardrobe.current.grown;
     const grownCat = grown && f.spec.id === "cat";
@@ -66,11 +67,13 @@ export class Pose {
     this.drive = flying
       ? MathUtils.damp(this.drive, Math.min(1, speed / 11), 7, dt)
       : 0;
-    this.restProgress = MathUtils.clamp(
-      this.restProgress + dt * (lying ? 1.85 : seated ? -3 : -5),
-      0,
-      1,
-    );
+    this.restProgress =
+      bedLean ??
+      MathUtils.clamp(
+        this.restProgress + dt * (lying ? 1.85 : seated ? -3 : -5),
+        0,
+        1,
+      );
     this.recline = MathUtils.smoothstep(this.restProgress, 0, 1);
     this.sit = smooth(this.sit, +seated);
     this.air = MathUtils.smoothstep(height, 0, 0.32);

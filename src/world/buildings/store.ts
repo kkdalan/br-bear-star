@@ -133,7 +133,20 @@ export function shopfront(b: Bricks, group: T.Group, s: Style, shop: House) {
   const bay = b.at(-0.456, 0, 0).stretch(0.765, 1, 1);
   bay.glass(0x5392a0, -0.71, 1.547, 1.578, 2.419, 1.91);
   bay.box(s.trim, -0.718, 0.394, 1.751, 2.579, 0.514, 0.374);
-  display(bay.at(-0.706, 0, 1.767), s.motif, group);
+  const window = bay.at(-0.706, 0, 1.767);
+  if (shop.style === "crispy") {
+    for (const i of [-1, 0, 1]) {
+      const bucket = window.at(i * 0.69, 0.71, 0);
+      bucket.post(milk, 0, 0.29, 0, 0.316, 0.56);
+      for (const y of [0.09, 0.46]) bucket.post(s.trim, 0, y, 0, 0.322, 0.087);
+      for (const k of sides) {
+        const leg = bucket.at(k * 0.118, 0.62, 0, 0, -k * 0.4);
+        leg.post(milk, 0, 0.28, 0, 0.043, 0.46);
+        leg.dome(0xe58c21, 0, 0.098, 0, 0.157, 0.243, 0.147);
+        for (const j of sides) leg.dome(milk, j * 0.04, 0.51, 0, 0.056);
+      }
+    }
+  } else display(window, s.motif, group, 0, shop.style);
   for (let i = -1; i <= 1; i++) {
     const x = -0.708 + i * 0.797;
     bay.box(s.sash, x, 0.394, 1.947, 0.7, 0.354, 0.064);
@@ -186,6 +199,6 @@ export function shopfront(b: Bricks, group: T.Group, s: Style, shop: House) {
   );
   mat(metres.at(doorX, 0.071, 3.486));
   awning(b, s);
-  bladeSign(b.at(-2.056, 3.076, 1.901), s);
+  if (shop.style !== "crispy") bladeSign(b.at(-2.056, 3.076, 1.901), s);
   return swing;
 }

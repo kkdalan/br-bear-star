@@ -1,3 +1,5 @@
+import { lookingGlass } from "../../render/lookingGlass";
+import { dessertGallery } from "./desserts";
 import { furniture } from "./furniture";
 import { Group, PointLight } from "three";
 import { Bricks, milk, brass, sides, walnut, lantern, pi } from "./kit";
@@ -6,8 +8,14 @@ import { doorX, opening, doorHeight } from "./plan";
 import { lot, front, ceiling } from "./dimensions";
 import { shopDoor, mat } from "./door";
 import { staff } from "./staff";
-import type { Style } from "./styles";
-export function interior(style: Style, label: string) {
+import type { Style, House } from "./styles";
+import { heroLegend } from "./legend";
+import { bedroom } from "./homes";
+export function interior(style: Style, shop: House) {
+  const { label } = shop;
+  const shelfOffset = 1.57,
+    shelfScale = 1.28;
+  const bearHome = shop.kind === "home" && shop.owner === "bear";
   const room = new Group();
   room.name = "shop-interior";
   const b = new Bricks(),
@@ -65,7 +73,26 @@ export function interior(style: Style, label: string) {
     ceiling - doorHeight,
     0.21,
   );
-  shopDoor(b.at(doorX, 0, front, pi), room, style, label, true);
+  if (shop.kind === "home") {
+    for (let i = 0; i < 12; i++) {
+      const y = 0.215 + i * 0.39,
+        color = i % 2 ? 0xb77847 : 0xc58954;
+      b.box(color, 0, y, -back + 0.125, w * 2, 0.378, 0.063);
+      for (const k of sides)
+        b.box(color, k * (w - 0.119), y, mid, 0.038, 0.378, depth);
+    }
+    for (const k of sides)
+      b.box(
+        walnut,
+        doorX + (k * opening) / 2,
+        1.8,
+        front - 0.11,
+        0.19,
+        3.6,
+        0.25,
+      );
+    b.box(walnut, doorX, 3.68, front - 0.11, opening + 0.46, 0.26, 0.25);
+  } else shopDoor(b.at(doorX, 0, front, pi), room, style, label, true);
   mat(b.at(doorX, 0.046, front - 0.86, pi));
   for (const side of sides) {
     const edge = side * w;
@@ -87,7 +114,7 @@ export function interior(style: Style, label: string) {
     }
     for (const j of [-1, 0, 1]) {
       const window = b.at(
-        edge - side * 0.125,
+        edge - side * (shop.kind === "home" ? 0.246 : 0.125),
         2.439,
         mid + j * depth * 0.29,
         (-side * pi) / 2,
@@ -105,7 +132,10 @@ export function interior(style: Style, label: string) {
       b.post(brass, x, ceiling + 0.054, z, 0.33, 0.11);
       b.part(lantern, 0xffefb1, x, ceiling + 0.01, z, 0.278, 0.024, 0.278);
     }
-    const shelf = b.at(side * 1.57, 0, -back + 0.34).stretch(1.28, 1, 1.22);
+    if (shop.kind === "home" && shop.owner !== "dog") continue;
+    const shelf = b
+      .at(side * shelfOffset, 0, -back + 0.34)
+      .stretch(shelfScale, 1, 1.22);
 
     shelf.box(walnut, 0, 0.38, 0, 2.35, 0.6, 0.41);
     shelf.box(style.sash, 0, 0.385, 0.224, 2.1, 0.43, 0.044);
@@ -117,18 +147,34 @@ export function interior(style: Style, label: string) {
     }
     shelf.box(walnut, 0, 2.56, 0, 2.4, 0.128, 0.519);
     shelf.box(brass, 0, 2.49, 0.24, 2.34, 0.033, 0.043);
-    display(shelf, style.motif, room, side);
+    display(shelf, style.motif, room, side, shop.style);
     const lamp = b.at(side * 2.16, 3.08, -back + 0.76);
     lamp.box(brass, 0, 0.138, -0.327, 0.045, 0.043, 0.712);
     lamp.post(brass, 0, 0.048, 0, 0.061, 0.21);
     lamp.part(lantern, 0xffdb8c, 0, -0.106, 0, 0.169, 0.236, 0.169);
   }
-  const chair = furniture(b, style, room);
+  if (shop.kind === "salon")
+    lookingGlass(
+      b
+        .at(0, 1.58, -back + 0.34 + 0.056 * 1.22)
+        .stretch(shelfScale, 1, 1)
+        .mount(room),
+      0.666,
+      shelfOffset / shelfScale,
+    );
+  if (bearHome) heroLegend(room, b, -back);
+  if (shop.kind === "home" && shop.owner === "cat")
+    dessertGallery(room, b, -back);
+  const chair =
+    shop.kind === "home"
+      ? bedroom(b, style, shop.owner, room)
+      : furniture(b, style, room);
   b.finish(room);
   const light = new PointLight(0xffe6ca, 12, 11, 1.45);
   light.position.set(0, ceiling - 0.54, mid + 0.77);
   room.add(light);
-  room.userData.greet = staff(room, style, chair);
+  room.userData.greet =
+    shop.kind === "home" ? () => {} : staff(room, style, chair);
   room.visible = false;
   return room;
 }

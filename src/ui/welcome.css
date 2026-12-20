@@ -78,6 +78,7 @@ body:not(.loading) #welcome h1 {
   transform: translateY(3px);
 }
 .opening #shortcuts,
+#protagonist,
 #restart,
 #guide {
   position: fixed;
@@ -94,6 +95,7 @@ body:not(.loading) #welcome h1 {
   padding: 0;
 }
 .opening #shortcuts::backdrop,
+#protagonist::backdrop,
 #restart::backdrop,
 #guide::backdrop {
   background: #26392950;
@@ -242,4 +244,64 @@ body:not(.loading) #welcome h1 {
   #welcome button {
     transition: none;
   }
+}
+
+#protagonist {
+  width: min(560px, 94vw);
+  max-width: none;
+  text-align: center;
+  padding: clamp(12px, 3vw, 30px);
+}
+#protagonist h2 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 30px);
+}
+#protagonist p {
+  margin: 8px 0 22px;
+}
+#protagonist div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26%, 115px), 1fr));
+  gap: clamp(7px, 2vw, 16px);
+}
+#protagonist button {
+  background: #ffe4ac;
+  color: #633b28;
+  padding: 9px 22px;
+  box-shadow: 0 4px #d6a26a;
+}
+#protagonist > button {
+  display: block;
+  margin: 22px auto 0;
+}
+#protagonist div button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: 20px;
+  padding: 16px 2px;
+  background: #ffedc9;
+  font-size: clamp(16px, 3vw, 22px);
+}
+#protagonist div button:nth-child(2) {
+  background: #ffdee3;
+  box-shadow: 0 4px #da9ca8;
+}
+#protagonist div button:nth-child(3) {
+  background: #d9efe5;
+  box-shadow: 0 4px #84b4a3;
+}
+#protagonist svg {
+  width: min(18vw, 92px);
+  height: auto;
+}
+#protagonist small {
+  font-size: clamp(10px, 2.65vw, 14px);
+  white-space: nowrap;
+}
+#protagonist button:is(:hover, :focus-visible) {
+  outline: 3px solid #237871;
+  outline-offset: 3px;
+  transform: translateY(-2px);
 }

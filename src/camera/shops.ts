@@ -1,3 +1,5 @@
+import type { Orbit } from "./orbit";
+import { bedX, bedZ, type Home } from "../world/buildings/bed";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import {
   type Shop,
@@ -83,9 +85,16 @@ export function storeCamera(
     0.48,
     ceiling - 0.34,
   );
+  // Look over the plush's ears toward the artwork and vanity mirror.
+  const gallery =
+    shop.kind === "home" ? smoothstep(dz, 0.45, 0.94) * (1 - close) : 0;
   cam.position.set(
     shop.x + sign * clamp(x + dx * reach, -edge, edge),
-    y,
+    MathUtils.lerp(
+      y,
+      Math.max(y, shop.style === "rose" ? 2.94 : 2.64),
+      gallery,
+    ),
     shop.z + sign * clamp(z + dz * reach, -back + 0.98, front - 0.44),
   );
   frameLens(
@@ -94,4 +103,49 @@ export function storeCamera(
     radius,
     1.69 + 0.87 * wide - 0.81 * close,
   );
+}
+
+// A sleeping plush is the orbit centre, even though its walk position remains beside the bed.
+export function bedCamera(
+  orbit: Orbit,
+  home: Home,
+  elapsed: number,
+  initial: { yaw: number; pitch: number; zoom: number },
+) {
+  const cam = orbit.camera;
+  const x = home.x + bedX,
+    z = home.z + bedZ;
+  const yaw = 0.71 + orbit.yaw - initial.yaw,
+    pitch = clamp(0.6 + orbit.pitch - initial.pitch, 0.12, 1.46);
+  const distance = clamp(4.68 * Math.sqrt(initial.zoom / orbit.zoom), 2.5, 6.3);
+  const dx = Math.sin(yaw),
+    dz = Math.cos(yaw);
+  const { w, back } = lot(home.kind);
+  const wallX = (dx < 0 ? w + bedX : w - bedX) - 0.44;
+  const wallZ = (dz < 0 ? back + bedZ : front - bedZ) - (dz < 0 ? 1.03 : 0.42);
+  const reach = Math.min(
+    distance * Math.cos(pitch),
+    wallX / Math.max(0.001, Math.abs(dx)),
+    wallZ / Math.max(0.001, Math.abs(dz)),
+  );
+  // Rise above the pillow where the wall leaves little horizontal clearance.
+  const lift = Math.min(
+    ceiling - 1.55,
+    Math.max(
+      distance * Math.sin(pitch),
+      2.96 * (1 - smoothstep(reach, 1, 3.1)),
+    ),
+  );
+  const blend = smoothstep(elapsed, 0, 1.8);
+  const before = cam.quaternion.clone(),
+    zoom = cam.zoom;
+  const from = cam.position.clone();
+  cam.position.set(x + reach * dx, 1.2 + lift, z + reach * dz);
+  indoorView(cam, x, 1.2, z, 1.79);
+  if (blend < 1) {
+    cam.position.lerp(from, 1 - blend);
+    cam.quaternion.slerp(before, 1 - blend);
+    cam.zoom = MathUtils.lerp(zoom, cam.zoom, blend);
+    cam.updateProjectionMatrix();
+  }
 }

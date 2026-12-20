@@ -1,3 +1,6 @@
+import type { Orbit } from "../camera/orbit";
+import { byBed, type Home } from "../world/buildings/bed";
+import type { Mesh } from "three";
 import { capacity, ammoPacks, scopeFor } from "../combat/ranged/catalog";
 import { ammoModel } from "../items/props";
 import "./shops.css";
@@ -11,7 +14,7 @@ import {
   nearClerk,
   type Shop,
 } from "../world/buildings/dimensions";
-import { indoorView } from "../camera/shops";
+import { bedCamera, indoorView } from "../camera/shops";
 import { tableSetting, type TableSetting } from "../animation/dining";
 import { makeHaircut, cutDuration, cutProgress } from "../animation/haircut";
 import {
@@ -23,17 +26,37 @@ import {
 import { contents } from "../items/inventory";
 import { catStyle, defaultOwner } from "../items/garments";
 import { modelPreviews } from "./foodPreviews";
-import type { Dish } from "../food/plates";
+import { mealMotion, type Dish } from "../food/plates";
 
 const dishes = [
   ["蔬菜咖哩飯", "onigiri", 180, 55],
   ["香烤雞腿飯", "chicken", 240, 80],
   ["草莓甜甜圈", "donut", 95, 30],
-  ["鮮果飲", "drink", 65, 20],
+  ["冰鮮橙汁", "drink", 65, 20],
+] as const;
+const coffeeMenu = [
+  ["草莓鮮奶油蛋糕", "strawberry", 125, 40],
+  ["濃巧克力蛋糕", "cocoa", 135, 45],
+  ["抹茶紅豆蛋糕", "matcha", 135, 45],
+  ["藍莓乳酪蛋糕", "blueberry", 145, 48],
+  ["芒果鮮奶油蛋糕", "mango", 125, 40],
+  ["草莓甜甜圈", "donut", 95, 30],
+  ["冰美式咖啡", "blackCoffee", 60, 18],
+  ["冰拿鐵咖啡", "latte", 85, 28],
+  ["珍珠奶茶", "pearls", 90, 30],
+  ["草莓歐蕾", "strawberryMilk", 75, 25],
+] as const;
+const chickenMenu = [
+  ["兩塊炸雞（雞腿、雞翅）", "friedChicken", 165, 55],
+  ["雞米花", "popcornChicken", 110, 37],
+  ["薯條", "fries", 65, 22],
+  ["可樂", "cola", 45, 15],
+  ["冰檸檬紅茶", "icedTea", 55, 20],
 ] as const;
 export function shopUI(
   renderer: WebGLRenderer,
   scene: Scene,
+  orbit: Orbit,
   hero: () => Actor,
   stop: () => void,
   save: () => void,
@@ -59,6 +82,14 @@ export function shopUI(
         length: number;
       }
     | undefined;
+  const occupied = new Map<
+    Home,
+    {
+      actor: Actor;
+      cover: Mesh;
+      initial: Pick<Orbit, "yaw" | "pitch" | "zoom">;
+    }
+  >();
   function nearby() {
     const a = hero();
     if (
@@ -72,6 +103,8 @@ export function shopUI(
     )
       return;
     const shop = shopAt(a.pos.x, a.pos.z);
+    if (shop?.kind === "home")
+      return byBed(shop, a.pos.x, a.pos.z) ? shop : undefined;
     return shop && nearClerk(shop, a.pos.x, a.pos.z) ? shop : undefined;
   }
   function close() {
@@ -98,20 +131,36 @@ export function shopUI(
     service = { shop, seat, meal, prop, time: 0, length: a.wallet.length };
     if (meal) {
       a.diningEnergy = energy;
-      a.eating.start(meal, a.model.root.rotation.y, table);
+      a.eating.start(mealMotion(meal), a.model.root.rotation.y, table);
     } else {
       chair = scene.getObjectByName("salon-chair") as SalonChair;
       haircut!.start(a.model);
     }
   }
   function openShop() {
+    if (hero().bed) {
+      stop();
+      hero().cycleRest();
+      return true;
+    }
     const shop = nearby();
     if (!shop || service || panel.open) return false;
     stop();
     tap();
     prompt.hidden = true;
-    const a = hero(),
-      w = a.wallet,
+    const a = hero();
+    if (shop.kind === "home") {
+      if (occupied.has(shop)) return true;
+      a.sleepInBed(shop);
+      if (a.bed)
+        occupied.set(shop, {
+          actor: a,
+          initial: { yaw: orbit.yaw, pitch: orbit.pitch, zoom: orbit.zoom },
+          cover: scene.getObjectByName("quilt-" + shop.owner) as Mesh,
+        });
+      return true;
+    }
+    const w = a.wallet,
       wardrobe = a.model.wardrobe;
     panel.innerHTML = `<header><div><small>蜜灣小鎮　/　${shop.label}</small><h2>${shop.name}</h2></div><button aria-label="關閉">×</button></header><section>${a.model.spec.name}<strong></strong></section><article></article><footer role="status"></footer>`;
     panel.querySelector("button")!.onclick = close;
@@ -203,7 +252,13 @@ export function shopUI(
       select.onchange = () => {
         seatIndex = select.selectedIndex;
       };
-      for (const [name, kind, price, sp] of dishes)
+      const menu =
+        shop.style === "latte"
+          ? coffeeMenu
+          : shop.style === "crispy"
+            ? chickenMenu
+            : dishes;
+      for (const [name, kind, price, sp] of menu)
         row(
           name,
           () => "入座享用　SP +" + sp,
@@ -316,9 +371,39 @@ export function shopUI(
       return a.layer === "surface" && !!shopAt(a.pos.x, a.pos.z);
     },
     frame(dt: number, cam: PerspectiveCamera, blocked: boolean) {
-      const shop = service?.shop ?? (blocked ? undefined : nearby());
+      for (const [bed, { actor, cover }] of occupied) {
+        const sleeping = actor.bed === bed;
+        cover.morphTargetInfluences![0] = sleeping ? actor.entry!.cover : 0;
+        cover.morphTargetInfluences![1] = sleeping ? actor.entry!.fold : 0;
+        cover.morphTargetInfluences![2] = sleeping
+          ? Math.sin(Math.PI * actor.entry!.cover)
+          : 0;
+        if (!sleeping) occupied.delete(bed);
+      }
+      const home = hero().bed;
+      const shop = service?.shop ?? (blocked ? undefined : (home ?? nearby()));
       prompt.hidden = !shop || !!service;
       if (!shop) return;
+      if (shop.kind === "home") {
+        prompt.hidden = !!hero().entry?.waking;
+        prompt.disabled = !home && occupied.has(shop);
+        const hint = home
+          ? "F　起床"
+          : prompt.disabled
+            ? "床上有人休息"
+            : "F　睡覺";
+        if (prompt.textContent !== hint) prompt.textContent = hint;
+        if (home) {
+          bedCamera(
+            orbit,
+            home,
+            hero().entry!.elapsed,
+            occupied.get(home)!.initial,
+          );
+        }
+        return;
+      }
+      prompt.disabled = false;
       const hint = "F　" + shop.label + "　·　" + shop.name;
       if (prompt.textContent !== hint) prompt.textContent = hint;
       const sign = face(shop),

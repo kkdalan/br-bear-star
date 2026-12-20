@@ -140,6 +140,9 @@ export function shopDoor(
   b.box(milk, 0, 3.531, 0.116, opening + 0.19, 0.16, 0.175);
   b.disc(brass, 0, 3.406, 0.203, 0.069, 0.102);
   enamel(b.mount(group), label, s, inside, name);
+  return swingDoor(hinges);
+}
+export function swingDoor(hinges: Group[]) {
   // Capture the approach side only once. A reversal on the mat must never
   // swing the handles back through the character. Distance provides clearance
   // even during a dash, while the timed easing handles a slow approach.

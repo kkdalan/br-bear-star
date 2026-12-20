@@ -91,13 +91,26 @@ for (let z = north; z <= south; z++)
   for (let x = west, k = index(west, z); x <= east; x++, k++)
     height[k] = relief(x, z, shoreGrid[k]);
 
+// Blend the outlying home sites into the rolling meadow beyond the town.
+for (const site of shops) {
+  if (Math.hypot(site.x, site.z) < 30) continue;
+  for (let z = site.z - 19; z <= site.z + 19; z++)
+    for (let x = site.x - 19; x <= site.x + 19; x++) {
+      const distance = Math.hypot(
+        Math.max(0, Math.abs(x - site.x) - 6),
+        Math.max(0, Math.abs(z - site.z) - 10),
+      );
+      const i = index(x, z);
+      if (height[i] > 0) height[i] *= fade(distance, 0, 11);
+    }
+}
 // Level the complete shop foundations, including the grid vertices
 // interpolated under the back corners beyond the village's flat centre.
 for (const shop of shops) {
   const { w, back } = lot(shop.kind),
     side = facing(shop);
   const rearZ = shop.z - side * back,
-    frontZ = shop.z + side * front;
+    frontZ = shop.z + side * (shop.kind === "home" ? 5 : front);
   for (
     let z = Math.floor(Math.min(rearZ, frontZ));
     z <= Math.ceil(Math.max(rearZ, frontZ));

@@ -65,6 +65,8 @@ export async function checkModules(browser, url) {
     );
     assert.equal(new Set(actors.map((a) => a[1])).size, 4);
     await page.click("#play");
+    if (await page.locator("#protagonist").isVisible())
+      await page.click("#protagonist div button:first-child");
     const key = (k) => page.keyboard.press(k);
     await key("4");
     await page.waitForFunction(() => game.active === 3);

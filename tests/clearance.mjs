@@ -154,7 +154,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
-  await page.waitForFunction(() => game.enemy.pack.length > 0);
+  await page.click("#protagonist div button:first-child");
   await checkCoat(page);
   await checkOrbit(page);
   for (const grown of [false, true]) await checkOvertake(page, grown);

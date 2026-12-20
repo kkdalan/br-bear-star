@@ -239,7 +239,7 @@ class GameAudio {
     const mix = this.mix;
     if (!mix) return;
     const cycle =
-      hero.sleeping && !paused && !levels.muted && levels.effects > 0
+      hero.entry?.settled && !paused && !levels.muted && levels.effects > 0
         ? Math.floor(hero.sleepTime / breathSeconds)
         : -1;
     if (this.sleeper === hero && cycle === this.snoreCycle) return;

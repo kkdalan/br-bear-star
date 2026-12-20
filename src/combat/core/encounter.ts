@@ -2,6 +2,7 @@ import * as T from "three";
 import type { Actor } from "../../characters/controller";
 import { rangedFor, scopeVisibility } from "../ranged/catalog";
 import { spells } from "../magic/catalog";
+import { coinBursts } from "./coins";
 import { projectile } from "./projectiles";
 import { targeting } from "./targeting";
 import { enemyManager } from "../enemies/enemyManager";
@@ -12,14 +13,18 @@ const spellReach = Math.max(...spells.map((s) => s.range));
 export function encounter(
   scene: T.Scene,
   camera: T.Camera,
-  notify: (text: string) => void,
+  notify: (text: string, coins?: number) => void,
   spawns: readonly EnemySpawn[] = defaultSpawns(),
 ) {
   const enemies = enemyManager(scene, camera, notify, spawns);
   const { pack, homes } = enemies;
   const targets = targeting(pack);
+  const drops = coinBursts(scene, camera);
+  const stand = scene.getObjectByName("training-stand");
+  const practice: HitTest | undefined = stand?.userData.hit;
+  const pad = new T.Vector3();
   const hit: HitTest = (from, to, r, damage, stroke) => {
-    let struck = false;
+    let struck = practice?.(from, to, r, damage, stroke) ?? false;
     for (const m of pack) if (m.hit(from, to, r, damage, stroke)) struck = true;
     return struck;
   };
@@ -65,6 +70,7 @@ export function encounter(
     return sight ? true : targets.acquire(a, weapon.range);
   }
   function release() {
+    drops.clear();
     for (const shot of shots) shot.dispose();
     shots.length = 0;
 
@@ -117,8 +123,29 @@ export function encounter(
         shots.splice(i, 1);
       }
     }
+    // Settle every defeat in this frame before control can switch. The
+    // visual collection can be interrupted without affecting the balance.
+    let gain = 0;
+    for (const m of pack) {
+      const coins = m.takeCoins();
+      if (!coins) continue;
+      drops.burst(m.root.position);
+      gain += coins;
+    }
+    if (gain) {
+      a.wallet.coins += gain;
+      notify("擊敗敵人", gain);
+    }
+    drops.tick(dt, a.pos);
   }
   function aim(a: Actor) {
+    if (stand?.parent?.visible && a.layer === "surface") {
+      stand.getWorldPosition(pad).sub(a.pos);
+      if (pad.lengthSq() < 1.32 ** 2) {
+        a.model.root.rotation.y = Math.atan2(pad.x, pad.z);
+        return;
+      }
+    }
     targets.target?.aim(a);
   }
   return {

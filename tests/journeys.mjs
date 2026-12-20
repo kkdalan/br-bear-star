@@ -67,6 +67,8 @@ export async function checkJourneys(browser, url) {
   try {
     await page.goto(url);
     await page.click("#play:enabled");
+    if (await page.locator("#protagonist").isVisible())
+      await page.click("#protagonist div button:first-child");
     await wait(() => window.game?.actors[0].model.root.visible);
     const friends = await page.evaluate(() =>
       game.actors.slice(1).map((a) => a.pos.toArray()),
@@ -101,6 +103,8 @@ export async function checkJourneys(browser, url) {
     await at("underwater");
     await page.reload();
     await page.click("#play:enabled");
+    if (await page.locator("#protagonist").isVisible())
+      await page.click("#protagonist div button:first-child");
     await at("underwater");
     assert((await here())[1] > 2);
     await key("f");

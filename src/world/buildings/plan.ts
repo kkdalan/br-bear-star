@@ -1,4 +1,13 @@
-import { lot, front, tables, chairOffset, staffSpots } from "./dimensions";
+import { trainingBag } from "../regions/honey-bay/plan";
+import {
+  facing,
+  type Shop,
+  lot,
+  front,
+  tables,
+  chairOffset,
+  staffSpots,
+} from "./dimensions";
 // Local +Z faces the street. The widest ears span about 1.7 m in the world.
 // Keep the usable opening, facade and collision jambs in the same coordinates.
 export const shopPlan = {
@@ -13,7 +22,9 @@ export const shopPlan = {
 export const doorX = shopPlan.doorCenter * shopPlan.widthScale;
 export const opening = 1.127 * shopPlan.doorScale * shopPlan.widthScale;
 export const doorHeight = 3.64;
-export function shopWalls(x: number, z: number, face: number, kind: string) {
+export function shopWalls(shop: Shop) {
+  const { x, z, kind } = shop,
+    face = facing(shop);
   const parts: { x: number; z: number; r: number }[] = [];
   const { w, back } = lot(kind),
     d = front;
@@ -30,6 +41,18 @@ export function shopWalls(x: number, z: number, face: number, kind: string) {
   wall(-w, -back + 0.17, w, -back + 0.17, 0.48);
   wall(-w, d + 0.13, doorX - opening / 2 - 0.24, d + 0.13);
   wall(doorX + opening / 2 + 0.24, d + 0.13, w, d + 0.13);
+  if (kind === "home") {
+    wall(-2.43, -3.25, -2.43, -1.5, 0.95);
+    if (shop.owner === "bear")
+      parts.push({
+        x: x + trainingBag.x,
+        z: z + trainingBag.z,
+        r: trainingBag.r,
+      });
+    else wall(1.65, -3.18, 3.04, -3.18, 0.53);
+    wall(-3, -4.49, 3, -4.49, 0.4);
+    return parts;
+  }
   if (kind === "kitchen") {
     for (const t of tables) {
       wall(t.x, t.z - chairOffset, t.x, t.z + chairOffset, 0.695);

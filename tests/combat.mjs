@@ -9,7 +9,12 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
-  await page.keyboard.press("3");
+  await page.click("#protagonist div button:nth-child(3)");
+  await page.evaluate(() => {
+    const a = game.actors[game.active];
+    a.pos.copy(game.enemy.homes[0]);
+    a.pos.z += 5.5;
+  });
   await page.waitForFunction(() => game.enemy.pack.length > 0);
   assert(await page.evaluate(() => !game.enemy.target));
   await page.keyboard.down("ArrowUp");

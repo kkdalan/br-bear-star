@@ -1,6 +1,7 @@
 import { potions } from "./potions";
 import { timeMachine } from "./timeMachine";
 import { catStyle, defaultOwner } from "./garments";
+import { isJacket } from "./tailoring";
 import { gear } from "./gear";
 import type { CharacterSpec } from "../characters/friends";
 import type { BagItem } from "./types";
@@ -9,6 +10,7 @@ import { foodItems } from "./food";
 const sharedItems = [...foodItems, ...gear, timeMachine, ...potions];
 function shelf(owner: string) {
   return sharedItems.filter(({ id }) => {
+    if (isJacket(id)) return owner === "bear" || owner === "dog";
     if (id.startsWith("pup")) return owner === "dog";
     const original = defaultOwner(id);
     if (original) return original === owner;

@@ -6,7 +6,7 @@ import {
   Vector3,
 } from "three";
 import { ball, group, line } from "../core/shapes";
-import { platedDish, type Dish } from "../food/plates";
+import { mealMotion, platedDish, type Dish } from "../food/plates";
 import { atmosphere } from "../food/finish";
 import type { Friend } from "../characters/friends";
 import type { MealCue } from "./eating";
@@ -28,9 +28,9 @@ const contacts = {
   donut: [1.49, 3.72, 6.48, 8.83],
   drink: [1.24, 2.44, 4.11, 5.44],
 };
-function rhythm(kind: Dish) {
+function rhythm(kind: ReturnType<typeof mealMotion>, portions: number) {
   const drink = kind === "drink",
-    marks = contacts[kind];
+    marks = drink ? contacts.drink : contacts[kind].slice(0, portions);
   const last = marks[marks.length - 1];
   const satisfiedAt = last + (drink ? 0.98 : 1.39);
   // A single clock drives the utensil, the jaw, the sounds and the SP award.
@@ -92,17 +92,20 @@ export function tableSetting(kind: Dish) {
   root.name = "table-service";
   root.add(dish);
   dish.position.set(0, 1.133, chairOffset - 0.153);
-  const { frame, marks, satisfiedAt, last } = rhythm(kind);
   const bites = dish.children
     .filter((o) => o.name === "plated-bite")
     .map((food) => ({ food, home: food.position.clone() }));
+  const { frame, marks, satisfiedAt, last } = rhythm(
+    mealMotion(kind),
+    bites.length,
+  );
   const glass = dish.getObjectByName("juice-glass") as Group | undefined;
   const tool = glass ?? cutlery(dish, kind === "onigiri");
   const juice = glass?.getObjectByName("juice"),
     ice = glass?.getObjectByName("ice");
   const effect = atmosphere(
     glass ?? dish,
-    glass ? "cold" : kind === "donut" ? "room" : "hot",
+    glass ? "cold" : mealMotion(kind) === "donut" ? "room" : "hot",
     glass ? 0.39 : 0.2,
   );
   const pivot = new Vector3(),
@@ -141,7 +144,7 @@ export function tableSetting(kind: Dish) {
       base.lerpVectors(prior.home, current.home, smoothstep(age, -1.18, -0.81));
       base.y +=
         0.014 + 0.047 * Math.sin(Math.PI * smoothstep(age, -1.18, -0.83));
-      target.y -= kind === "donut" ? 0.091 : 0.06;
+      target.y -= mealMotion(kind) === "donut" ? 0.091 : 0.06;
       target.z += 0.066;
     }
     tool.position.lerpVectors(base, target, up);

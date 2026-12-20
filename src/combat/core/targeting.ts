@@ -1,3 +1,4 @@
+import { shops } from "../../world/regions/honey-bay/plan";
 import type { Actor } from "../../characters/controller";
 import { clearLane } from "./lineOfSight";
 import type { Enemy } from "../enemies/types";
@@ -39,6 +40,14 @@ export function targeting(pack: readonly Enemy[]) {
   }
 
   function update(a: Actor, leash: number) {
+    // Break pursuit at the village boundary, even with a long-range weapon.
+    if (
+      Math.hypot(a.pos.x, a.pos.z) < 33 ||
+      shops.some((s) => Math.hypot(s.x - a.pos.x, s.z - a.pos.z) < 14)
+    ) {
+      target = undefined;
+      return;
+    }
     // Only one attacker commits at a time. A knockdown always leaves time to get up.
     if (
       target &&

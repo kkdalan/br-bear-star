@@ -371,6 +371,31 @@ export const clearings = [
 // Long-distance paths meet local tracks at their actual control points.
 // Several loops let walkers choose a scenic detour and return by another bank.
 export const roads: Point[][] = [
+  // Three residential paths fork off the existing roads out of Honey Bay.
+  [
+    [53, 10],
+    [56, 3],
+    [60, -2],
+    [65, -2],
+    [70, -3],
+    [70, -15],
+    [66, -15],
+  ],
+  [
+    [-41, 1],
+    [-51, 7],
+    [-65, 6],
+    [-79, 6],
+  ],
+  [
+    [-11, 41],
+    [-1, 48],
+    [0, 60],
+    [-4, 64],
+    [-9, 64],
+    [-22, 64],
+    [-35, 64],
+  ],
   [
     [-25, -6.6],
     [-41, 1],

@@ -51,6 +51,7 @@ export function stageManager(
     let update: Stage["tick"];
     if (layer === "surface") {
       const town = island(set, light);
+      for (const room of set.children) room.userData.preparePhotos?.(renderer);
       const clouds = cloudApproach(set, hits, light);
       // Pick the waterline even where the seabed has no rendered terrain tile.
       const { west, east, north, south } = seaBounds;

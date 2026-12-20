@@ -42,6 +42,39 @@ export const trees = [
 export function cherry(x: number, z: number) {
   return x === 6 || x === -8 || z === 0 || x === -16 || z === 22 || x === -19;
 }
+export const cottages = [
+  {
+    x: 64,
+    z: -7,
+    style: "dojo",
+    name: "Bear’s Dojo",
+    kind: "home",
+    owner: "bear",
+    label: "小熊的家",
+    floors: 1,
+  },
+  {
+    x: -66,
+    z: 1,
+    style: "rose",
+    name: "Maison Cat",
+    kind: "home",
+    owner: "cat",
+    label: "小貓的家",
+    floors: 1,
+  },
+  {
+    x: -23,
+    z: 59,
+    style: "study",
+    name: "Dog’s Library",
+    kind: "home",
+    owner: "dog",
+    label: "小狗的家",
+    floors: 1,
+  },
+] as const;
+export const trainingBag = { x: 2.36, z: -2.4, r: 0.29 };
 export const shops = [
   {
     x: -5.29,
@@ -73,6 +106,7 @@ export const shops = [
   {
     x: -7.57,
     z: 18.55,
+    north: true,
     style: "honey",
     name: "Br. Salon",
     kind: "salon",
@@ -82,6 +116,7 @@ export const shops = [
   {
     x: 2.44,
     z: 18.55,
+    north: true,
     style: "cafe",
     name: "Br. Kitchen",
     kind: "kitchen",
@@ -91,11 +126,40 @@ export const shops = [
   {
     x: 12.45,
     z: 18.55,
+    north: true,
     style: "gifts",
     name: "Br. Item Shop",
     kind: "item",
     label: "道具屋",
     floors: 2,
+  },
+  ...cottages,
+  {
+    x: -36,
+    z: 59,
+    style: "leaf",
+    name: "Leaf & Letter",
+    kind: "book",
+    label: "森林書店",
+    floors: 1,
+  },
+  {
+    x: -80,
+    z: 1,
+    style: "latte",
+    name: "Café Rosette",
+    kind: "kitchen",
+    label: "時尚咖啡廳",
+    floors: 2,
+  },
+  {
+    x: -10,
+    z: 59,
+    style: "crispy",
+    name: "Br. Fried Chicken",
+    kind: "kitchen",
+    label: "炸雞店",
+    floors: 1,
   },
 ] as const;
 export const parasols = [

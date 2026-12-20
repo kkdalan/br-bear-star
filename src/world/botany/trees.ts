@@ -26,7 +26,9 @@ function assembleTree(root: T.Group, sakura: boolean, seed: number) {
 
 // A miniature tree on a slatted display stand.
 export function bonsai(shop: T.Group, sakura: boolean) {
-  const stand = group(shop, -0.736, 0, 2.27);
+  // The cherry display sits beside the boutique's three window panes.
+  const stand = group(shop, sakura ? -2.39 : -0.736, 0, 2.27);
+  if (sakura) stand.scale.set(0.62, 0.76, 0.81);
   stand.name = sakura ? "cherry-bonsai" : "pine-bonsai";
   const kit = new Kit();
   const wood = 0x853e21,

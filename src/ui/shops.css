@@ -81,7 +81,7 @@
   padding: 6px 10px;
 }
 #br-shop:has(.seat-choice) article {
-  max-height: calc(85dvh - 255px);
+  max-height: max(120px, calc(85dvh - 255px));
 }
 #br-shop h2 {
   font: bold 29px Georgia;

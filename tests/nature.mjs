@@ -72,6 +72,8 @@ async function enter(layer) {
 try {
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
+  if (await page.locator("#protagonist").isVisible())
+    await page.click("#protagonist div button:first-child");
   await wait(() => !!window.game);
   const a = await state();
   assert(a.grass > 30000);
@@ -115,6 +117,8 @@ try {
   assert(highBank.layer === "surface" && highBank.y > 55);
   await page.reload();
   await page.click("#play:enabled");
+  if (await page.locator("#protagonist").isVisible())
+    await page.click("#protagonist div button:first-child");
   const resumed = await state();
   assert(
     Math.hypot(

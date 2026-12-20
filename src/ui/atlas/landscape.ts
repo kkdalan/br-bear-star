@@ -21,7 +21,7 @@ import {
   bridges,
   tracks,
 } from "../../world/archipelago/regions";
-import { trees, shops } from "../../world/regions/honey-bay/plan";
+import { cottages, trees, shops } from "../../world/regions/honey-bay/plan";
 import type { Point, Region } from "../../world/regions/types";
 import type { Landmark, Page, sheet } from "./sketchbook";
 
@@ -537,6 +537,43 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
       c.restore();
     }
   }
+  // These landmarks stay at the houses when the character pins move.
+  if (!page)
+    for (const cottage of cottages) {
+      const [x, y] = xy(cottage.x, cottage.z);
+      const roof = { bear: "#674738", cat: "#b55d84", dog: "#2f7365" }[
+        cottage.owner
+      ];
+      c.save();
+      c.translate(x, y);
+      line(
+        [
+          [-7, 2],
+          [-7, -6],
+          [0, -12],
+          [7, -6],
+          [7, 2],
+        ],
+        "#5d432e",
+        1.3,
+        "#f3cf90",
+      );
+      line(
+        [
+          [-9, -5],
+          [0, -13],
+          [9, -5],
+        ],
+        roof,
+        3.2,
+      );
+      c.fillStyle = roof;
+      c.fillRect(-2, -4, 4, 6);
+      c.fillStyle = "#fff9cf";
+      c.fillRect(-5, -4, 2, 2);
+      c.fillRect(3, -4, 2, 2);
+      c.restore();
+    }
   const art = canvas.toDataURL("image/webp", 0.93);
   // Unexplored paper retains the graphite relief. Only footsteps restore colour.
   const graphite = c.getImageData(0, 0, canvas.width, canvas.height),

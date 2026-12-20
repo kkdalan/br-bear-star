@@ -6,9 +6,10 @@ import { activeLayer, walkerRegion } from "../world/archipelago/regions";
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view, worldScale } from "../config/settings";
-import { town, heightAt } from "../world/layout";
+import { cottages, town, heightAt } from "../world/layout";
 import { pines } from "../world/regions";
 
+const skylines = [town, ...cottages];
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
   center = new T.Vector3(0, 1.47, 0);
@@ -142,7 +143,11 @@ export class Orbit {
         : wide *
           (1 -
             T.MathUtils.smoothstep(
-              Math.hypot(target.x - town.x, target.z - town.z),
+              skylines.reduce(
+                (d, s) =>
+                  Math.min(d, Math.hypot(target.x - s.x, target.z - s.z)),
+                Infinity,
+              ),
               6,
               12,
             )) *

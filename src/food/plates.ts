@@ -2,11 +2,26 @@ import * as T from "three";
 import { ball, box, group, lathe, line, shape } from "../core/shapes";
 import { texture } from "../render/grain";
 import type { SnackKind } from "./menu";
-export type Dish = Extract<
-  SnackKind,
-  "chicken" | "onigiri" | "donut" | "drink"
->;
+import {
+  isDrink,
+  isCake,
+  isFried,
+  drinks,
+  layerCake,
+  friedPlate,
+  type Cake,
+  type Drink,
+  type Fried,
+} from "./specials";
+type Motion = Extract<SnackKind, "chicken" | "onigiri" | "donut" | "drink">;
 
+export type Dish = Motion | Cake | Drink | Fried;
+export function mealMotion(kind: Dish): Motion {
+  if (isDrink(kind)) return "drink";
+  if (isCake(kind)) return "donut";
+  if (isFried(kind)) return "chicken";
+  return kind;
+}
 const china = new T.MeshStandardMaterial({ color: 0xfff9ea, roughness: 0.25 });
 const glaze = texture(0xff7e9d, 0.21, 0.1, 1.36);
 const curry = texture(0xad5015, 0.29, 0.34, 0.27);
@@ -232,7 +247,7 @@ function pastry(p: T.Group) {
   }
 }
 
-function fruitJuice(p: T.Group) {
+function coldDrink(p: T.Group, kind: Drink) {
   const cup = group(p, 0, 0.048);
   cup.name = "juice-glass";
   cup.scale.set(0.9, 0.77, 0.9);
@@ -245,9 +260,9 @@ function fruitJuice(p: T.Group) {
     clearcoat: 1,
   });
   const syrup = new T.MeshStandardMaterial({
-    color: 0xff931f,
+    color: drinks[kind],
     roughness: 0.19,
-    emissive: 0x461300,
+    emissive: kind === "drink" ? 0x461300 : 0,
   });
   lathe(cup, glass, [
     [0, 0],
@@ -270,6 +285,44 @@ function fruitJuice(p: T.Group) {
     [0.119, 0.314],
     [0, 0.31],
   ]);
+  if (kind === "cola") {
+    rim(juice, 0xdba463, 0.111, 0.313, 0.009);
+    for (let i = 0; i < 42; i++) {
+      const angle = i * 2.4,
+        y = 0.02 + 0.29 * ((i * 0.37) % 1);
+      const r = 0.107 + 0.046 * y;
+      ball(
+        juice,
+        0xf9c679,
+        r * Math.sin(angle),
+        y,
+        r * Math.cos(angle),
+        0.0035 + 0.001 * (i % 4),
+      );
+    }
+  }
+  if (kind === "pearls") {
+    for (let i = 0; i < 32; i++) {
+      const a = i * 2.4;
+      ball(
+        juice,
+        0x291419,
+        0.102 * Math.sin(a),
+        0.022 + 0.0028 * i,
+        0.102 * Math.cos(a),
+        0.019,
+      );
+    }
+  }
+  if (kind === "latte") {
+    lathe(juice, china, [
+      [0, 0.295],
+      [0.12, 0.295],
+      [0.122, 0.326],
+      [0, 0.326],
+    ]);
+    rim(juice, 0xc7874f, 0.075, 0.326, 0.008);
+  }
   const ice = group(cup);
   ice.name = "ice";
   const frost = new T.MeshPhysicalMaterial({
@@ -293,57 +346,62 @@ function fruitJuice(p: T.Group) {
       0.013,
     ).rotation.set(0.32, a, 0.41);
   }
+  const striped =
+    kind === "drink" || kind === "strawberryMilk" || kind === "cola";
   line(
     cup,
-    0xff5763,
-    0.014,
+    striped ? 0xff5763 : 0x39252a,
+    kind === "pearls" ? 0.024 : 0.014,
     [0, 0.031, 0],
     [0, 0.39, 0],
     [0, 0.49, -0.039],
     [0, 0.524, -0.104],
   );
-  for (let i = 0; i < 10; i++)
-    shape(
-      cup,
-      new T.CylinderGeometry(0.0146, 0.0146, 0.019, 14),
-      china,
-      0,
-      0.053 + 0.037 * i,
-      0,
-    );
-  const orange = group(cup, 0.122, 0.398, 0.01);
-  orange.rotation.set(-0.06, 0.09, -0.19);
-  for (const [r, d, c] of [
-    [0.095, 0.018, 0xf07810],
-    [0.087, 0.021, 0xfff6cb],
-    [0.078, 0.023, 0xffb022],
-  ])
-    shape(orange, new T.CylinderGeometry(r, r, d, 40), c).rotation.x =
-      Math.PI / 2;
-  for (let i = 0; i < 9; i++) {
-    const a = (i * circle) / 9;
-    ball(
-      orange,
-      0xfff6c5,
-      0.037 * Math.cos(a),
-      0.037 * Math.sin(a),
-      0.012,
-      0.042,
-      0.002,
-      0.002,
-    ).rotation.z = a;
+  if (striped)
+    for (let i = 0; i < 10; i++)
+      shape(
+        cup,
+        new T.CylinderGeometry(0.0146, 0.0146, 0.019, 14),
+        china,
+        0,
+        0.053 + 0.037 * i,
+        0,
+      );
+  if (kind === "drink" || kind === "icedTea") {
+    const orange = group(cup, 0.122, 0.398, 0.01);
+    orange.rotation.set(-0.06, 0.09, -0.19);
+    for (const [r, d, c] of [
+      [0.095, 0.018, kind === "icedTea" ? 0xffda21 : 0xf07810],
+      [0.087, 0.021, 0xfff6cb],
+      [0.078, 0.023, kind === "icedTea" ? 0xffe873 : 0xffb022],
+    ])
+      shape(orange, new T.CylinderGeometry(r, r, d, 40), c).rotation.x =
+        Math.PI / 2;
+    for (let i = 0; i < 9; i++) {
+      const a = (i * circle) / 9;
+      ball(
+        orange,
+        0xfff6c5,
+        0.037 * Math.cos(a),
+        0.037 * Math.sin(a),
+        0.012,
+        0.042,
+        0.002,
+        0.002,
+      ).rotation.z = a;
+    }
+    for (const s of [-1, 1])
+      ball(
+        cup,
+        0x499c41,
+        -0.09 + 0.036 * s,
+        0.386,
+        0.064,
+        0.027,
+        0.057,
+        0.01,
+      ).rotation.z = -s * 0.82;
   }
-  for (const s of [-1, 1])
-    ball(
-      cup,
-      0x499c41,
-      -0.09 + 0.036 * s,
-      0.386,
-      0.064,
-      0.027,
-      0.057,
-      0.01,
-    ).rotation.z = -s * 0.82;
   for (let j = 1; j <= 27; j++) {
     const a = j * 2.4,
       y = 0.056 + 0.293 * ((j * 0.37) % 1),
@@ -363,8 +421,12 @@ export function platedDish(kind: Dish) {
     template = new T.Group();
     const plate = group(template);
     saucer(plate);
-    if (kind === "drink") plate.scale.set(0.68, 1, 0.68);
-    if (kind === "drink") fruitJuice(template);
+    template.name = kind;
+    if (isDrink(kind)) {
+      plate.scale.set(0.68, 1, 0.68);
+      coldDrink(template, kind);
+    } else if (isCake(kind)) layerCake(template, kind);
+    else if (isFried(kind)) friedPlate(template, kind);
     else if (kind === "donut") pastry(template);
     else entree(template, kind === "chicken");
     plates.set(kind, template);

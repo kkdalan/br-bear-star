@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 export async function checkBuildings(page) {
   const results = await page.evaluate(async () => {
     const { storeCamera } = await import("/src/camera/shops.ts");
-    const { lot, nearClerk, shopAt, front, ceiling } = await import(
+    const { facing, lot, nearClerk, shopAt, front, ceiling } = await import(
       "/src/world/buildings/dimensions.ts"
     );
     const { shops, heightAt } = await import("/src/world/layout.ts");
@@ -22,12 +22,40 @@ export async function checkBuildings(page) {
       const house = houses.find((child) => child.userData.shop === shop.style);
       if (
         !house ||
-        !house.getObjectByName("shop-name") ||
+        (shop.kind === "home"
+          ? !house.getObjectByName("door-left") ||
+            !!house.getObjectByName("shop-name")
+          : !house.getObjectByName("shop-name")) ||
         !house.getObjectByName("glazing") ||
         !house.getObjectByName("bricks")?.isInstancedMesh
       )
         failures.push("missing parts: " + shop.style);
-      const side = shop.z < 13 ? 1 : -1;
+      if (shop.kind === "fashion") {
+        const room = actor.model.root.parent.children.find(
+          (o) =>
+            o.name === "shop-interior" && o.position.equals(house.position),
+        );
+        const { contents } = await import("/src/items/inventory.ts");
+        const stock = game.actors.map((a) => contents(a.model.spec));
+        for (const [side, ids] of [
+          [-1, ["rose", "tweed", "moonBoutique"]],
+          [1, ["galaBoutique", "duffleBoutique", "captainBoutique"]],
+        ]) {
+          for (const id of ids) {
+            const hanger = room?.getObjectByName("display-" + id);
+            if (!hanger?.children.length || hanger.position.x * side <= 0)
+              failures.push("wrong fashion rail: " + id);
+            for (const i of side < 0 ? [1] : [0, 2])
+              if (
+                !stock[i].some(
+                  (item) => item.id === id && item.wear?.slot === "body",
+                )
+              )
+                failures.push("missing wearable: " + id);
+          }
+        }
+      }
+      const side = facing(shop);
       const { w, back } = lot(shop.kind);
       for (const x of [-w, w]) {
         for (const z of [front, -back]) {
@@ -62,13 +90,13 @@ export async function checkBuildings(page) {
       }
       // Approach the display and both street corners from outside.
       for (const x of [-2.2, -1.72, -0.75]) {
-        const p = vector(shop.x + x * side, 13);
+        const p = vector(shop.x + x * side, shop.z + side * 5.55);
         for (let i = 0; i < 44; i++) move(p, vector(0, -side * 0.095), []);
         if (!free(p.x, p.z, []) || Math.abs(p.z - shop.z) < 2.86)
           failures.push("walked into " + shop.style);
       }
       if (opening < 2.4 || doorHeight < 3) failures.push("door clearance");
-      const visitor = vector(shop.x + doorX * side, 13);
+      const visitor = vector(shop.x + doorX * side, shop.z + side * 5.55);
       for (let i = 0; i < 58; i++) move(visitor, vector(0, -side * 0.095));
       if (
         Math.abs(visitor.z - shop.z) > 0.15 ||
@@ -124,10 +152,10 @@ export async function checkBuildings(page) {
     const route = pathTo(vector(0, 0), vector(9, 13), []);
     return { count: houses.length, failures, final: route.at(-1)?.toArray() };
   });
-  assert.equal(results.count, 6);
+  assert.equal(results.count, 12);
   assert.deepEqual(results.failures, []);
   assert.deepEqual(results.final, [9, 0, 13]);
   console.log(
-    "PASS: six distinct modular shops, 18 frontage collision checks, route from meadow to town",
+    "PASS: nine shops and three homes, 36 frontage collision checks, route from meadow to town",
   );
 }

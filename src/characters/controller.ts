@@ -1,6 +1,7 @@
+import { bedX, bedZ, byBed, type Home } from "../world/buildings/bed";
 import { ceiling, shopAt } from "../world/buildings/dimensions";
 import { audio } from "../audio/gameAudio";
-import { sleepSigns, breathSeconds } from "../animation/sleep";
+import { BedEntry, sleepSigns, breathSeconds } from "../animation/sleep";
 import { guard } from "../combat/defense/guard";
 import { dodge } from "../combat/defense/dodge";
 import { combatController } from "../combat/core/combatController";
@@ -97,6 +98,29 @@ export class Actor {
   wave = 0;
   restPose: RestPose = "standing";
   sleepTime = 0;
+  bed?: Home;
+  entry?: BedEntry;
+  sleepInBed(home: Home) {
+    if (
+      this.layer !== "surface" ||
+      this.airborne ||
+      this.afloat ||
+      this.eating.kind ||
+      !byBed(home, this.pos.x, this.pos.z)
+    )
+      return;
+    this.bed = home;
+    this.entry = new BedEntry(
+      this.pos.x - home.x - bedX,
+      this.pos.z - home.z - bedZ,
+      this.model.root.rotation.y,
+    );
+    this.wave = 0;
+    this.restPose = "sleeping";
+    this.sleepTime = 0;
+    this.velocity.setScalar(0);
+    this.signs ??= sleepSigns(this.model);
+  }
   private signs?: ReturnType<typeof sleepSigns>;
   get sleeping() {
     return this.restPose === "sleeping";
@@ -105,26 +129,36 @@ export class Actor {
     return this.restPose !== "standing";
   }
   set sitting(value: boolean) {
+    if (this.bed) {
+      this.bed = undefined;
+      this.entry = undefined;
+      this.model.body.position.x = 0;
+    }
     this.restPose = value ? "sitting" : "standing";
   }
   advanceSleep(seconds: number) {
-    if (!this.sleeping) return;
+    if (!this.sleeping || !this.entry) return;
+    seconds = this.entry.advance(seconds);
+    if (this.entry.waking) {
+      if (this.entry.elapsed === 0) this.sitting = false;
+      return;
+    }
+    if (seconds <= 0) return;
     const limit = timeSettings.maxSleepMinutes / timeSettings.minutesPerSecond;
     const next = Math.min(limit, this.sleepTime + seconds);
     this.vitals.tick(next - this.sleepTime, true, "sleeping");
     this.sleepTime = next;
-    if (next >= limit) this.sitting = false;
+    if (next >= limit) this.entry.wake();
   }
   cycleRest() {
+    if (this.entry) {
+      this.entry.wake();
+      return;
+    }
     if (this.airborne || this.afloat) return;
     if (this.restPose === "sitting" && !this.eating.kind) {
       this.wave = 0;
       this.restPose = "lying";
-    } else if (this.restPose === "lying") {
-      this.restPose = "sleeping";
-      this.sleepTime = 0;
-      this.velocity.setScalar(0);
-      this.signs ??= sleepSigns(this.model);
     } else this.sitting = !this.sitting;
   }
   shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
@@ -334,7 +368,9 @@ export class Actor {
         t,
         dt,
         speed,
-        this.sitting && !this.flight.airborne,
+        this.sitting &&
+          !this.flight.airborne &&
+          (!this.entry || this.entry.elapsed > 0.35),
         this.wave > 0,
         this.h,
         this.up,
@@ -342,6 +378,7 @@ export class Actor {
         !!this.magic,
         this.flight.crouch,
         this.restPose === "lying" || this.sleeping,
+        this.entry?.lean,
       );
     if (hitTest && (this.combat.busy || this.combat.step))
       this.combat.update(dt, hitTest);
@@ -415,16 +452,20 @@ export class Actor {
     this.shadow.scale.y = 1 + rest * 1.6;
     this.shadow.position.z = -0.24 * rest;
     const phase = (this.sleepTime / breathSeconds) % 1;
-    if (this.sleeping) {
+    if (this.entry?.settled) {
       const inhale = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
       this.model.torso.scale.z *= 1 + inhale * 0.063;
       this.model.head.rotation.x += inhale * 0.052;
     }
+    if (this.entry) {
+      this.entry.pose(this.model);
+      this.shadow.visible = this.entry.elapsed < 0.24;
+    }
     this.model.body.updateMatrix();
-    this.signs?.(this.sleeping ? phase : undefined);
+    this.signs?.(this.entry?.settled ? phase : undefined);
     this.model.legs.forEach((leg, i) => {
       const contact = this.contacts[i];
-      contact.visible = !water;
+      contact.visible = !water && !this.bed;
       leg.updateMatrix();
       contact.position
         .set(0, -foot.drop, foot.forward)

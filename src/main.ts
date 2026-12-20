@@ -19,6 +19,7 @@ import { renderScale } from "./config/preferences";
 import { gameMenu } from "./ui/menu/gameMenu";
 import type { SnackKind } from "./food/menu";
 import { boot } from "./ui/boot";
+import { cottages } from "./world/regions/honey-bay/plan";
 import { welcome } from "./ui/welcome";
 import { cast } from "./characters/roster";
 import { islandMap } from "./ui/map";
@@ -51,6 +52,7 @@ import { hud } from "./ui/hud";
 import { shortcutPanel } from "./ui/shortcuts";
 
 import { starReveal } from "./render/constellations";
+import { mirrorLayer } from "./render/lookingGlass";
 import { lens } from "./render/lens";
 import { inkReady } from "./ui/atlas/landscape";
 import { mapsReady } from "./render/surfaces";
@@ -153,6 +155,13 @@ function showLayer(resetCamera = false) {
       orbit.pitch = 0.29;
       orbit.zoom = 0.58;
     }
+    if (
+      hero.layer === "surface" &&
+      cottages.some(
+        (c) => Math.hypot(c.x - hero.pos.x, c.z + 4.65 - hero.pos.z) < 3,
+      )
+    )
+      orbit.zoom = 0.36;
     orbit.center.copy(hero.pos);
     orbit.center.y += view.focusHeight;
     orbit.distance = view.distance / orbit.zoom;
@@ -295,6 +304,7 @@ const snacks = snackTray(renderer, offerSnack);
 const stores = shopUI(
   renderer,
   scene,
+  orbit,
   () => actors[active],
   () => {
     walk.cancel();
@@ -335,10 +345,10 @@ function action(k: string) {
   }
   if (map.open) return;
   if (actors[active].sleeping && k !== "Tab" && !k.startsWith("Digit")) {
-    if (k === "sit") {
+    if (k === "sit" || (k === "KeyF" && actors[active].bed)) {
       clearInput();
       actors[active].cycleRest();
-    } else statusHud.notify("按休息鍵起床");
+    } else statusHud.notify("按 F 起床");
     return;
   }
   const actor = actors[active];
@@ -422,11 +432,14 @@ const rescue = recovery();
 const select = hud(action);
 const statusHud = vitalHud();
 const scope = rifleScope(canvas, orbit, action);
+orbit.camera.layers.enable(mirrorLayer);
+scope.camera.layers.enable(mirrorLayer);
 const updateCombatHud = combatHud(action, scope, statusHud);
 const stars = flightStars();
-const enemy = encounter(scene, orbit.camera, (message) =>
-  statusHud.notify(message),
-);
+const enemy = encounter(scene, orbit.camera, (message, coins) => {
+  statusHud.notify(message, coins);
+  if (coins) saveTrip();
+});
 const combatInput = combatControls({
   enemy,
   scope,
@@ -464,14 +477,17 @@ const title = welcome(
   actors,
   scene.children,
   shortcuts.showSystem,
-  (startOver) => {
-    active = restore(actors, journal, clock, startOver);
+  (protagonist) => {
+    const startOver = protagonist !== undefined;
+    const restored = restore(actors, journal, clock, startOver);
+    active = protagonist ?? restored;
     // Replace the one adventure slot only after the new party has been placed.
     if (startOver) save(actors, active, journal, clock, "replace");
     audio.start();
     const a = actors[active];
     showLayer(
-      a.onCloud ||
+      startOver ||
+        a.onCloud ||
         a.layer !== "surface" ||
         !!walkerRegion(a.layer, a.pos.x, a.pos.z)?.biome,
     );
@@ -494,7 +510,6 @@ const clearInput = setup(
   action,
   () => paused() || stores.busy || travel.busy,
   () => actors[active].afloat || !!actors[active].magic,
-  () => actors[active].restPose === "lying" || actors[active].sleeping,
 );
 const cancelPointer = scenePointer(
   canvas,
@@ -821,7 +836,16 @@ function frame(now: number) {
   }
   if (!travel.busy && hero.layer === "surface" && hero.pos.y < ceiling) {
     const shop = shopAt(hero.pos.x, hero.pos.z);
-    if (shop) storeCamera(orbit.camera, hero.pos, shop, orbit.zoom);
+    if (shop) {
+      // The wide outdoor orbit rises above the roofs. Inside, use the player's pitch.
+      orbit.camera.rotation.set(
+        -T.MathUtils.clamp(orbit.pitch, -0.55, 1.14),
+        orbit.yaw,
+        0,
+        "YXZ",
+      );
+      storeCamera(orbit.camera, hero.pos, shop, orbit.zoom);
+    }
   }
   stores.frame(dt, orbit.camera, travel.busy);
   transformStar(

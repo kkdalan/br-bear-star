@@ -1,3 +1,5 @@
+import { cottages, shops } from "../regions/honey-bay/plan";
+import { containsShop } from "../buildings/dimensions";
 import { regions } from "../regions";
 import { coastAt, roadAt } from "./field";
 import { clearings, landmass, bounds } from "./plan";
@@ -56,6 +58,9 @@ for (let j = bounds.north; j < bounds.south; j += 6)
     const d = coastAt(x, z),
       land = landmass(x, z);
     if (
+      (Math.abs(x) < 95 &&
+        Math.abs(z) < 78 &&
+        shops.some((s) => containsShop(s, x, z, 3.6))) ||
       fixtures.some((f) => Math.hypot(f.x - x, f.z - z) < 4) ||
       d < 1.5 ||
       roadAt(x, z) < 3.35 ||
@@ -92,3 +97,12 @@ for (let j = bounds.north; j < bounds.south; j += 6)
     if (rand() < (z > 10 ? 0.36 : land === "frost" ? 0.6 : 1) * forest)
       trees.push({ x, y, z, kind, r: 0.42 * size, size });
   }
+
+// Leave a clear view of the cabin from the path in front of each porch.
+for (const group of [trees, stones]) {
+  for (let i = group.length - 1; i >= 0; i--) {
+    const { x, z } = group[i];
+    if (cottages.some((c) => Math.abs(x - c.x) < 6 && z > c.z && z < c.z + 18))
+      group.splice(i, 1);
+  }
+}

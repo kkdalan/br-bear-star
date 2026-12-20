@@ -15,7 +15,7 @@ export type Style = {
 };
 
 // Wall, reveal, glazing bars and rooftop all share the shop's colour family.
-export const styles = {
+const original = {
   florist: {
     wall: 0x9cd5bd,
     light: 0xbce5ce,
@@ -87,5 +87,75 @@ export const styles = {
     ridge: 0x384d69,
     motif: "item",
     roofline: "terrace",
+  },
+} as const satisfies Record<string, Style>;
+
+export const styles = {
+  ...original,
+  leaf: {
+    ...original.books,
+    wall: 0xb2c99b,
+    light: 0xcce8b1,
+    trim: 0x395851,
+    sash: 0x24443d,
+    roof: 0x3c635a,
+    ridge: 0x233831,
+    roofline: "mansard",
+  },
+  dojo: {
+    ...original.books,
+    wall: 0xe6b87f,
+    light: 0xffdaa0,
+    joint: 0xae7045,
+    trim: 0x81372c,
+    sash: 0x492f2c,
+    stripe: 0xb64430,
+    roof: 0x364956,
+    ridge: 0x202d39,
+  },
+  rose: {
+    ...original.florist,
+    wall: 0xffc2cd,
+    light: 0xffdbe0,
+    joint: 0xc68095,
+    trim: 0xad557c,
+    sash: 0x68365b,
+    stripe: 0xe880a1,
+    roof: 0xa46693,
+    ridge: 0x714365,
+    roofline: "crown",
+  },
+  study: {
+    ...original.books,
+    wall: 0xffcf65,
+    light: 0xffe497,
+    trim: 0x26746a,
+    sash: 0x204849,
+    stripe: 0xe5a338,
+    roof: 0x39867c,
+    ridge: 0x235352,
+  },
+  latte: {
+    ...original.cafe,
+    wall: 0xffdec5,
+    light: 0xffeee1,
+    joint: 0xc8978b,
+    trim: 0x724451,
+    sash: 0x482e3c,
+    stripe: 0xe79195,
+    roof: 0x665368,
+    ridge: 0x413545,
+  },
+  crispy: {
+    ...original.cafe,
+    wall: 0xffbb5a,
+    light: 0xffd989,
+    joint: 0xc7783f,
+    trim: 0xb53525,
+    sash: 0x682920,
+    stripe: 0xe24628,
+    roof: 0xcd4834,
+    ridge: 0x932d22,
+    roofline: "gable",
   },
 } as const satisfies Record<string, Style>;

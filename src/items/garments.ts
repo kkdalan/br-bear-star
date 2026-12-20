@@ -4,6 +4,7 @@ import {
   puppyShirt,
   shortSleeve,
 } from "../characters/outfits";
+import { isJacket, jacket, type Jacket } from "./tailoring";
 import { groom } from "../characters/groom";
 import { metal as plate } from "./materials";
 import * as T from "three";
@@ -48,7 +49,7 @@ const palettes = {
 
   armor: [0x6084a2, 0x374360, gold],
 } as const;
-export type Suit = keyof typeof palettes;
+export type Suit = keyof typeof palettes | Jacket;
 const suits = new Map<Suit, ReturnType<typeof tailor>>();
 
 function band(p: T.Group, c: Paint, y: number, r: number, width: number) {
@@ -402,7 +403,7 @@ function boutique(id: CatSuit) {
           [r + 0.022, y + 0.035],
           [r - 0.06, y + 0.16],
         ]);
-        band(body, pearl, y + 0.012, r + 0.016, 0.012);
+        band(body, pearl, y + 0.012, r + 0.025, 0.012);
       }
       shell(bodice, fabric(0xfff5e8, 120, 18), [
         [0.55, 0.8],
@@ -477,7 +478,7 @@ function boutique(id: CatSuit) {
 }
 
 // Preserve existing save IDs when changing the wardrobe collection.
-function bearWear(id: Suit) {
+function bearWear(id: keyof typeof palettes) {
   const [color, trim, thread] = palettes[id];
   const body = new T.Group(),
     arm = new T.Group();
@@ -558,6 +559,7 @@ function palmPrint(cloth: T.MeshPhysicalMaterial) {
   };
 }
 function tailor(id: Suit) {
+  if (isJacket(id)) return jacket(id);
   if (defaultOwner(id)) {
     const body = new T.Group(),
       arm = new T.Group();

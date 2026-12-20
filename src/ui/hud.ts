@@ -159,7 +159,7 @@ export function hud(action: (key: string) => void) {
                   rest === "sleeping"
                     ? "起床"
                     : rest === "lying"
-                      ? "睡覺"
+                      ? "站起來"
                       : "躺下",
               }
             : original[index];

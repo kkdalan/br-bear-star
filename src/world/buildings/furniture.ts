@@ -2,7 +2,7 @@ import { tables, seats } from "./dimensions";
 import { Group, Vector3 } from "three";
 import { Bricks, brass, milk, sides, walnut, iron } from "./kit";
 import type { Style } from "./styles";
-import { platedDish, type Dish } from "../../food/plates";
+import { mealMotion, platedDish, type Dish } from "../../food/plates";
 import { shears } from "./goods";
 export const seatX = -1.43,
   seatZ = -0.36;
@@ -72,7 +72,7 @@ export function serviceProp(kind?: Dish) {
   const group = new Group();
   if (kind) {
     const food = platedDish(kind);
-    food.rotation.x = kind === "drink" ? 0.09 : 0.6;
+    food.rotation.x = mealMotion(kind) === "drink" ? 0.09 : 0.6;
     group.add(food);
   } else {
     const b = new Bricks();

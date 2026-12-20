@@ -10,9 +10,9 @@ function patches() {
   const result: T.Vector3[] = [];
   const { forest, farm, maple, summit } = centres;
   const sites = [
-    [2.12, -5.88],
-    [-11, -5.4],
-    [13, -5.6],
+    [89, 12],
+    [-101, -4],
+    [-55, 69],
     [forest[0] + 4, forest[1] + 2],
     [forest[0] - 6, forest[1] - 6],
     [farm[0] + 13, farm[1] + 5],

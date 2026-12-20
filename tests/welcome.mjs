@@ -85,6 +85,7 @@ export async function checkWelcome(page) {
   await page.reload();
   await ready();
   await press("Enter");
+  await page.click("#protagonist div button:first-child");
   await page.waitForSelector("#welcome", { state: "detached" });
   assert(await page.locator("footer").isHidden());
   assert(await page.locator("#menu-button").isVisible());
@@ -96,6 +97,7 @@ export async function checkWelcome(page) {
       groupWidth / (2 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360)),
     );
   });
+  await press("v");
   await page.mouse.move(600, 395);
   await page.mouse.wheel(0, 100);
   await wait(() => Math.abs(game.orbit.zoom - Math.exp(-0.16)) < 0.001);
@@ -150,6 +152,7 @@ export async function checkWelcome(page) {
   await page.click("#new-game");
   await press("ArrowRight");
   await press("Enter");
+  await page.click("#protagonist div button:first-child");
   await wait(() => !document.querySelector("#welcome"));
   const fresh = JSON.parse(await saved());
   assert.equal(fresh.active, "bear");

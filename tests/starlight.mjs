@@ -15,6 +15,8 @@ const wait = (f) => page.waitForFunction(f, undefined, { timeout: 23000 });
 try {
   await page.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await page.click("#play:enabled");
+  if (await page.locator("#protagonist").isVisible())
+    await page.click("#protagonist div button:first-child");
   for (const [index, control] of ["angled", "straight", "click"].entries()) {
     await press(String(index + 1));
     await press("t");

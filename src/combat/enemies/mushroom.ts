@@ -11,6 +11,7 @@ import { canContact, contactDirection, trackCharge } from "./enemyAI";
 import { mushroomView, type MushroomState as State } from "./mushroomView";
 const { smoothstep: S, clamp } = T.MathUtils;
 const full = 56;
+const coinReward = 50;
 export function mushroom(
   scene: T.Scene,
   camera: T.Camera,
@@ -26,6 +27,7 @@ export function mushroom(
     goal = p.clone(),
     recoil = new T.Vector3(),
     direction = new T.Vector3();
+  let coins = 0;
   let state: State = "idle",
     age = phase,
     time = phase,
@@ -61,6 +63,7 @@ export function mushroom(
     awake = false;
     heavy = false;
     leap = turn = 0;
+    coins = 0;
     hp = full;
     flash = 2;
     root.visible = false;
@@ -94,6 +97,7 @@ export function mushroom(
       effects = impactEffects(contact);
       parried = false;
       hp = Math.max(0, hp - damage);
+      if (!hp && !practice) coins = coinReward;
       flash = 0;
       enter(hp ? "stun" : "down");
     },
@@ -287,6 +291,11 @@ export function mushroom(
     home,
 
     release: reaction.clear,
+    takeCoins() {
+      const reward = coins;
+      coins = 0;
+      return reward;
+    },
     get targetable() {
       return hp > 0 && state !== "retreat";
     },

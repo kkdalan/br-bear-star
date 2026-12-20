@@ -27,6 +27,8 @@ try {
     });
   }
   await page.click("#play");
+  if (await page.locator("#protagonist").isVisible())
+    await page.click("#protagonist div button:first-child");
   if (reef)
     await page.waitForFunction(() => game.actors[0].layer === "underwater");
   if (process.env.GAME_MINUTES !== undefined) {
@@ -119,6 +121,8 @@ try {
     );
   });
   await page.click("#play");
+  if (await page.locator("#protagonist").isVisible())
+    await page.click("#protagonist div button:first-child");
   await page.waitForTimeout(610);
   await page.keyboard.press("Escape");
   await page.keyboard.press("ArrowRight");

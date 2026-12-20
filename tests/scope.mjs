@@ -7,17 +7,24 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(process.env.GAME_URL || "http://127.0.0.1:5186/");
   await p.click("#play:enabled");
+  await p.click("#protagonist div button:first-child");
+  await p.evaluate(() => {
+    const a = game.actors[game.active];
+    a.pos.copy(game.enemy.homes[3]);
+    a.pos.z += 12;
+  });
   await p.waitForFunction(() => game.enemy.pack.length > 0);
   const toggle = p.locator("#scope-toggle"),
     lens = p.locator("#scope-view");
   assert.equal(await toggle.isVisible(), false);
   await p.evaluate(async () => {
     const a = game.actors[0],
-      h = game.enemy.homes[0];
+      h = game.enemy.homes[3];
     const { heightAt } = await import("/src/world/layout.ts");
     a.ground();
     a.model.wardrobe.set({ hand: "sniper" });
-    const yaw = (3 * Math.PI) / 8;
+    // An unobstructed 45 m sight line to the western patch.
+    const yaw = (15 * Math.PI) / 16;
     a.pos.copy(h);
     a.pos.x += Math.sin(yaw) * 45;
     a.pos.z += Math.cos(yaw) * 45;
@@ -64,7 +71,7 @@ try {
   await p.waitForFunction(() => game.orbit.camera.aspect === 1200 / 700);
   await p.waitForFunction(
     () =>
-      game.enemy.pack.find((m) => m.home === game.enemy.homes[0])?.root.visible,
+      game.enemy.pack.find((m) => m.home === game.enemy.homes[3])?.root.visible,
   );
   await toggle.click();
   await lens.waitFor();
@@ -75,7 +82,7 @@ try {
   const aim = async () => {
     const [dx, dy] = await p.evaluate(() => {
       const c = game.scope.camera,
-        v = game.enemy.homes[0].clone().sub(c.position);
+        v = game.enemy.homes[3].clone().sub(c.position);
       v.y += 0.33;
       const scale =
         (innerHeight * c.zoom) / (2 * Math.tan((c.fov * Math.PI) / 360));
@@ -94,7 +101,7 @@ try {
     p.evaluate(() => game.actors[0].supplies.count("sniperAmmo"));
   const hp = () =>
     p.evaluate(
-      () => game.enemy.pack.find((m) => m.home === game.enemy.homes[0]).hp,
+      () => game.enemy.pack.find((m) => m.home === game.enemy.homes[3]).hp,
     );
   await aim();
   assert.equal(await ammo(), 8);
@@ -115,7 +122,7 @@ try {
   });
   await p.waitForFunction(
     () =>
-      game.enemy.pack.find((m) => m.home === game.enemy.homes[0]).root.visible,
+      game.enemy.pack.find((m) => m.home === game.enemy.homes[3]).root.visible,
   );
   await p.mouse.click(600, 350, { button: "right" });
   await lens.waitFor();
@@ -163,7 +170,9 @@ try {
     enemy.reset();
     a.ground();
     a.vitals.restore();
-    a.pos.copy(enemy.homes[0]);
+    // The southern patch has open ground for the explosion.
+    const patch = enemy.homes.slice(6, 9);
+    a.pos.copy(patch[0]);
     a.pos.z += 7;
     a.pos.y = heightAt(a.pos.x, a.pos.z);
     a.model.root.rotation.y = Math.PI;
@@ -175,7 +184,7 @@ try {
     step();
     if (!enemy.shoot(a)) throw Error("rocket");
     for (let i = 0; i < 55; i++) step();
-    return enemy.homes.slice(0, 3).map((h) => {
+    return patch.map((h) => {
       const m = enemy.pack.find((m) => m.home === h);
       return [m.hp, m.root.position.distanceTo(h)];
     });

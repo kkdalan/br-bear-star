@@ -38,6 +38,15 @@ try {
     { timeout: 10000 },
   );
   await checkWelcome(page);
+  // The pointer and group portrait checks exercise the meadow formation.
+  await page.evaluate(() => {
+    for (const actor of game.actors) {
+      const [x, z] = actor.model.spec.spawn;
+      actor.pos.set(x, 0, z);
+    }
+    game.orbit.zoom = 1;
+    game.orbit.center.set(0, 1, 0);
+  });
   await showButtons(page);
   await page.waitForTimeout(850);
   assert.equal(await page.getByRole("button", { name: "操控小貓" }).count(), 1);
@@ -113,11 +122,75 @@ try {
   await press("s");
   await wait(() => game.actors[0].pose.recline > 0.98);
   await press("s");
-  await wait(() => game.actors[0].sleeping);
-  await press("Space");
-  assert(await page.evaluate(() => game.actors[0].sleeping && !game.actors[0].airborne));
+  async function checkBed() {
+    await wait(() => game.actors[0].restPose === "standing");
+    await page.evaluate(async () => {
+      const { cottages } = await import("/src/world/layout.ts");
+      const home = cottages[0];
+      game.actors[0].pos.set(home.x - 0.5, 0, home.z - 2.36);
+    });
+    await page.locator("#shop-prompt").filter({ hasText: "睡覺" }).waitFor();
+    await press("f");
+    await wait(() => game.actors[0].sleeping);
+    await press("Space");
+    assert(
+      await page.evaluate(
+        () => game.actors[0].sleeping && !game.actors[0].airborne,
+      ),
+    );
+    await wait(() => game.actors[0].entry?.settled);
+  }
+  await checkBed();
+  const cameraBefore = await page.evaluate(() =>
+    game.orbit.camera.position.toArray(),
+  );
+  await page.mouse.move(700, 380);
+  await page.mouse.down();
+  await page.mouse.move(445, 380, { steps: 6 });
+  await page.mouse.up();
+  await wait(() => game.orbit.yaw > 1.4);
+  assert.notDeepEqual(
+    await page.evaluate(() => game.orbit.camera.position.toArray()),
+    cameraBefore,
+  );
+  assert(await page.evaluate(() => game.actors[0].sleeping));
+  async function checkWake() {
+    await wait(() => {
+      const a = game.actors[0];
+      return (
+        a.entry?.waking &&
+        a.pose.recline < 0.01 &&
+        a.pose.sit > 0.95 &&
+        a.model.body.position.y > 0.35
+      );
+    });
+    await wait(() => !game.actors[0].bed && game.actors[0].pose.sit < 0.01);
+  }
   await press("s");
-  await wait(() => game.actors[0].pose.sit < 0.01);
+  await checkWake();
+  await press("v");
+  const balance = await page.evaluate(async () => {
+    const { cottages, trainingBag } = await import("/src/world/layout.ts");
+    const hero = game.actors[0];
+    hero.pos.set(
+      cottages[0].x + trainingBag.x,
+      0,
+      cottages[0].z + trainingBag.z + 1.1,
+    );
+    hero.model.root.rotation.y = Math.PI;
+    return hero.wallet.coins;
+  });
+  await press("x");
+  await wait(
+    () =>
+      Math.abs(
+        game.actors[0].model.root.parent.getObjectByName("bear-paw-bag")
+          .rotation.x,
+      ) > 0.05,
+  );
+  await wait(() => !game.actors[0].combat.busy);
+  assert.equal(await page.evaluate(() => game.actors[0].wallet.coins), balance);
+  await page.evaluate((pos) => game.actors[0].pos.fromArray(pos), stopped[0]);
   await press("j");
   await wait(() => game.actors[0].h > 0.45);
   await wait(
@@ -141,17 +214,18 @@ try {
   await press("s");
   await wait(() => game.actors[0].pose.recline > 0.98);
   await press("s");
-  await wait(() => game.actors[0].sleeping);
-  await press("Space");
-  assert(await page.evaluate(() => game.actors[0].sleeping && !game.actors[0].airborne));
+  await checkBed();
   await page.evaluate(() => {
     game.actors[0].sleepTime = 479;
   });
-  await wait(() => game.actors[0].pose.sit < 0.01);
-  assert(await page.evaluate(() => {
-    const actor = game.actors[0];
-    return actor.sleepTime === 480 && actor.restPose === "standing";
-  }));
+  await checkWake();
+  assert(
+    await page.evaluate(() => {
+      const actor = game.actors[0];
+      return actor.sleepTime === 480 && actor.restPose === "standing";
+    }),
+  );
+  await page.evaluate((pos) => game.actors[0].pos.fromArray(pos), stopped[0]);
   await page.reload();
   await page.click("#play");
   await wait(() => window.game?.renderer.info.render.calls > 0);
@@ -229,10 +303,7 @@ try {
     const { activeObstacles } = await import("/src/world/layout.ts");
     const trunk = activeObstacles().find((o) => o.x === 6 && o.z === -7);
     const contact = trunk.z + trunk.r + 1.08 * worldScale;
-    if (
-      free(trunk.x, contact - 0.01, []) ||
-      !free(trunk.x, contact + 0.01, [])
-    )
+    if (free(trunk.x, contact - 0.01, []) || !free(trunk.x, contact + 0.01, []))
       throw Error("incorrect clearance at tree");
     return contact;
   });
@@ -264,6 +335,8 @@ try {
   await page.goto(pathToFileURL("BrBearStar.html").href);
   assert.equal(await page.title(), "Br. Bear Star · 從蜜灣到星空");
   await page.click("#play");
+  if (await page.locator("#protagonist").isVisible())
+    await page.click("#protagonist div button:first-child");
   await showButtons(page);
   await checkOfflineWatch(page);
   await press("t");
@@ -305,12 +378,12 @@ try {
   await page.screenshot({ path: "/tmp/offline-map.png" });
   await press("Escape");
   assert(await page.locator("#island-map").isHidden());
-  await page.mouse.click(600, 305);
+  await page.getByRole("button", { name: "操控小貓" }).click();
   assert.equal(
     await page.getAttribute("#views button:nth-child(2)", "aria-pressed"),
     "true",
   );
-  await page.mouse.click(910, 310);
+  await page.getByRole("button", { name: "操控小狗" }).click();
   assert.equal(
     await page.getAttribute("#views button:last-child", "aria-pressed"),
     "true",
