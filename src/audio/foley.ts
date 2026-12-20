@@ -1,6 +1,44 @@
 import { Clip, hz, vary, type Voice } from "./synth";
 import type { SnackKind } from "../food/menu";
 
+// A dry edge strike excites two slightly different discs. The upper
+// resonances fade first, leaving a short metallic beat between the rims.
+function coinStrike(clip: Clip, at: number, pitch: number, force: number) {
+  clip
+    .air(at, 0.008, 1250, 9900, 0.52 * force, 0.00015)
+    .air(at + 0.004, 0.017, 600, 3600, 0.22 * force, 0.0002);
+  for (const [ratio, length, level] of [
+    [0.48, 0.024, 0.08],
+    [1, 0.115, 0.115],
+    [1.034, 0.089, 0.073],
+    [2.29, 0.062, 0.088],
+    [3.74, 0.034, 0.046],
+  ]) {
+    const freq = pitch * ratio;
+    clip.note(at, length, freq, freq, force * level, 0.00025, 3.6);
+  }
+}
+
+export const coinFlight: Voice = () => {
+  const clip = new Clip(0.74)
+    .air(0, 0.61, 380, 3200, 0.23, 0.32, 1.7)
+    .air(0.16, 0.48, 2100, 7400, 0.17, 0.24, 1.8)
+    .note(0.035, 0.51, 390, 1390, 0.048, 0.28, 1.7);
+  coinStrike(clip, 0.51, 2290, 0.53);
+  coinStrike(clip, 0.594, 2560, 0.32);
+  return clip;
+};
+
+export const coinChime: Voice = () => {
+  const clip = new Clip(0.27);
+  coinStrike(clip, 0, 1860, 0.78);
+  coinStrike(clip, 0.023, 2140, 0.45);
+  coinStrike(clip, 0.078, 2470, 1);
+  coinStrike(clip, 0.091, 2110, 0.56);
+  coinStrike(clip, 0.138, 2260, 0.85);
+  return clip;
+};
+
 // A short shearing hiss, then the two halves meet at the stop.
 export const snip: Voice = () =>
   new Clip(0.23)

@@ -16,6 +16,8 @@ import { Motion } from "./motion";
 import { Music } from "./music";
 import {
   bell,
+  coinFlight,
+  coinChime,
   swish,
   cutAir,
   smack,
@@ -120,6 +122,14 @@ class GameAudio {
   }
   select() {
     this.mix?.play(sparkle, "ui", 0.61, 0.88);
+  }
+  coin(phase: "fly" | "impact", force = 1) {
+    this.mix?.play(
+      phase === "fly" ? coinFlight : coinChime,
+      "effects",
+      0.9 * force,
+      0.96 + Math.random() * 0.08,
+    );
   }
   bowDraw() {
     this.mix?.play(bowDraw, "effects", 0.61);
