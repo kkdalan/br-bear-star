@@ -144,8 +144,14 @@ try {
   await wait(() => game.actors[0].sleeping);
   await press("Space");
   assert(await page.evaluate(() => game.actors[0].sleeping && !game.actors[0].airborne));
-  await press("s");
+  await page.evaluate(() => {
+    game.actors[0].sleepTime = 479;
+  });
   await wait(() => game.actors[0].pose.sit < 0.01);
+  assert(await page.evaluate(() => {
+    const actor = game.actors[0];
+    return actor.sleepTime === 480 && actor.restPose === "standing";
+  }));
   await page.reload();
   await page.click("#play");
   await wait(() => window.game?.renderer.info.render.calls > 0);

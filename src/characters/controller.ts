@@ -21,7 +21,7 @@ import * as T from "three";
 import { groundNormal, heightAt } from "../world/layout";
 import { Eating } from "../animation/eating";
 import { Pose } from "../animation/pose";
-import { jumpSettings } from "../config/settings";
+import { jumpSettings, timeSettings } from "../config/settings";
 import { JumpMotion } from "../physics/jump";
 import { move, free } from "../physics/move";
 import { foot } from "./feet";
@@ -101,6 +101,14 @@ export class Actor {
   }
   set sitting(value: boolean) {
     this.restPose = value ? "sitting" : "standing";
+  }
+  advanceSleep(seconds: number) {
+    if (!this.sleeping) return;
+    const limit = timeSettings.maxSleepMinutes / timeSettings.minutesPerSecond;
+    const next = Math.min(limit, this.sleepTime + seconds);
+    this.vitals.tick(next - this.sleepTime, true, "sleeping");
+    this.sleepTime = next;
+    if (next >= limit) this.sitting = false;
   }
   cycleRest() {
     if (this.airborne || this.afloat) return;

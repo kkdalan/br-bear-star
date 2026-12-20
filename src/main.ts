@@ -617,7 +617,10 @@ function frame(now: number) {
     return;
   }
   time += dt;
-  if (!travel.busy) clock.advance(elapsed);
+  if (!travel.busy) {
+    clock.advance(elapsed);
+    for (const actor of actors) actor.advanceSleep(elapsed);
+  }
   const transit = travel.tick(dt, actors[active].magic ? 0 : swimAxis());
   starReveal.value = T.MathUtils.smoothstep(travel.ascentProgress, 0.5, 0.7);
   updateWatch();
@@ -655,10 +658,6 @@ function frame(now: number) {
     hero.eating.stop();
   }
   actors.forEach((actor, i) => {
-    if (actor.sleeping) {
-      actor.sleepTime += dt;
-      actor.vitals.tick(dt, true, actor.restPose);
-    }
     if (actor.layer !== hero.layer) return;
     const t = time + i * 0.56;
     if (i === active) {

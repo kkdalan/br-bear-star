@@ -35,4 +35,5 @@ export const timeSettings = {
   startMinutes: 16 * 60 + 30,
   dawnMinutes: 4 * 60 + 30,
   minutesPerSecond: 1,
+  maxSleepMinutes: 8 * 60,
 };
