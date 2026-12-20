@@ -320,7 +320,7 @@ export class Actor {
       (this.combat.busy || this.combat.step)
     )
       this.combat.cancel();
-    if (!this.combat.busy)
+    if (!this.combat.busy || this.combat.wand.busy)
       this.pose.update(
         this.model,
         t,

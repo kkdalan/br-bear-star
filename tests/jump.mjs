@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 export async function checkJump(page) {
   const result = await page.evaluate(async () => {
     const { heightAt } = await import("/src/world/layout.ts");
+    const { worldScale, view } = await import("/src/config/settings.ts");
     const { Orbit } = await import("/src/camera/orbit.ts");
     const orbit = new Orbit(document.createElement("canvas"));
     orbit.camera.aspect = 16 / 9;
@@ -17,7 +18,7 @@ export async function checkJump(page) {
       const dt = 1 / fps;
       const y = heightAt(x, z);
       actor.pos.set(x, y, z);
-      orbit.center.set(x, y + 1.49, z);
+      orbit.center.set(x, y + view.focusHeight, z);
       actor.velocity.set(vx, 0, 0);
       const dir = actor.velocity.clone();
       if (coast) dir.setScalar(0);
@@ -34,7 +35,7 @@ export async function checkJump(page) {
         orbit.update(actor.pos, dt, false, actor.h);
         orbit.camera.updateMatrixWorld();
         const top = actor.pos.clone();
-        top.y += 2.88; // Approximate height to the tips of the bear's ears.
+        top.y += 2.88 * worldScale; // Approximate height to the tips of the bear's ears.
         if (
           top.project(orbit.camera).y > 1 ||
           actor.pos.clone().project(orbit.camera).y < -1
@@ -88,10 +89,10 @@ export async function checkJump(page) {
     const flat = [30, 60, 120].map((fps) => simulate(fps, 0, 3, 0));
     if (actor.vitals.hp !== hp) throw new Error("flat jump damage");
     // Leave enough open ground for the extended arc before the next obstacle.
-    const coast = simulate(60, -4, 3, actor.abilities.run, true);
-    const sprint = simulate(60, -4, 3, actor.abilities.run);
-    const uphill = simulate(60, -6.8, 8, -6);
-    const downhill = simulate(60, -9, 8, 6);
+    const coast = simulate(60, -4, 14, actor.abilities.run, true);
+    const sprint = simulate(60, -4, 14, actor.abilities.run);
+    const uphill = simulate(60, -20, 8, 6);
+    const downhill = simulate(60, -16.6, 8, -6);
     actor.vitals.restore(savedVitals);
     actor.pos.copy(saved);
     actor.velocity.setScalar(0);

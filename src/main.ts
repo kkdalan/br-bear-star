@@ -1,3 +1,5 @@
+import { spells } from "./animation/spells";
+import { spellBar } from "./ui/spellBar";
 import { view } from "./config/settings";
 import { encounter } from "./animation/encounter";
 import { recovery } from "./animation/recovery";
@@ -381,25 +383,45 @@ function action(k: string) {
   }
   if (k.startsWith("Digit")) {
     const i = Number(k.slice(5)) - 1;
-    if (Number.isInteger(i) && i >= 0 && i < actors.length) selectActor(i);
+    if (Number.isInteger(i) && i >= 0 && i < actors.length)
+      return selectActor(i);
+    const spell = spells.find((s) => k === "Digit" + s.key);
+    if (spell) {
+      const hero = actors[active];
+      if (hero.model.wardrobe.current.hand !== "wand")
+        return statusHud.notify("請先在行李 → 裝備中拿起魔法杖");
+      hero.combat.wand.select(spell);
+      audio.tap();
+    }
+    return;
   }
   const actor = actors[active];
   if (k === "KeyX") {
     if (actor.airborne || actor.afloat || actor.eating.kind) return;
-    const attack = actor.combat.press();
-    if (attack === "tired") {
-      statusHud.notify("攻擊需要 " + attackCost + " SP");
-      return;
-    }
-    if (!attack) {
-      statusHud.notify("請收起武器，或裝備短劍、長劍");
-      return;
+    if (actor.model.wardrobe.current.hand === "wand") {
+      if (actor.combat.busy) return;
+      if (stores.inside || actor.layer !== "surface" || actor.onCloud)
+        return statusHud.notify("請在戶外地面施放攻擊魔法");
+      const { selected } = actor.combat.wand;
+      if (actor.vitals.mp < selected.mp)
+        return statusHud.notify(selected.name + "需要 " + selected.mp + " MP");
+      if (!enemy.cast(actor)) return;
+    } else {
+      const attack = actor.combat.press();
+      if (attack === "tired") {
+        statusHud.notify("攻擊需要 " + attackCost + " SP");
+        return;
+      }
+      if (!attack) {
+        statusHud.notify("請收起武器，或裝備短劍、長劍、魔法杖");
+        return;
+      }
+      enemy.aim(actor);
     }
     walk.cancel();
     actor.sitting = false;
     actor.wave = 0;
     actor.velocity.setScalar(0);
-    enemy.aim(actor);
     return;
   }
   if (k === "sit" || k === "wave") actor.combat.cancel();
@@ -459,6 +481,7 @@ function action(k: string) {
 const rescue = recovery();
 const select = hud(action);
 const statusHud = vitalHud();
+const showSpells = spellBar(action);
 const stars = flightStars();
 const enemy = encounter(scene, orbit.camera, (message) =>
   statusHud.notify(message),
@@ -796,6 +819,19 @@ function frame(now: number) {
     hero.vitals,
     dt,
     hero.magic ? (hero.magic.landing ? "land" : "glide") : undefined,
+  );
+  showSpells(
+    hero.model.wardrobe.current.hand === "wand" &&
+      !hero.magic &&
+      !hero.afloat &&
+      !hero.sleeping &&
+      !travel.busy &&
+      !stores.inside &&
+      hero.layer === "surface" &&
+      !hero.onCloud
+      ? hero.combat.wand.selected
+      : undefined,
+    hero.vitals.mp,
   );
   stars(hero);
   trackPaws(hero, time, dt, travel.busy);

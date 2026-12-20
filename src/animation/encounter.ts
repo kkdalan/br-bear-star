@@ -1,3 +1,4 @@
+import { projectile, clearLane, type MagicContact } from "./projectiles";
 import { parryFlash } from "./parryFlash";
 import * as T from "three";
 import { free } from "../physics/move";
@@ -30,6 +31,8 @@ export function mushroom(
 ) {
   const art = toadstool(scene),
     { root, bounce, hat, boots, shadow, bar, meter, bits, fabric } = art;
+  const normalTint = fabric.emissive.clone(),
+    frostTint = new T.Color(0x9bd2dd);
   const p = root.position.copy(home);
   const start = p.clone(),
     goal = p.clone(),
@@ -104,10 +107,19 @@ export function mushroom(
   let lastStroke: object | undefined,
     blocked = false,
     parried = false;
-  const hit: HitTest = (from, to, radius, damage, stroke) => {
+  let frozen = false;
+  const hit = (
+    from: T.Vector3,
+    to: T.Vector3,
+    radius: number,
+    damage: number,
+    stroke: object,
+    magic?: MagicContact,
+  ) => {
     if (!root.visible || !hp || lastStroke === stroke || (!practice && !awake))
       return false;
     if (p.distanceToSquared(from) > 49) return false;
+    if (magic && space(p, magic.origin) > magic.spell.range) return false;
     const segment = new T.Line3(from, to);
     // The stem and cap have different widths. A strike can connect with either.
     const touches = (height: number, r: number) => {
@@ -120,11 +132,16 @@ export function mushroom(
     lastStroke = stroke;
     parried = false;
     hp = Math.max(0, hp - damage);
+    frozen = magic?.spell.id === "ice";
     recoil
       .subVectors(p, from)
       .setY(0)
       .normalize()
       .multiplyScalar(damage >= 24 ? 0.53 : 0.121);
+    if (magic)
+      recoil
+        .copy(magic.direction)
+        .multiplyScalar(magic.spell.id === "wind" ? 2.6 : frozen ? 0.08 : 0.61);
     flash = 0;
     enter(hp ? "stun" : "down");
     return true;
@@ -352,7 +369,16 @@ export function mushroom(
       }
       if (!reboundTime) leap = Math.max(0, leap - dt * 4.2);
       if (
-        age > (state === "stun" ? (parried ? 1.29 : 0.47) : heavy ? 1.12 : 0.75)
+        age >
+        (state === "stun"
+          ? parried
+            ? 1.29
+            : frozen
+              ? 1.45
+              : 0.47
+          : heavy
+            ? 1.12
+            : 0.75)
       ) {
         if (!practice && awake && grounded) challenge(a, turn % 2 === 1);
         else enter("idle");
@@ -419,8 +445,13 @@ export function mushroom(
     boots.forEach(
       (b, i) => (b.position.z = 0.037 + (i ? 1 : -1) * 0.32 * leap),
     );
+    fabric.emissive.copy(
+      state === "stun" && frozen && !parried ? frostTint : normalTint,
+    );
     fabric.emissiveIntensity =
-      charge * (heavy ? 1.26 : 0.64) + 1.8 * Math.exp(-15 * flash);
+      state === "stun" && frozen && !parried
+        ? 0.72 + Math.exp(-15 * flash)
+        : charge * (heavy ? 1.26 : 0.64) + 1.8 * Math.exp(-15 * flash);
     shadow.scale
       .set(0.65, 0.014, 0.51)
       .multiplyScalar(gone / (1 + 0.54 * leap));
@@ -539,7 +570,51 @@ export function encounter(
     for (const m of pack) if (m.hit(from, to, r, damage, stroke)) struck = true;
     return struck;
   };
+  const shots: ReturnType<typeof projectile>[] = [];
+  function cast(a: Actor) {
+    const { wand } = a.combat;
+    const range = wand.selected.range;
+    const root = a.model.root;
+    if (
+      !wand.begin((spell, tip) => {
+        shots.push(projectile(scene, spell, root, tip, target?.root.position));
+      })
+    )
+      return false;
+    // A distant cap wakes only when the player casts in its direction.
+    // Keep the existing one-attacker rule even in a crowded patch.
+    if (!target) {
+      let closest: number = range;
+      for (const m of pack) {
+        if (!m.hp || !m.root.visible || m.state === "retreat") continue;
+        const { x, z } = m.root.position.clone().sub(a.pos);
+        const d = Math.hypot(x, z);
+        if (
+          d > closest ||
+          x * Math.sin(root.rotation.y) + z * Math.cos(root.rotation.y) <
+            0.83 * d
+        )
+          continue;
+        if (!clearLane(a.pos, m.root.position)) continue;
+        target = m;
+        closest = d;
+      }
+    }
+    if (
+      target &&
+      Math.hypot(
+        target.root.position.x - a.pos.x,
+        target.root.position.z - a.pos.z,
+      ) <= range
+    ) {
+      const p = target.root.position;
+      root.rotation.y = Math.atan2(p.x - a.pos.x, p.z - a.pos.z);
+    }
+    return true;
+  }
   function release() {
+    for (const shot of shots) shot.dispose();
+    shots.length = 0;
     for (const m of pack) if (m.locked) m.release();
     target = undefined;
   }
@@ -567,10 +642,12 @@ export function encounter(
     if (
       target &&
       !target.locked &&
-      (a.sleeping || !target.hp ||
+      (a.sleeping ||
+        !target.hp ||
         a.afloat ||
         a.magic ||
-        target.home.distanceToSquared(a.pos) > 8.5 ** 2)
+        target.home.distanceToSquared(a.pos) >
+          (a.model.wardrobe.current.hand === "wand" ? 16 : 8.5) ** 2)
     )
       target = undefined;
     if (!target && !a.sleeping && !a.airborne && !a.afloat && a.vitals.hp > 0) {
@@ -585,6 +662,17 @@ export function encounter(
       }
     }
     for (const m of pack) m.tick(a, dt, others, m === target);
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const shot = shots[i];
+      const done = shot.tick(dt, (from, to, contact) => {
+        const { radius, damage } = contact.spell;
+        return target?.hit(from, to, radius, damage, contact, contact) ?? false;
+      });
+      if (done) {
+        shot.dispose();
+        shots.splice(i, 1);
+      }
+    }
   }
   function aim(a: Actor) {
     target?.aim(a);
@@ -596,6 +684,7 @@ export function encounter(
     reset,
     release,
     pack,
+    cast,
     homes,
     get target() {
       return target;

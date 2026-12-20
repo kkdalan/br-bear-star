@@ -53,7 +53,7 @@ const catalog: Entry[] = [
     { slot: "hand", id: "wand" },
     "魔法杖",
     "Winged Wand",
-    "金環托著水晶，兩側長出一對小翅膀。",
+    "裝備後用 4、5、6、7 選擇火、冰、風、雷，按 X 消耗 MP 施法。",
   ],
   [
     { slot: "hand", id: "bow" },

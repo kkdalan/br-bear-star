@@ -1,3 +1,4 @@
+import { incantations, impacts } from "./incantations";
 import type { Actor } from "../characters/controller";
 import type { Passage } from "../world/regions/types";
 import { breathSeconds } from "../animation/sleep";
@@ -111,6 +112,31 @@ class GameAudio {
   }
   select() {
     this.mix?.play(sparkle, "ui", 0.61, 0.88);
+  }
+  cast(id: keyof typeof incantations) {
+    const mix = this.mix;
+    if (!mix) return;
+    const track = mix.play(
+      incantations[id],
+      "effects",
+      0.78,
+      0.97 + 0.06 * Math.random(),
+    );
+    // Thunder continues to roll even when the bolt has already vanished.
+    if (!track || id === "thunder") return;
+    return () => {
+      const now = mix.now;
+      track.output.gain.setTargetAtTime(0, now, 0.043);
+      track.source.stop(now + 0.23);
+    };
+  }
+  spellHit(id: keyof typeof impacts) {
+    this.mix?.play(
+      impacts[id],
+      "effects",
+      id === "thunder" ? 0.65 : 0.79,
+      0.95 + 0.1 * Math.random(),
+    );
   }
   swing(mode: number, step: number) {
     this.mix?.play(

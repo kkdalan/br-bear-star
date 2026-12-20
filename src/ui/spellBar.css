@@ -1,0 +1,74 @@
+#spell-bar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: #583a2b;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+#spell-bar button {
+  position: relative;
+  width: 2.8em;
+  height: 2.8em;
+  background: radial-gradient(circle at 42% 22%, #535068, #251a36);
+  border: 2px solid #fff5d2;
+  box-shadow: 0 2px 4px #28192788;
+  color: var(--gem);
+  padding: 0;
+}
+#spell-bar svg {
+  width: 65%;
+  height: 65%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+#spell-bar small {
+  position: absolute;
+  right: -2px;
+  bottom: -4px;
+  background: #fff5d2;
+  border-radius: 50%;
+  width: 1.3em;
+  height: 1.3em;
+  line-height: 1.3;
+  font-size: 0.8em;
+  color: #593825;
+}
+#spell-bar button[aria-pressed="true"] {
+  border-color: #ffdb63;
+  box-shadow:
+    0 0 0 2px #fff8d9,
+    0 0 13px 3px var(--gem);
+  transform: translateY(-3px);
+}
+#spell-bar .depleted svg {
+  opacity: 0.4;
+}
+#spell-bar .cast {
+  margin-left: 3px;
+  flex-direction: column;
+  gap: 1px;
+  background: #fff7dc;
+  color: #573326;
+  width: 7.6em;
+  border-radius: 1.2em;
+  white-space: nowrap;
+  font-size: 1em;
+}
+#spell-bar .cast span {
+  font-size: 0.78em;
+  color: #79553f;
+}
+@media (pointer: coarse) {
+  #spell-bar {
+    font-size: 13px;
+  }
+  #spell-bar small {
+    display: none;
+  }
+}
