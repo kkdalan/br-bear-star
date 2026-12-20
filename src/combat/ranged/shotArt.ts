@@ -1,6 +1,6 @@
 import * as T from "three";
-import { glow } from "./spellArt";
-import type { Ranged } from "../items/ranged";
+import { glow } from "../core/glow";
+import type { Ranged } from "./catalog";
 
 const V = T.Vector3;
 const forward = new V(-1, 0, 0),
@@ -51,8 +51,8 @@ export function shotArt(
   group.position.set(origin.x, 0, origin.z);
   group.rotation.y = yaw;
   scene.add(group);
-  const bow = weapon.id === "bow",
-    rocket = weapon.id === "rocket",
+  const bow = weapon.kind === "bow",
+    rocket = weapon.kind === "rocket",
     sniper = "scope" in weapon;
   const gun = !bow && !rocket;
   const slug = gun && !scoped ? new T.Mesh(bullet, jacket) : undefined;
@@ -60,7 +60,7 @@ export function shotArt(
   if (slug && shell) {
     group.add(slug, shell);
     slug.scale.setScalar(
-      weapon.id === "pistol" ? 0.067 : sniper ? 0.116 : 0.094,
+      weapon.kind === "pistol" ? 0.067 : sniper ? 0.116 : 0.094,
     );
   }
   const round = loaded?.clone();
@@ -168,7 +168,7 @@ export function shotArt(
               ? 1.18
               : sniper
                 ? 1.25
-                : weapon.id === "pistol"
+                : weapon.kind === "pistol"
                   ? 0.56
                   : 0.87),
       );
@@ -186,7 +186,7 @@ export function shotArt(
       white.material.opacity = fade;
       const impact = after > 0 && (hit || rocket);
       light.visible = core.visible = !scoped || impact;
-      if (shock && weapon.id === "rocket") {
+      if (shock && weapon.kind === "rocket") {
         shock.visible = impact && after < 0.36;
         shock.position.copy(at);
         shock.scale.setScalar(

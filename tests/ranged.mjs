@@ -21,8 +21,8 @@ try {
   assert.equal(await ammo.locator(".gauge-track > span").count(), 10);
   await page.waitForFunction(() => !game.actors[0].combat.busy);
   const results = await page.evaluate(async () => {
-    const { rangedWeapons } = await import("/src/items/ranged.ts");
-    const { projectile } = await import("/src/animation/projectiles.ts");
+    const { rangedWeapons } = await import("/src/combat/ranged/catalog.ts");
+    const { projectile } = await import("/src/combat/core/projectiles.ts");
     const { heightAt, shops } = await import("/src/world/layout.ts");
     const { lot } = await import("/src/world/buildings/dimensions.ts");
     const { enemy, actors } = game,

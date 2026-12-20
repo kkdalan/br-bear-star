@@ -86,7 +86,7 @@ export async function checkClock(page) {
 
   await page.evaluate(() => game.clock.restore(990));
   await bag();
-  assert.equal(await page.locator(".menu-row").count(), 10);
+  assert.equal(await page.locator(".menu-row").count(), 11);
   assert.equal(await page.locator(".profile-name h2").textContent(), "手錶");
   assert.equal(await face.locator("span").textContent(), "下午");
   assert.equal(await face.locator("b").textContent(), "16:30");

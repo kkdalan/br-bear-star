@@ -1,5 +1,5 @@
 import { Clip, hz, vary, type Voice } from "./synth";
-import type { Ranged } from "../items/ranged";
+import type { Ranged } from "../combat/ranged/catalog";
 
 export const bowDraw = () =>
   new Clip(0.46)

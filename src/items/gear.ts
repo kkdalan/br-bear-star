@@ -1,4 +1,5 @@
-import { rangedFor } from "./ranged";
+import { spells } from "../combat/magic/catalog";
+import { rangedFor } from "../combat/ranged/catalog";
 import { Box3, Group, Vector3 } from "three";
 import type { BagItem } from "./types";
 import { defaultOwner, outfitModel, type Suit } from "./garments";
@@ -54,7 +55,11 @@ const catalog: Entry[] = [
     { slot: "hand", id: "wand" },
     "魔法杖",
     "Winged Wand",
-    "裝備後用 4、5、6、7 選擇火、冰、風、雷，按 X 消耗 MP 施法。",
+    "裝備後用 " +
+      spells.map((s) => s.key).join("、") +
+      " 選擇" +
+      spells.map((s) => s.label).join("、") +
+      "，按 X 消耗 MP 施法。",
   ],
   [
     { slot: "hand", id: "bow" },

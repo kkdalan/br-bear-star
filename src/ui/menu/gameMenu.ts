@@ -1,4 +1,4 @@
-import { capacity, rangedFor } from "../../items/ranged";
+import { capacity, rangedFor } from "../../combat/ranged/catalog";
 import { coinAmount } from "../coin";
 import { profileVitals } from "../vitals";
 import { energyFor } from "../../characters/vitals";

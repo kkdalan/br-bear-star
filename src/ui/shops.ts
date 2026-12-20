@@ -1,4 +1,4 @@
-import { capacity, ammoPacks, scopeFor } from "../items/ranged";
+import { capacity, ammoPacks, scopeFor } from "../combat/ranged/catalog";
 import { ammoModel } from "../items/props";
 import "./shops.css";
 import { coinAmount } from "./coin";

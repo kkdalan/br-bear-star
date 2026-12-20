@@ -1,0 +1,21 @@
+export const wind = {
+  id: "wind",
+  name: "龍捲風",
+  key: "6",
+  mp: 12,
+  range: 10,
+  damage: 24,
+  speed: 10,
+  radius: 0.87,
+  color: 0x15e3aa,
+
+  label: "風",
+  icon: "M3 8c-3-6 17-7 18-3 2 5-15 6-15 2 0-2 8-3 10-1M4 12c4 3 15 0 16-1M7 16q3 2 10-1m-7 5 4-1",
+  code: "Digit6",
+  element: "wind",
+  trajectory: "ground",
+  groundOffset: 0.9,
+  columnHeight: 2.24,
+  push: 2.6,
+  linger: 0.43,
+} as const;

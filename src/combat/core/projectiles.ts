@@ -1,42 +1,12 @@
-import { shotArt } from "./shotArt";
-import type { Ranged } from "../items/ranged";
 import * as T from "three";
-import { heightAt, nearObstacles } from "../world/layout";
-import { spellArt } from "./spellArt";
-import { audio } from "../audio/gameAudio";
-import type { Spell } from "./spells";
-
+import { heightAt } from "../../world/layout";
+import type { ProjectileContact, Strike } from "./types";
+import { clearLane, blocked } from "./lineOfSight";
+import { projectileEffects } from "./projectileEffects";
 const V = T.Vector3;
-export type ProjectileContact = {
-  attack: Spell | Ranged;
-  range: number;
-  scoped: boolean;
-  origin: T.Vector3;
-  direction: T.Vector3;
-};
-type Strike = (
-  from: T.Vector3,
-  to: T.Vector3,
-  contact: ProjectileContact,
-) => boolean;
-function blocked(x: number, z: number) {
-  return nearObstacles(x, z).some(
-    (o) => Math.hypot(x - o.x, z - o.z) < o.r + 0.08,
-  );
-}
-export function clearLane(a: T.Vector3, b: T.Vector3) {
-  const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.15);
-  for (let i = 1; i <= steps; i++) {
-    if (
-      blocked(a.x + ((b.x - a.x) * i) / steps, a.z + ((b.z - a.z) * i) / steps)
-    )
-      return false;
-  }
-  return true;
-}
 export function projectile(
   scene: T.Scene,
-  attack: Spell | Ranged,
+  attack: ProjectileContact["attack"],
   actor: T.Object3D,
   gem: T.Vector3,
   target?: T.Vector3,
@@ -52,7 +22,7 @@ export function projectile(
   const flat = scope ? Math.hypot(scope.direction.x, scope.direction.z) : 1;
   const direction = new V(Math.sin(yaw), 0, Math.cos(yaw));
   const contact = { attack, origin, direction, range, scoped: !!scope };
-  const alongGround = attack.id === "ice" || attack.id === "wind";
+  const alongGround = attack.trajectory === "ground";
   const start = gem.clone().sub(origin);
   start.setY(gem.y).applyAxisAngle(new V(0, 1, 0), -yaw);
   const aim = target
@@ -64,8 +34,7 @@ export function projectile(
   // Local +Z is the shot axis. Sample the same curve for visuals and damage.
   function path(d: number) {
     if (scope) return new V(0, origin.y + d * scope.direction.y, d * flat);
-    if (alongGround)
-      return new V(0, floor(d) + (attack.id === "ice" ? 0 : 0.9), d);
+    if (alongGround) return new V(0, floor(d) + attack.groundOffset, d);
     d = Math.max(start.z, d);
     const u = T.MathUtils.clamp(
       (d - start.z) / Math.max(0.2, aim - start.z),
@@ -74,7 +43,7 @@ export function projectile(
     );
     // Vertical displacement for an arrow at constant horizontal speed.
     const arc =
-      attack.id === "bow"
+      attack.trajectory === "arc"
         ? (6 * (d - start.z) * (aim - d)) / attack.speed ** 2
         : 0;
     return new V(
@@ -90,16 +59,7 @@ export function projectile(
       origin.z + p.z * direction.z - p.x * direction.x,
     );
   let distance = scope ? 0 : alongGround ? 0.84 : Math.max(0, start.z);
-  const art =
-    "sp" in attack
-      ? shotArt(scene, attack, origin, yaw, path, round, !!scope)
-      : spellArt(scene, attack, origin, yaw, path);
-  let fadeTravel = "mp" in attack ? audio.cast(attack.id) : undefined;
-  if ("sp" in attack) audio.shoot(attack.id);
-  function finishTravel() {
-    fadeTravel?.();
-    fadeTravel = undefined;
-  }
+  const art = projectileEffects(scene, contact, yaw, path, round);
   let t = 0,
     after = 0,
     hit = false;
@@ -118,12 +78,11 @@ export function projectile(
     distance = start.z;
     hit = true;
   }
-  // At point blank a mushroom can already be between the paw and the tip.
+  // At point blank an enemy can already be between the paw and the tip.
   if (!alongGround && !scope) previous = origin.clone().setY(previous.y);
   return {
     scopeRange: scope ? range : 0,
     dispose() {
-      finishTravel();
       art.dispose();
     },
     tick(
@@ -146,40 +105,35 @@ export function projectile(
             (!alongGround && point.y <= heightAt(point.x, point.z)) ||
             (alongGround && Math.abs(point.y - previous.y) > 0.48)
           ) {
-            if ("sp" in attack) hit = true;
+            if ("ammo" in attack) hit = true;
             after = 0.001;
             break;
           }
           distance = d;
-          if (attack.id === "ice" || attack.id === "wind") {
+          if (attack.trajectory === "ground") {
             const low = point.clone().setY(floor(d));
             hit = strike(
               low,
-              low.clone().setY(low.y + (attack.id === "ice" ? 1.42 : 2.24)),
+              low.clone().setY(low.y + attack.columnHeight),
               contact,
             );
           } else hit = strike(previous, point, contact);
           previous = point;
           if (hit) {
-            if ("mp" in attack) audio.spellHit(attack.id);
+            art.contact();
             after = 0.001;
             break;
           }
         }
         if (hit || distance >= range) after = 0.001;
         if (after) {
-          finishTravel();
-          if (attack.id === "rocket")
+          if ("blastRadius" in attack)
             detonate?.(world(path(distance)), contact);
-          if ("sp" in attack && (hit || attack.id === "rocket"))
-            audio.shotHit(attack.id);
+          art.finish(hit);
         }
       }
       art.draw(t, distance, after, hit);
-      return (
-        after >
-        (attack.id === "rocket" ? 1.06 : attack.id === "ice" ? 0.71 : 0.43)
-      );
+      return after > attack.linger;
     },
   };
 }

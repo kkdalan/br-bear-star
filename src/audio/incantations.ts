@@ -1,7 +1,7 @@
 import { Clip, hz, vary, type Voice } from "./synth";
-import type { Spell } from "../animation/spells";
+import type { Spell } from "../combat/magic/catalog";
 
-type Voices = Record<Spell["id"], Voice>;
+type Voices = Record<Spell["element"], Voice>;
 const tau = 2 * Math.PI;
 
 // Sweep a resonant band of air, rather than changing the pitch of a sine.

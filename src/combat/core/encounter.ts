@@ -1,0 +1,141 @@
+import * as T from "three";
+import type { Actor } from "../../characters/controller";
+import { rangedFor, scopeVisibility } from "../ranged/catalog";
+import { spells } from "../magic/catalog";
+import { projectile } from "./projectiles";
+import { targeting } from "./targeting";
+import { enemyManager } from "../enemies/enemyManager";
+import type { EnemySpawn } from "../enemies/types";
+import { defaultSpawns } from "../enemies/spawn";
+import type { HitTest } from "./types";
+const spellReach = Math.max(...spells.map((s) => s.range));
+export function encounter(
+  scene: T.Scene,
+  camera: T.Camera,
+  notify: (text: string) => void,
+  spawns: readonly EnemySpawn[] = defaultSpawns(),
+) {
+  const enemies = enemyManager(scene, camera, notify, spawns);
+  const { pack, homes } = enemies;
+  const targets = targeting(pack);
+  const hit: HitTest = (from, to, r, damage, stroke) => {
+    let struck = false;
+    for (const m of pack) if (m.hit(from, to, r, damage, stroke)) struck = true;
+    return struck;
+  };
+  const shots: ReturnType<typeof projectile>[] = [];
+  function cast(a: Actor) {
+    const { wand } = a.combat;
+    const range = wand.selected.range;
+    const root = a.model.root;
+    if (
+      !wand.begin((spell, tip) => {
+        shots.push(
+          projectile(scene, spell, root, tip, targets.target?.root.position),
+        );
+      })
+    )
+      return false;
+    return targets.acquire(a, range);
+  }
+  function shoot(a: Actor, sight?: T.Ray) {
+    const weapon = rangedFor(a.model.wardrobe.current.hand);
+    if (!weapon || a.combat.busy || (sight && !("scope" in weapon)))
+      return false;
+    if (
+      !a.combat.ranged.begin(
+        weapon,
+        (spec, tip, round) => {
+          shots.push(
+            projectile(
+              scene,
+              spec,
+              a.model.root,
+              tip,
+              targets.target?.root.position,
+              round,
+              sight,
+            ),
+          );
+        },
+        !!sight,
+      )
+    )
+      return false;
+    return sight ? true : targets.acquire(a, weapon.range);
+  }
+  function release() {
+    for (const shot of shots) shot.dispose();
+    shots.length = 0;
+
+    enemies.release();
+    targets.clear();
+  }
+  function reset() {
+    release();
+
+    enemies.reset();
+  }
+  function tick(a: Actor, dt: number, others: readonly T.Vector3[]) {
+    if (a.layer !== "surface" || a.onCloud) {
+      reset();
+      return;
+    }
+    const hand = a.model.wardrobe.current.hand;
+    const weapon = rangedFor(hand);
+    let visibility = weapon && "scope" in weapon ? scopeVisibility : 25;
+    for (const shot of shots)
+      visibility = Math.max(visibility, shot.scopeRange + 2);
+
+    enemies.loadNearby(a, visibility);
+    targets.update(
+      a,
+      (hand === "wand" ? spellReach : (weapon?.range ?? 6.5)) + 2,
+    );
+    const { target } = targets;
+    enemies.tick(a, dt, others, target, visibility);
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const shot = shots[i];
+      const done = shot.tick(
+        dt,
+        (from, to, contact) => {
+          const { radius, damage } = contact.attack;
+          if (contact.scoped || "blastRadius" in contact.attack)
+            return pack.some((m) =>
+              m.hit(from, to, radius, damage, contact, contact),
+            );
+          return (
+            target?.hit(from, to, radius, damage, contact, contact) ?? false
+          );
+        },
+        (at, contact) => {
+          for (const m of pack) m.blast(at, contact);
+        },
+      );
+      if (done) {
+        shot.dispose();
+        shots.splice(i, 1);
+      }
+    }
+  }
+  function aim(a: Actor) {
+    targets.target?.aim(a);
+  }
+  return {
+    tick,
+    aim,
+    hit,
+    reset,
+    release,
+    pack,
+    cast,
+    shoot,
+    homes,
+    get target() {
+      return targets.target;
+    },
+    get locked() {
+      return !!targets.target?.locked;
+    },
+  };
+}

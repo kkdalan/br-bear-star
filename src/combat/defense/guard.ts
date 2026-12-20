@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from "three";
-import type { Actor } from "../characters/controller";
+import type { Actor } from "../../characters/controller";
 
 const parryWindow = 0.3;
 const down = new Vector3(0, -1, 0);

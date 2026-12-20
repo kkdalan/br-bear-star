@@ -1,37 +1,10 @@
 import * as T from "three";
-import type { Spell } from "./spells";
+import { glow } from "../core/glow";
+import type { Spell } from "./catalog";
 
 const { sin, cos, PI } = Math,
   S = T.MathUtils.smoothstep;
 const V = T.Vector3;
-let halo: T.CanvasTexture | undefined;
-export function glow() {
-  if (!halo) {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const c = canvas.getContext("2d")!;
-    const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    for (const [t, a] of [
-      [0, 1],
-      [0.19, 0.82],
-      [0.38, 0.37],
-      [0.67, 0.09],
-      [1, 0],
-    ])
-      grad.addColorStop(t, "rgba(255,255,255," + a + ")");
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 128, 128);
-    halo = new T.CanvasTexture(canvas);
-  }
-  return new T.Sprite(
-    new T.SpriteMaterial({
-      map: halo,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-}
-
 // All filaments, sparks and shards in a cast share geometry across casts.
 const shard = new T.OctahedronGeometry(1);
 const tube = new T.CylinderGeometry(1, 1, 1, 7, 1, true);
@@ -321,9 +294,9 @@ export function spellArt(
       for (const b of batches) b.mesh.count = 0;
       const p = path(d);
       const fade = 1 - S(after, 0.01, 0.26);
-      if (spell.id === "ice") frost(t, d);
-      if (spell.id === "thunder" && fade > 0) bolt(t, d, fade);
-      if (spell.id === "fire") {
+      if (spell.element === "ice") frost(t, d);
+      if (spell.element === "thunder" && fade > 0) bolt(t, d, fade);
+      if (spell.element === "fire") {
         if (!after) fire(t, d, p);
         else if (hit && fade > 0) {
           for (let i = 0; i < 24; i++) {
@@ -337,13 +310,14 @@ export function spellArt(
           }
         }
       }
-      if (fade > 0 && spell.id === "wind") tornado(t, p, d, fade);
-      if (spell.id === "ice") p.y += hit ? 0.88 : 0.28;
+      if (fade > 0 && spell.element === "wind") tornado(t, p, d, fade);
+      if (spell.element === "ice") p.y += hit ? 0.88 : 0.28;
       flare.position.copy(p);
       flare.scale.setScalar(
-        (spell.id === "wind" ? 3.8 : 2.7) + (hit ? 3 : 1) * S(after, 0, 0.14),
+        (spell.element === "wind" ? 3.8 : 2.7) +
+          (hit ? 3 : 1) * S(after, 0, 0.14),
       );
-      flare.material.opacity = (spell.id === "wind" ? 0.52 : 1) * fade;
+      flare.material.opacity = (spell.element === "wind" ? 0.52 : 1) * fade;
       if (after && after < 0.42 && hit) burst(p, after / 0.42);
       for (const { mesh } of batches) {
         mesh.visible = mesh.count > 0;

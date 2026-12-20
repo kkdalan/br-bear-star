@@ -1,8 +1,8 @@
 import aimIcon from "./optic.svg?raw";
 import * as T from "three";
-import type { Actor } from "../characters/controller";
-import type { Orbit } from "./orbit";
-import { scopeFor, type Scoped } from "../items/ranged";
+import type { Actor } from "../../characters/controller";
+import type { Orbit } from "../../camera/orbit";
+import { scopeFor, type Scoped } from "./catalog";
 import "./scope.css";
 
 function reticle() {

@@ -1,4 +1,4 @@
-import { capacity, type Ranged } from "../items/ranged";
+import { capacity, type Ranged } from "../combat/ranged/catalog";
 import type { Supplies } from "../items/supplies";
 import { maximum, type Vitals, type Vital } from "../characters/vitals";
 import "./vitals.css";

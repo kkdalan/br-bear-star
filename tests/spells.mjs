@@ -25,8 +25,8 @@ try {
   await page.waitForFunction(() => game.actors[0].vitals.mp === 92);
   await page.waitForFunction(() => !game.actors[0].combat.busy);
   const results = await page.evaluate(async () => {
-    const { spells } = await import("/src/animation/spells.ts");
-    const { projectile } = await import("/src/animation/projectiles.ts");
+    const { spells } = await import("/src/combat/magic/catalog.ts");
+    const { projectile } = await import("/src/combat/core/projectiles.ts");
     const { heightAt, shops } = await import("/src/world/layout.ts");
     const { lot } = await import("/src/world/buildings/dimensions.ts");
     const { enemy } = game;

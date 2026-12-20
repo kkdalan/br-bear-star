@@ -13,9 +13,6 @@
   -webkit-text-stroke: 0.1em #31211bd9;
   paint-order: stroke fill;
 }
-#vitals .gauge-num small {
-  color: #fffbee;
-}
 #vitals .low .gauge-num b {
   color: #ffeb8b;
 }
@@ -87,13 +84,11 @@
   font-weight: 850;
 }
 .gauge > b {
-  width: 1.84em;
-  font-size: 1em;
-  text-align: left;
-}
-.gauge > b > span {
-  display: inline-block;
-  width: 0.85em;
+  flex: 0 0 1.84em;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  text-align: center;
+  line-height: 1;
 }
 .gauge-track {
   flex: 1;
@@ -212,15 +207,14 @@
   }
 }
 .gauge-num {
-  width: 4.45em;
-  text-align: right;
+  flex: 0 0 4.65em;
+  text-align: left;
   white-space: nowrap;
+  font-weight: 850;
+  line-height: 1;
 }
 .gauge-num small {
-  color: #856647;
-  font: 0.82em system-ui;
-  font-weight: 700;
-  margin-left: 0.13em;
+  font: inherit;
 }
 .gauge.low .gauge-num b {
   color: #b13b30;

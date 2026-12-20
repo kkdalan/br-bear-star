@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build --target es2022 --base=./ && node offline.mjs",
     "preview": "vite preview",
-    "test": "node tests/play.mjs"
+    "test": "node tests/play.mjs",
+    "test:combat": "node tests/combat.mjs && node tests/spells.mjs && node tests/ranged.mjs && node tests/scope.mjs",
+    "test:clearance": "node tests/clearance.mjs"
   },
   "dependencies": {
     "three": "0.181.2"

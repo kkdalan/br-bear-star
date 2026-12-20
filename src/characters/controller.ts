@@ -1,9 +1,10 @@
 import { ceiling, shopAt } from "../world/buildings/dimensions";
 import { audio } from "../audio/gameAudio";
 import { sleepSigns, breathSeconds } from "../animation/sleep";
-import { guard } from "../animation/guard";
-import { dodge } from "../animation/dodge";
-import { melee, type HitTest } from "../animation/melee";
+import { guard } from "../combat/defense/guard";
+import { dodge } from "../combat/defense/dodge";
+import { combatController } from "../combat/core/combatController";
+import type { HitTest } from "../combat/core/types";
 import { Supplies } from "../items/supplies";
 import { MagicFlight } from "../physics/magicFlight";
 import {
@@ -33,7 +34,7 @@ export class Actor {
   diningEnergy?: number;
   readonly guard = guard();
   readonly dodge = dodge();
-  readonly combat: ReturnType<typeof melee>;
+  readonly combat: ReturnType<typeof combatController>;
   readonly supplies = new Supplies();
   readonly vitals = new Vitals();
   private jumpStartY?: number;
@@ -130,7 +131,7 @@ export class Actor {
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
     this.abilities = { ...standardAbilities, ...model.spec.abilities };
-    this.combat = melee(model, this.vitals, this.supplies);
+    this.combat = combatController(model, this.vitals, this.supplies);
     this.eating = new Eating(model);
     this.swimming = new Swimming(model);
     const canvas = document.createElement("canvas");
@@ -253,7 +254,13 @@ export class Actor {
         this.current.carry(this.pos, dir, delta, dt, waypoint);
       else this.current.reset();
       const walkway = this.onCloud ? keepOnBank(this.pos, delta) : undefined;
-      move(this.pos, delta, others, walkway);
+      move(
+        this.pos,
+        delta,
+        others,
+        walkway,
+        this.flight.airborne ? previousY : undefined,
+      );
       this.onCloud =
         this.layer === "surface" &&
         (this.onCloud || cloudOpen) &&
@@ -321,7 +328,7 @@ export class Actor {
     )
       this.combat.cancel();
     this.combat.ranged.syncLoad();
-    if (!this.combat.busy || this.combat.wand.busy || this.combat.ranged.busy)
+    if (!this.combat.ownsPose)
       this.pose.update(
         this.model,
         t,

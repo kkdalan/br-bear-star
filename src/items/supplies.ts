@@ -1,4 +1,4 @@
-import { rangedWeapons, type Ranged } from "./ranged";
+import { rangedWeapons, type Ranged } from "../combat/ranged/catalog";
 import type { SnackKind } from "../food/menu";
 
 const potionIds = [

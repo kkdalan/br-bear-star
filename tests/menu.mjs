@@ -129,6 +129,7 @@ export async function checkMenu(page) {
     "長槍",
     "火箭筒",
     "狙擊槍",
+    "極光狙擊槍",
   ]);
   await key("Enter");
   assert.equal((await worn()).body, "pupHoodPine");

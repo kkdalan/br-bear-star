@@ -1,7 +1,13 @@
 import type { Mesh } from "three";
 import type { Friend } from "./friends";
+import { timeSettings } from "../config/settings";
 
-const coatGrowthRate = 0.8;
+// Retain the original save units. Half of the fur morph is the first
+// noticeably shaggy coat. Growth continues beyond that without a hard cut.
+const shaggyCoat = 600;
+const groomingInterval =
+  (timeSettings.coatGrowthDays * 24 * 60) / timeSettings.minutesPerSecond;
+const coatGrowthRate = shaggyCoat / groomingInterval;
 
 export interface PersonalState {
   coins: number;
@@ -43,7 +49,7 @@ export class Wallet {
     this.seconds = this.growthSeconds = 0;
   }
   get length() {
-    return this.growthSeconds / (600 + this.growthSeconds);
+    return this.growthSeconds / (shaggyCoat + this.growthSeconds);
   }
   apply(model: Friend, factor = this.length) {
     for (const part of model.pile) {

@@ -1,14 +1,20 @@
-import {
-  Box3,
-  MathUtils,
-  Object3D,
-  PerspectiveCamera,
-  Ray,
-  Vector3,
-} from "three";
-const sight = new Ray(),
-  hit = new Vector3();
-// The walls stay opaque. Keep each facade and roof in place even during door motion.
+import { Box3, Object3D, PerspectiveCamera, Vector3 } from "three";
+
+const behindEye = new WeakSet<Object3D>();
+// Only the obstruction that contains the virtual eye belongs behind the
+// lens. Clip its exterior as a unit, never the street or the other actors.
+function clipExterior(object: Object3D, clipped: boolean) {
+  if (clipped === behindEye.has(object)) return;
+  if (clipped) behindEye.add(object);
+  else behindEye.delete(object);
+  // The normal camera and pointer both use the world layer. Leave other
+  // layer flags and the door, materials and collision volumes intact.
+  object.traverse((part) => {
+    if (clipped) part.layers.disable(0);
+    else part.layers.enable(0);
+  });
+}
+
 export function updateOcclusion(
   scenery: Object3D[],
   cam: PerspectiveCamera,
@@ -16,39 +22,26 @@ export function updateOcclusion(
   actor: Vector3,
   dt = 0,
 ) {
-  let indoor = false;
-  sight.origin.copy(center);
-  sight.direction.subVectors(cam.position, center);
-  const desired = sight.direction.length();
-  sight.direction.normalize();
-  let distance = desired;
+  // Do not clip a shop beside the character or a building in an overhead view.
+  const portrait =
+    Math.hypot(center.x, center.z) < 3 && cam.position.y < center.y + 2;
   for (const object of scenery) {
     const { volumes, cutaway } = object.userData.occluder;
     if (!volumes) continue;
-    if (cutaway) {
-      const inside = cutaway(actor, dt);
-
-      indoor ||= inside;
-    }
-    for (const box of volumes as Box3[]) {
-      if (box.containsPoint(center)) continue;
-      // A view across the street or from high above may legitimately be obscured.
-      if (desired > 12 && !box.containsPoint(cam.position)) continue;
-      if (sight.intersectBox(box, hit))
-        distance = Math.min(
-          distance,
-          Math.max(0.12, center.distanceTo(hit) - 0.28),
+    const indoor = cutaway?.(actor, dt);
+    const clipped =
+      !indoor &&
+      (volumes as Box3[]).some((box) => {
+        if (box.containsPoint(center) || cam.position.y > box.max.y)
+          return false;
+        const gap = box.distanceToPoint(cam.position);
+        // In the narrow passage between shops allow the width of the
+        // opening group portrait. Distant buildings can still block the view.
+        return (
+          gap < 0.1 ||
+          (portrait && gap < 1.6 && box.distanceToPoint(center) < 4.5)
         );
-    }
+      });
+    clipExterior(object, clipped);
   }
-  if (indoor || distance >= desired) return;
-  sight.at(distance, cam.position);
-  cam.position.y += 2.37 * (1 - MathUtils.smoothstep(distance, 0.4, 2.91));
-  cam.zoom *= MathUtils.clamp(
-    cam.position.distanceTo(center) / desired,
-    0.32,
-    1,
-  );
-  cam.lookAt(center);
-  cam.updateProjectionMatrix();
 }

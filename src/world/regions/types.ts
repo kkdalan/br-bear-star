@@ -58,8 +58,6 @@ export interface Region extends Footprint {
   rail?: number;
   signColor?: string;
   signs?: { at: Point; yaw: number; label: string; color: string }[];
-  // Strength of wide camera framing on approach, in region-local coordinates.
-  vista?: (x: number, z: number, yaw: number) => number;
   forest: {
     trees: "fir" | "maple" | "orchard" | "broadleaf";
     count: number;

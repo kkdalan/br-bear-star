@@ -33,9 +33,10 @@ export async function checkMovement(page) {
     page.evaluate(() => game.actors[game.active].pos.toArray());
   const clickAt = (x, z) => clickGround(page, x, z);
   // Keep the controller and pointer events live, moving only the initial fixture.
-  const place = async (x, z, pitch = 0.131, zoom = 1) => {
+  const place = async (x, z, pitch = 0.131, zoom = 1, yaw = 0) => {
     await page.evaluate(
-      ([x, z, pitch, zoom]) => {
+      async ([x, z, pitch, zoom, yaw]) => {
+        const { view } = await import("/src/config/settings.ts");
         // Reset any pursuing mushroom along with the actor positions.
         game.enemy.reset();
         game.actors.forEach((a, i) => {
@@ -44,10 +45,15 @@ export async function checkMovement(page) {
           else a.pos.set(x + i * 2, 0, z);
           a.model.root.rotation.y = 0;
         });
-        Object.assign(game.orbit, { yaw: 0, pitch, zoom, distance: 9 / zoom });
-        game.orbit.center.set(x + 1, 1.49, z);
+        Object.assign(game.orbit, {
+          yaw,
+          pitch,
+          zoom,
+          distance: view.distance / zoom,
+        });
+        game.orbit.center.set(x + 1, view.focusHeight, z);
       },
-      [x, z, pitch, zoom],
+      [x, z, pitch, zoom, yaw],
     );
     await page.waitForTimeout(180);
   };
@@ -126,7 +132,8 @@ export async function checkMovement(page) {
   await page.keyboard.up("ArrowUp");
   await idle();
   await place(-1, 0);
-  await clickAt(3.3, -3);
+  // Keep the projected click outside the sign at (4.82, -2.13).
+  await clickAt(2.9, -3);
   await page.waitForTimeout(170);
   await page.screenshot({ path: "/tmp/bear-destination.png" });
   await page.mouse.click(185, 555);
@@ -136,7 +143,7 @@ export async function checkMovement(page) {
   await page.keyboard.up("ArrowRight");
   await idle();
   await place(-1, 0);
-  await clickAt(3.3, -3);
+  await clickAt(2.9, -3);
   await page.keyboard.press("Escape");
   assert.equal(await target(), undefined);
   assert(await page.locator("#island-map").isVisible());
@@ -144,12 +151,12 @@ export async function checkMovement(page) {
   assert(await page.locator("#island-map").isHidden());
   await idle();
   await place(-1, 0);
-  await clickAt(3.3, -3);
+  await clickAt(2.9, -3);
   await page.keyboard.press("ArrowLeft");
   await wait(() => !game.walk.target);
   await idle();
   await place(-1, 0);
-  await clickAt(3.3, -3);
+  await clickAt(2.9, -3);
   await page.keyboard.press("2");
   assert.equal(await target(), undefined);
   await page.keyboard.press("e");
@@ -164,7 +171,8 @@ export async function checkMovement(page) {
     "PASS: sky, drag, camera-relative arrows, redirect, override, Escape, quick tap, switch, seated cat walks to target",
   );
   await page.keyboard.press("1");
-  await place(-1, 0, 0.59, 0.8);
+  // Look across the meadow to keep the shop wall clear of the destination.
+  await place(-1, 0, 0.59, 0.8, Math.PI);
   await clickAt(3.5, 0);
   await wait(() => !game.walk.target);
   assert.deepEqual(
@@ -175,15 +183,17 @@ export async function checkMovement(page) {
   console.log("PASS: walked around stationary kitten");
   // The tree at (6, -7) now sits in an ambush. Use the same trunk radius
   // at (11, -14) to isolate pathfinding from combat knockback.
-  await place(8, -14, 1, 0.6);
+  await place(8, -14, 0.02, 0.44, 1.46);
   await page.evaluate(() => {
     game.actors[1].pos.set(8, 0, -12);
-    game.orbit.yaw = 0.53;
-    game.orbit.center.set(8, 1.49, -13);
+    game.orbit.center.set(8, game.orbit.center.y, -14);
   });
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(550);
   await clickAt(13, -14);
-  const clearance = await page.evaluate(async () => {
+  const { clearance, minimum } = await page.evaluate(async () => {
+    const { bodyRadius } = await import("/src/physics/move.ts");
+    const { activeObstacles } = await import("/src/world/layout.ts");
+    const tree = activeObstacles().find((o) => o.x === 11 && o.z === -14);
     let nearest = Infinity;
     const deadline = performance.now() + 5500;
     while (game.walk.target && performance.now() < deadline) {
@@ -191,9 +201,12 @@ export async function checkMovement(page) {
       nearest = Math.min(nearest, Math.hypot(hero.x - 11, hero.z + 14));
       await new Promise(requestAnimationFrame);
     }
-    return nearest;
+    return { clearance: nearest, minimum: tree.r + bodyRadius - 0.001 };
   });
-  assert(clearance >= 1.409 && clearance < 2.0, "tree clearance " + clearance);
+  assert(
+    clearance >= minimum && clearance < 2.0,
+    "tree clearance " + clearance,
+  );
   const final = await position();
   assert.equal(await target(), undefined);
   assert(Math.hypot(final[0] - 13, final[2] + 14) < 0.06);

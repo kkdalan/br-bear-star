@@ -1,5 +1,5 @@
 import { worldScale } from "../config/settings";
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import { touchesRail } from "../world/archipelago/rails";
 import {
   activeLayer,
@@ -13,12 +13,22 @@ import { nearObstacles } from "../world/layout";
 export const bodyRadius = 1.08 * worldScale;
 export const plushSpacing = 2.28 * worldScale;
 
+// The jump passes over rounded heads. Taper contact above shoulder height
+// and restore the normal gap gradually as the feet come back down.
+// Use world Y so the same check works on slopes and raised shop floors.
+function spacing(other: Vector3, feetY?: number) {
+  if (feetY === undefined) return plushSpacing;
+  const above = (feetY - other.y) / worldScale;
+  return plushSpacing * (1 - MathUtils.smoothstep(above, 1.65, 3.16));
+}
+
 type Walkway = (x: number, z: number) => boolean;
 export function free(
   x: number,
   z: number,
   others: readonly Vector3[],
   walkway?: Walkway,
+  feetY?: number,
 ) {
   return (
     (walkway
@@ -28,7 +38,9 @@ export function free(
         nearObstacles(x, z).every(
           (o) => Math.hypot(x - o.x, z - o.z) >= o.r + bodyRadius - 1e-7,
         )) &&
-    others.every((o) => Math.hypot(x - o.x, z - o.z) >= plushSpacing - 1e-7)
+    others.every(
+      (o) => Math.hypot(x - o.x, z - o.z) >= spacing(o, feetY) - 1e-7,
+    )
   );
 }
 
@@ -39,6 +51,7 @@ export function move(
   delta: Vector3,
   others: readonly Vector3[] = [],
   walkway?: Walkway,
+  feetY?: number,
 ) {
   const oldX = p.x,
     oldZ = p.z;
@@ -56,27 +69,28 @@ export function move(
   }
   if (!walkway)
     for (const o of nearObstacles(p.x, p.z)) push(o.x, o.z, o.r + bodyRadius);
-  for (const o of others) push(o.x, o.z, plushSpacing);
-  if (free(p.x, p.z, others, walkway)) return;
+  for (const o of others) push(o.x, o.z, spacing(o, feetY));
+  if (free(p.x, p.z, others, walkway, feetY)) return;
 
   let best = Infinity,
     bestX = oldX,
     bestZ = oldZ;
   const moving = delta.lengthSq() > 0;
   for (const o of others) {
-    if (Math.hypot(p.x - o.x, p.z - o.z) > plushSpacing * 2) continue;
+    const gap = spacing(o, feetY);
+    if (!gap || Math.hypot(p.x - o.x, p.z - o.z) > plushSpacing * 2) continue;
     const angle = Math.atan2(p.z - o.z, p.x - o.x);
     for (let i = 0; i < 180; i++) {
       const a = angle + (Math.PI * i) / 90;
-      const x = o.x + Math.cos(a) * plushSpacing,
-        z = o.z + Math.sin(a) * plushSpacing;
+      const x = o.x + Math.cos(a) * gap,
+        z = o.z + Math.sin(a) * gap;
       const err = (p.x - x) ** 2 + (p.z - z) ** 2;
       if (
         err >= best ||
         (moving && Math.hypot(oldX - x, oldZ - z) > delta.length() + 0.07)
       )
         continue;
-      if (free(x, z, others, walkway)) {
+      if (free(x, z, others, walkway, feetY)) {
         best = err;
         bestX = x;
         bestZ = z;

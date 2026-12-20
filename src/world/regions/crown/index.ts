@@ -1,5 +1,4 @@
 import { centres } from "../../geography/plan";
-import { MathUtils } from "three";
 import type { Region, Point, Footprint } from "../types";
 import { draw } from "./sketch";
 import { telescope } from "./telescope";
@@ -41,15 +40,6 @@ export const crown: Region = {
   z: centres.crown[1],
   r: 35,
   autoJoin: false,
-  vista(x, z, yaw) {
-    const ramp = MathUtils.smoothstep;
-    return (
-      ramp(x, -70, -54) *
-      (1 - ramp(x, -14, -4)) *
-      (1 - ramp(Math.abs(z), 7, 27)) *
-      ramp(-Math.sin(yaw), 0.7, 0.99)
-    );
-  },
   mounds: [[0, 0, 14, 13, 31.5]],
   paving: true,
   signColor: "#674085",

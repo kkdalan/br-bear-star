@@ -195,8 +195,9 @@ export async function checkIslandMap(page) {
 
   for (const [name, from, x, y, z] of [
     ["貝殼海灘", [-4.6, -16.8], -4.6, 0, -20.8],
-    ["風車山丘", [-6, 8], -13, 3.35, 8],
-    ["蜜糖小城", [3, 13], 9, 0, 13],
+    // Start outside the expanded fashion shop, at the foot of the slope.
+    ["風車山丘", [-10.5, 8], -13, 3.35, 8],
+    ["蜜糖小城", [3, 12.2], 9, 0, 12.2],
   ]) {
     await place(...from);
     // Aim the camera along the street in town, away from the shop roofs.
@@ -207,7 +208,7 @@ export async function checkIslandMap(page) {
       orbit.center.set(x, heightAt(x, z) + 1.49, z);
       Object.assign(orbit, {
         yaw: inTown ? -Math.PI / 2 : 0,
-        pitch: 1.05,
+        pitch: inTown ? 0.6 : 1.05,
         zoom: 0.45,
         distance: 20,
       });

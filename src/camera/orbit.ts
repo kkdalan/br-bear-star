@@ -6,9 +6,9 @@ import { activeLayer, walkerRegion } from "../world/archipelago/regions";
 import * as T from "three";
 import { wheelSpeed } from "../config/preferences";
 import { view, worldScale } from "../config/settings";
-import { trees, town, heightAt } from "../world/layout";
-import { pines, regions } from "../world/regions";
-const vistas = regions.filter((r) => r.vista);
+import { town, heightAt } from "../world/layout";
+import { pines } from "../world/regions";
+
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
   center = new T.Vector3(0, 1.47, 0);
@@ -16,14 +16,12 @@ export class Orbit {
   pitch = 0.131;
   zoom = 1;
   distance = view.distance;
-  groupWidth = 4.8;
+  readonly groupWidth = 4.8;
   private lift = 0;
   private jumping = false;
   get scenic() {
     return this.pitch < -0.14 || this.pitch > 1.01;
   }
-  private vista = 0;
-  private openView = 0;
   private skylineTilt = 0;
   cancelDrag: () => void;
   constructor(el: HTMLElement) {
@@ -199,20 +197,6 @@ export class Orbit {
     );
     // Looking away, pitching overhead or zooming close restores free orbit.
     const ramp = T.MathUtils.smoothstep;
-    let framing = 0;
-    if (activeLayer === "surface")
-      for (const r of vistas)
-        framing = Math.max(
-          framing,
-          r.vista!(target.x - r.x, target.z - r.z, this.yaw),
-        );
-    const approach =
-      framing *
-      (1 - overview) *
-      (1 - ramp(this.zoom, 0.65, 1.26)) *
-      (1 - ramp(this.pitch, 0.19, 0.73));
-    this.vista = T.MathUtils.damp(this.vista, approach, 5, dt);
-    const frame = this.vista < 0.001 ? 0 : this.vista;
     const focus = biome
       ? (1 - overview) *
         (1 - ramp(this.zoom, 0.59, 1.08)) *
@@ -232,20 +216,6 @@ export class Orbit {
           (1 - ramp(this.pitch, 0.18, 0.68)) *
           (1 - ramp(this.zoom, 0.97, 1.38))
         : 0;
-    this.openView = T.MathUtils.damp(
-      this.openView,
-      1.07 * cloudView +
-        focus *
-          (biome === "snow"
-            ? 0.85
-            : biome === "cloud"
-              ? 0.67
-              : biome === "lava"
-                ? 1.28
-                : 0.42),
-      6,
-      dt,
-    );
     const tilt =
       biome === "cloud"
         ? (0.256 + 0.04 * ramp(target.z, 5, 29)) *
@@ -274,31 +244,13 @@ export class Orbit {
         ? ramp(target.y, trail.rise - 10, trail.rise) *
           ramp(this.pitch, 0.76, 1.58)
         : 0;
-    // Fit the complete archipelago, including when the view is rotated.
-    const across = Math.abs(Math.cos(this.yaw)),
-      along = Math.abs(Math.sin(this.yaw));
-    const span = Math.max(
-      (201 * across + 120 * along) / cam.aspect,
-      125 * across + 201 * along,
-    );
-    const overhead =
-      ((trail.altitude + trail.rise + 12) *
-        Math.tan(T.MathUtils.degToRad(cam.fov / 2))) /
-      span;
-    const lens = T.MathUtils.lerp(
-      1 / (1 + 0.86 * frame + this.openView + 0.27 * lookUp),
-      overhead,
-      panorama,
-    );
-    if (cam.zoom !== lens) {
-      cam.zoom = lens;
+    // A turn must not reframe the scene. Only explicit zoom changes the
+    // orbit radius. Return to the standard lens after a scripted view.
+    if (cam.zoom !== 1) {
+      cam.zoom = 1;
       cam.updateProjectionMatrix();
     }
-    const pitch = T.MathUtils.lerp(
-      T.MathUtils.clamp(this.pitch + this.lift, -0.035, 1.14),
-      0.14 + 0.64 * this.pitch,
-      frame,
-    );
+    const pitch = T.MathUtils.clamp(this.pitch + this.lift, -0.035, 1.14);
     const offset = new T.Vector3().setFromSphericalCoords(
       1,
       Math.PI / 2 - pitch,
@@ -307,27 +259,7 @@ export class Orbit {
     const fit =
       this.groupWidth /
       (2 * cam.aspect * Math.tan(T.MathUtils.degToRad(cam.fov / 2)));
-    const requested = Math.max(view.distance, fit) / this.zoom;
-    let dist = requested;
-    if (activeLayer === "surface")
-      for (const [x, z] of trees) {
-        const rel = new T.Vector3(x, 0, z).sub(this.center);
-        rel.y = 0;
-        const along = rel.dot(offset);
-        if (
-          along > 0 &&
-          along < dist + 1 &&
-          rel.lengthSq() - along * along < 1.1
-        )
-          dist = Math.min(dist, Math.max(6.6, fit / this.zoom, along - 1));
-      }
-    // Distant obstructions are already culled along the line of sight.
-    dist = T.MathUtils.lerp(dist, requested, wide);
-    dist = T.MathUtils.lerp(
-      dist,
-      T.MathUtils.lerp(15, 31, ramp(target.x, 85, 105)),
-      frame,
-    );
+    const dist = Math.max(view.distance, fit) / this.zoom;
     this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
     cam.position.copy(this.center).addScaledVector(offset, this.distance);
     // Keep the line of sight clear when looking uphill from the foot of the slope.
@@ -337,12 +269,14 @@ export class Orbit {
       const t = i / samples;
       const x = T.MathUtils.lerp(this.center.x, p.x, t),
         z = T.MathUtils.lerp(this.center.z, p.z, t);
-      const floor = heightAt(x, z) + 0.56 + 0.64 * frame;
+      const floor = heightAt(x, z) + 0.56;
       p.y = Math.max(p.y, this.center.y + (floor - this.center.y) / t);
     }
+    // A raised eye on a hillside still orbits at the same distance.
+    p.sub(this.center).setLength(this.distance).add(this.center);
     cam.lookAt(
       this.center.x,
-      this.center.y + this.distance * (frame * 0.297 + this.skylineTilt),
+      this.center.y + this.distance * this.skylineTilt,
       this.center.z,
     );
     // Beyond the comfortable orbit, turn the lens in place. This allows a

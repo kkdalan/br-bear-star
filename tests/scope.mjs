@@ -36,6 +36,26 @@ try {
       Math.abs(pos.x + pos.width + bars.x - p.viewportSize().width) < 1,
     );
     assert.ok(pos.width >= 54);
+    const rows = await p.locator("#vitals .gauge").evaluateAll((gauges) =>
+      gauges.map((row) => {
+        const x = (selector) =>
+          row.querySelector(selector).getBoundingClientRect().left;
+        const size = (selector) =>
+          getComputedStyle(row.querySelector(selector)).fontSize;
+        return [
+          x("b span"),
+          x(".gauge-track"),
+          x(".gauge-num b"),
+          size(".gauge-num b"),
+          size(".gauge-num small"),
+        ];
+      }),
+    );
+    assert.equal(rows.length, 4);
+    for (const row of rows) {
+      assert.deepEqual(row, rows[0]);
+      assert.equal(row[3], row[4]);
+    }
   };
   await alignment();
   await p.setViewportSize({ width: 390, height: 844 });

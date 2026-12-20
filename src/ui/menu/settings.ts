@@ -1,3 +1,4 @@
+import { spells } from "../../combat/magic/catalog";
 import { soundLevels } from "../soundLevels";
 import { readStored, writeStored } from "../../save/storage";
 import {
@@ -48,7 +49,10 @@ function guide() {
     ["狙擊槍 · 開鏡或收鏡", "G / 右鍵"],
     ["開鏡 · 瞄準與縮放", "拖曳 / 滾輪"],
     ["開鏡 · 射擊", "左鍵 / X"],
-    ["魔法杖 · 選火、冰、風、雷", "4 / 5 / 6 / 7"],
+    [
+      "魔法杖 · 選" + spells.map((s) => s.label).join("、"),
+      spells.map((s) => s.key).join(" / "),
+    ],
     ["魔法杖 · 施法（消耗 MP）", "X"],
     ["飛行魔法 · 起飛 / 降落", "R"],
     ["飛行上升 / 下降", keyLabel(layout.jump) + " / " + keyLabel(layout.sit)],

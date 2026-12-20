@@ -1,9 +1,9 @@
 import { MathUtils, Vector3 } from "three";
-import type { Actor } from "../characters/controller";
-import { free } from "../physics/move";
-import { heightAt } from "../world/layout";
-import { seaLevel } from "../world/regions/lagoon/basin";
-import { audio } from "../audio/gameAudio";
+import type { Actor } from "../../characters/controller";
+import { free } from "../../physics/move";
+import { heightAt } from "../../world/layout";
+import { seaLevel } from "../../world/regions/lagoon/basin";
+import { audio } from "../../audio/gameAudio";
 
 const duration = 0.37;
 const ease = (t: number) => MathUtils.smootherstep(t, 0, 0.3);

@@ -526,7 +526,7 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
     c.font = '500 22px "PingFang TC", sans-serif';
     c.fillStyle = "#414d4e";
     for (const [x, y, name, a] of [
-      [274, 337, "西  風  洋", 0.31],
+      [114, 354, "西  風  洋", 0.13],
       [591, 167, "北  風  海  峽", -0.13],
       [1093, 841, "南  方  珊  瑚  海", -0.13],
     ] as const) {

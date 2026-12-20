@@ -1,10 +1,10 @@
-import type { Supplies } from "../items/supplies";
-import { rangedFor, type Ranged } from "../items/ranged";
+import type { Supplies } from "../../items/supplies";
+import { rangedFor, type Ranged } from "./catalog";
 import * as T from "three";
-import type { Friend } from "../characters/friends";
-import type { Vitals } from "../characters/vitals";
-import { drawBow } from "../items/props";
-import { audio } from "../audio/gameAudio";
+import type { Friend } from "../../characters/friends";
+import type { Vitals } from "../../characters/vitals";
+import { drawBow } from "../../items/props";
+import { audio } from "../../audio/gameAudio";
 
 type Release = (spec: Ranged, tip: T.Vector3, loaded?: T.Object3D) => void;
 const S = T.MathUtils.smoothstep;
@@ -21,10 +21,15 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
   const dir = new T.Vector3(),
     pose = new T.Quaternion(),
     aim = new T.Euler();
+  function requirement(spec: Ranged) {
+    if (!supplies.count(spec.ammo))
+      return spec.label + "用完了，請到武器屋補充";
+    if (vitals.sp < spec.sp) return "射擊需要 " + spec.sp + " SP";
+  }
   function cancel() {
     if (!weapon) return;
     if (round) round.visible = supplies.count(weapon.ammo) > 0;
-    if (grip && weapon.id === "bow") drawBow(grip, 0);
+    if (grip && weapon.kind === "bow") drawBow(grip, 0);
     f.wardrobe.restoreGrip();
     weapon = launch = grip = muzzle = round = undefined;
   }
@@ -33,20 +38,16 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
       return !!weapon;
     },
     cancel,
+    requirement,
     syncLoad() {
       if (weapon) return;
-      const hand = f.wardrobe.current.hand;
-      if (hand !== "bow" && hand !== "rocket") return;
+      const spec = rangedFor(f.wardrobe.current.hand);
+      if (!spec) return;
       const prop = f.wardrobe.grip?.getObjectByName("loaded");
-      if (prop) prop.visible = supplies.count(rangedFor(hand)!.ammo) > 0;
+      if (prop) prop.visible = supplies.count(spec.ammo) > 0;
     },
     begin(spec: Ranged, shoot: Release, aimed = false) {
-      if (
-        weapon ||
-        f.wardrobe.current.hand !== spec.id ||
-        vitals.sp < spec.sp ||
-        !supplies.count(spec.ammo)
-      )
+      if (weapon || f.wardrobe.current.hand !== spec.id || requirement(spec))
         return false;
       grip = f.wardrobe.grip;
       muzzle = grip?.getObjectByName("muzzle");
@@ -56,7 +57,7 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
       fired = 0;
       weapon = spec;
       launch = shoot;
-      if (spec.id === "bow") audio.bowDraw();
+      if (spec.kind === "bow") audio.bowDraw();
       return true;
     },
     update(dt: number) {
@@ -64,8 +65,8 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
       const { id, release, cycle, rounds, kick } = weapon;
       if (f.wardrobe.current.hand !== id || !grip.parent) return cancel();
       age += dt;
-      const bow = id === "bow",
-        small = id === "pistol",
+      const bow = weapon.kind === "bow",
+        small = weapon.kind === "pistol",
         scoped = "scope" in weapon;
       const last = release + (rounds - 1) * interval;
       const hold =

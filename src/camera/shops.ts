@@ -90,7 +90,8 @@ export function storeCamera(
   );
   frameLens(
     cam,
-    Math.hypot(reach, y - height),
+    // Wall clearance limits position only. Do not zoom out to compensate.
+    radius,
     1.69 + 0.87 * wide - 0.81 * close,
   );
 }

@@ -1,56 +1,8 @@
 import * as T from "three";
-import type { Friend } from "../characters/friends";
-import type { Vitals } from "../characters/vitals";
-import { glow } from "./spellArt";
-
-// The numbers for the first tier are shared by the HUD, casting and collision.
-export const spells = [
-  {
-    id: "fire",
-    name: "火球",
-    key: "4",
-    mp: 8,
-    range: 12,
-    damage: 30,
-    speed: 17,
-    radius: 0.35,
-    color: 0xff5b19,
-  },
-  {
-    id: "ice",
-    name: "冰錐",
-    key: "5",
-    mp: 10,
-    range: 9,
-    damage: 22,
-    speed: 13,
-    radius: 0.52,
-    color: 0xbbe9f0,
-  },
-  {
-    id: "wind",
-    name: "龍捲風",
-    key: "6",
-    mp: 12,
-    range: 10,
-    damage: 24,
-    speed: 10,
-    radius: 0.87,
-    color: 0x15e3aa,
-  },
-  {
-    id: "thunder",
-    name: "雷電",
-    key: "7",
-    mp: 15,
-    range: 14,
-    damage: 40,
-    speed: 95,
-    radius: 0.26,
-    color: 0xb77aff,
-  },
-] as const;
-export type Spell = (typeof spells)[number];
+import type { Friend } from "../../characters/friends";
+import type { Vitals } from "../../characters/vitals";
+import { glow } from "../core/glow";
+import { spells, type Spell } from "./catalog";
 export type Launch = (spell: Spell, tip: T.Vector3) => void;
 
 const release = 0.27;
@@ -65,6 +17,10 @@ export function wandCast(f: Friend, vitals: Vitals) {
   const pose = new T.Quaternion();
   const aim = new T.Vector3();
   const up = new T.Vector3(0, 1, 0);
+  function requirement() {
+    if (vitals.mp < selected.mp)
+      return selected.name + "需要 " + selected.mp + " MP";
+  }
   function cancel() {
     if (!casting) return;
     charge.removeFromParent();
@@ -82,12 +38,9 @@ export function wandCast(f: Friend, vitals: Vitals) {
       selected = spell;
     },
     cancel,
+    requirement,
     begin(shoot: Launch) {
-      if (
-        casting ||
-        f.wardrobe.current.hand !== "wand" ||
-        vitals.mp < selected.mp
-      )
+      if (casting || f.wardrobe.current.hand !== "wand" || requirement())
         return false;
       wand = f.root.getObjectByName("held-wand");
       if (!wand) return false;

@@ -520,7 +520,7 @@ export function held(id: Weapon) {
   else model.rotation.set(0.82, 2.14, 0.21);
   return model;
 }
-export function ammoModel(id: import("./ranged").Ranged["id"]) {
+export function ammoModel(id: import("../combat/ranged/catalog").Ranged["id"]) {
   const bundle = new T.Group();
   if (id === "bow" || id === "rocket") {
     const shot = prop(id).getObjectByName("loaded")!;

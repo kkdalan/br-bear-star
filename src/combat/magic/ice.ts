@@ -1,0 +1,22 @@
+export const ice = {
+  id: "ice",
+  name: "冰錐",
+  key: "5",
+  mp: 10,
+  range: 9,
+  damage: 22,
+  speed: 13,
+  radius: 0.52,
+  color: 0xbbe9f0,
+
+  label: "冰",
+  icon: "M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M4 11l4-1-1-4m10 12-1-4 4-1M3 17 21 7M4 13l4 1-1 4m10-12-1 4 4 1",
+  code: "Digit5",
+  element: "ice",
+  trajectory: "ground",
+  groundOffset: 0,
+  columnHeight: 1.42,
+  freeze: 1.45,
+  push: 0.08,
+  linger: 0.71,
+} as const;

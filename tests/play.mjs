@@ -222,14 +222,20 @@ try {
     game.actors[0].pos.set(4, 0, -5);
   });
   await page.keyboard.down("w");
-  // The new head clearance is wider than the old foot-only radius.
+  // Check actual head clearance in world units on each side of contact.
   const stopZ = await page.evaluate(async () => {
-    const { bodyRadius } = await import("/src/physics/move.ts");
+    const { free } = await import("/src/physics/move.ts");
+    const { worldScale } = await import("/src/config/settings.ts");
     const { activeObstacles } = await import("/src/world/layout.ts");
     const trunk = activeObstacles().find((o) => o.x === 6 && o.z === -7);
-    return trunk.z + trunk.r + bodyRadius;
+    const contact = trunk.z + trunk.r + 1.08 * worldScale;
+    if (
+      free(trunk.x, contact - 0.01, []) ||
+      !free(trunk.x, contact + 0.01, [])
+    )
+      throw Error("incorrect clearance at tree");
+    return contact;
   });
-  assert(stopZ >= -5.65);
   await page.waitForFunction((z) => game.actors[1].pos.z <= z + 0.015, stopZ);
   await page.waitForTimeout(490);
   const treeContact = await page.evaluate(() => [

@@ -1,14 +1,13 @@
-import { rifleScope } from "./camera/scope";
-import { rangedFor } from "./items/ranged";
-import { spells } from "./animation/spells";
-import { spellBar } from "./ui/spellBar";
+import { rifleScope } from "./combat/ranged/aiming";
+import { combatControls } from "./combat/core/controls";
+import { combatHud } from "./ui/combatHud";
 import { view } from "./config/settings";
-import { encounter } from "./animation/encounter";
+import { encounter } from "./combat/core/encounter";
 import { recovery } from "./animation/recovery";
 import { contents } from "./items/inventory";
 import { flightStars } from "./animation/flightStars";
 import { vitalHud } from "./ui/vitals";
-import { attackCost, flightCost, jumpCost } from "./characters/vitals";
+import { flightCost, jumpCost } from "./characters/vitals";
 import { footprints } from "./render/footprints";
 import { starFlight } from "./animation/starFlight";
 import { placePortal } from "./animation/portal";
@@ -87,41 +86,28 @@ function stationary() {
     .map((a) => a.pos);
 }
 let others = stationary();
-// Frame nearby friends together. Zooming in or walking away isolates the selection.
+// Keep the opening group portrait centred until the player leaves the
+// starting patch. Camera rotation never affects this point or the lens.
 function cameraTarget() {
-  const focus = actors[active].pos,
-    center = focus.clone();
-  if (actors[active].onCloud || actors[active].magic) {
-    orbit.groupWidth = 4.8;
-    return center;
-  }
-  // Keep both combatants in view without rotating the movement controls.
-  const foe = enemy.target;
-  if (foe?.hp && foe.root.visible && !actors[active].magic) {
-    const d = foe.root.position.distanceTo(focus);
-    const weight =
-      (1 - T.MathUtils.smoothstep(orbit.zoom, 1.1, 1.7)) *
-      (1 - T.MathUtils.smoothstep(d, 5, 8));
-    orbit.groupWidth = 4.8 + weight * Math.min(4, d * 0.85);
-    return center.lerp(foe.root.position, 0.43 * weight);
-  }
-  let total = 1,
-    neighbours = 0;
-  const groupWeight = 1 - T.MathUtils.smoothstep(orbit.zoom, 1, 1.62);
+  const hero = actors[active];
+  if (hero.layer !== "surface" || hero.magic || hero.onCloud || !others.length)
+    return hero.pos;
+  const weight =
+    (1 -
+      T.MathUtils.smoothstep(Math.hypot(hero.pos.x, hero.pos.z), 2.15, 4.5)) *
+    (1 - T.MathUtils.smoothstep(orbit.zoom, 1, 1.6));
+  if (!weight) return hero.pos;
+  const center = hero.pos.clone();
+  let count = 1;
   for (const p of others) {
-    // Keep a running or jumping plush in frame as it approaches the camera.
-    const dx = focus.x - p.x,
-      dz = focus.z - p.z;
-    const depth = dx * Math.sin(orbit.yaw) + dz * Math.cos(orbit.yaw);
-    const d = Math.hypot(dx, dz, Math.max(0, depth) * 1.25);
-    const weight = groupWeight * (1 - T.MathUtils.smoothstep(d, 4.25, 6.25));
-    center.addScaledVector(p, weight);
-    total += weight;
-    neighbours += weight;
+    const w =
+      weight * (1 - T.MathUtils.smoothstep(Math.hypot(p.x, p.z), 2.15, 4.5));
+    center.addScaledVector(p, w);
+    count += w;
   }
-  orbit.groupWidth = 4.8 + 2.28 * T.MathUtils.smoothstep(neighbours, 1, 2);
-  return center.multiplyScalar(1 / total);
+  return center.multiplyScalar(1 / count);
 }
+
 const journal = new Journal();
 function showLayer(resetCamera = false) {
   const hero = actors[active];
@@ -332,25 +318,7 @@ function action(k: string) {
   }
   if (travel.busy) return;
   if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
-  if (scope.active && k === "Escape") return scope.close();
-  if (
-    scope.active &&
-    [
-      "Tab",
-      "KeyP",
-      "KeyF",
-      "KeyT",
-      "KeyV",
-      "KeyZ",
-      "KeyC",
-      "KeyR",
-      "jump",
-      "sit",
-      "wave",
-      "eat",
-    ].includes(k)
-  )
-    scope.close();
+  if (combatInput.dismissScope(k)) return;
   if (k === "Escape") {
     if (map.open) {
       audio.page();
@@ -373,34 +341,8 @@ function action(k: string) {
     } else statusHud.notify("按休息鍵起床");
     return;
   }
-  if ((enemy.locked || actors[active].dodge.busy) && k !== "Tab") return;
-  if (k === "KeyC") {
-    const a = actors[active];
-    a.guard.start(a);
-    if (a.guard.held) {
-      walk.cancel();
-      enemy.aim(a);
-    }
-    return;
-  }
-  if (k === "KeyZ") {
-    const a = actors[active];
-    if (a.dodge.start(a, input(orbit.yaw, a.abilities))) walk.cancel();
-    return;
-  }
-  if (actors[active].guard.held && k !== "Tab") return;
-  if (k === "KeyG") {
-    const actor = actors[active];
-    scope.toggle(actor);
-    if (scope.active) {
-      walk.cancel();
-      cancelPointer();
-      orbit.cancelDrag();
-      actor.velocity.setScalar(0);
-      actor.wave = 0;
-    }
-    return;
-  }
+  const actor = actors[active];
+  if (combatInput.handle(k, actor)) return;
   if (k === "KeyF") {
     if (stores.openShop()) return;
     actors[active].combat.cancel();
@@ -420,53 +362,8 @@ function action(k: string) {
     const i = Number(k.slice(5)) - 1;
     if (Number.isInteger(i) && i >= 0 && i < actors.length)
       return selectActor(i);
-    const spell = spells.find((s) => k === "Digit" + s.key);
-    if (spell) {
-      const hero = actors[active];
-      if (hero.model.wardrobe.current.hand !== "wand")
-        return statusHud.notify("請先在行李 → 裝備中拿起魔法杖");
-      hero.combat.wand.select(spell);
-      audio.tap();
-    }
-    return;
   }
-  const actor = actors[active];
-  if (k === "KeyX") {
-    if (actor.airborne || actor.afloat || actor.eating.kind) return;
-    const weapon = rangedFor(actor.model.wardrobe.current.hand);
-    if (weapon) {
-      if (actor.combat.busy) return;
-      if (stores.inside || actor.layer !== "surface" || actor.onCloud)
-        return statusHud.notify("請在戶外地面射擊");
-      if (!actor.supplies.count(weapon.ammo))
-        return statusHud.notify(weapon.label + "用完了，請到武器屋補充");
-      if (actor.vitals.sp < weapon.sp)
-        return statusHud.notify("射擊需要 " + weapon.sp + " SP");
-      if (!enemy.shoot(actor, scope.ray())) return;
-      scope.recoil();
-    } else if (actor.model.wardrobe.current.hand === "wand") {
-      if (actor.combat.busy) return;
-      if (stores.inside || actor.layer !== "surface" || actor.onCloud)
-        return statusHud.notify("請在戶外地面施放攻擊魔法");
-      const { selected } = actor.combat.wand;
-      if (actor.vitals.mp < selected.mp)
-        return statusHud.notify(selected.name + "需要 " + selected.mp + " MP");
-      if (!enemy.cast(actor)) return;
-    } else {
-      const attack = actor.combat.press();
-      if (attack === "tired") {
-        statusHud.notify("攻擊需要 " + attackCost + " SP");
-        return;
-      }
-      if (!attack) return;
-      enemy.aim(actor);
-    }
-    walk.cancel();
-    actor.sitting = false;
-    actor.wave = 0;
-    actor.velocity.setScalar(0);
-    return;
-  }
+  if (combatInput.selectSpell(k, actor) || k.startsWith("Digit")) return;
   if (k === "sit" || k === "wave") actor.combat.cancel();
   if (k === "KeyR") {
     if (actor.magic) {
@@ -525,11 +422,23 @@ const rescue = recovery();
 const select = hud(action);
 const statusHud = vitalHud();
 const scope = rifleScope(canvas, orbit, action);
-const showSpells = spellBar(action);
+const updateCombatHud = combatHud(action, scope, statusHud);
 const stars = flightStars();
 const enemy = encounter(scene, orbit.camera, (message) =>
   statusHud.notify(message),
 );
+const combatInput = combatControls({
+  enemy,
+  scope,
+  notify: (message) => statusHud.notify(message),
+  inside: () => !!stores.inside,
+  direction: (actor) => input(orbit.yaw, actor.abilities),
+  stopWalking: () => walk.cancel(),
+  cancelDrag: () => {
+    cancelPointer();
+    orbit.cancelDrag();
+  },
+});
 const shortcuts = shortcutPanel(stopInput, resize);
 const updateWatch = watchDisplay(clock);
 const pauseMenu = gameMenu({
@@ -639,12 +548,7 @@ function resize() {
   renderer.setPixelRatio(renderScale(devicePixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   orbit.camera.aspect = innerWidth / innerHeight;
-  // Widen the vertical field in portrait mode, keeping the camera in front of the shops.
-  orbit.camera.fov = T.MathUtils.clamp(
-    T.MathUtils.radToDeg(2 * Math.atan(0.367 / orbit.camera.aspect)),
-    31,
-    81,
-  );
+  // Resize the viewport without changing the lens.
   orbit.camera.updateProjectionMatrix();
   if (title.open) title.resize(orbit.camera.aspect);
   else if (paused()) draw(orbit.camera);
@@ -865,35 +769,11 @@ function frame(now: number) {
     dt,
     hero.magic ? (hero.magic.landing ? "land" : "glide") : undefined,
   );
-  const armed =
-    !hero.magic &&
-    !hero.afloat &&
-    !hero.sleeping &&
-    !travel.busy &&
-    !stores.inside &&
-    hero.layer === "surface" &&
-    !hero.onCloud;
-  const hand = armed ? hero.model.wardrobe.current.hand : undefined;
-  scope.update(
+  updateCombatHud(
     hero,
-    !!hand &&
-      !hero.airborne &&
-      !hero.eating.kind &&
-      !hero.sitting &&
-      !hero.dodge.busy &&
-      !hero.guard.held &&
-      !enemy.locked &&
-      !stores.busy &&
-      !rescue.active,
     dt,
-  );
-  showSpells(
-    hand === "wand" ? hero.combat.wand.selected : undefined,
-    hero.vitals.mp,
-  );
-  statusHud.ammunition(
-    rangedFor(hero.model.wardrobe.current.hand),
-    hero.supplies,
+    !travel.busy && !stores.inside,
+    !enemy.locked && !stores.busy && !rescue.active,
   );
   stars(hero);
   trackPaws(hero, time, dt, travel.busy);
@@ -952,7 +832,7 @@ function frame(now: number) {
     orbit.camera,
   );
   const viewCamera = scope.active ? scope.camera : orbit.camera;
-  updateOcclusion(scenery, orbit.camera, orbit.center, hero.pos, dt);
+  updateOcclusion(scenery, viewCamera, orbit.center, hero.pos, dt);
   light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
   landscape(viewCamera);
   const cam = viewCamera.position;
