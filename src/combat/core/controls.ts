@@ -68,17 +68,18 @@ export function combatControls({
     return;
   }
   function handle(k: string, a: Actor) {
-    if ((enemy.locked || a.dodge.busy) && k !== "Tab") return true;
+    if (enemy.locked && k !== "Tab") return true;
+    if (k === "KeyZ" || k === "padDodge") {
+      if (a.dodge.start(a, direction(a), k === "padDodge")) stopWalking();
+      return true;
+    }
+    if (a.dodge.busy && k !== "Tab") return true;
     if (k === "KeyC") {
       a.guard.start(a);
       if (a.guard.held) {
         stopWalking();
         enemy.aim(a);
       }
-      return true;
-    }
-    if (k === "KeyZ" || k === "padDodge") {
-      if (a.dodge.start(a, direction(a), k === "padDodge")) stopWalking();
       return true;
     }
     if (a.guard.held && k !== "Tab") return true;

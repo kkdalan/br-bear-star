@@ -9,11 +9,14 @@ import { dodgeTrail } from "../../animation/dashWind";
 
 const up = new Vector3(0, 1, 0);
 const duration = 0.37;
+const bufferWindow = 0.16;
+type DodgeInput = { stick: Vector3; yaw: number };
 const ease = (t: number) => MathUtils.smootherstep(t, 0, 0.3);
 const launch = 0.045,
   landing = 0.26;
 const dashEase = (t: number) => MathUtils.smoothstep(t, launch, landing);
 export function dodge() {
+  let queued: { input: DodgeInput; allowDash: boolean } | undefined;
   let trail: ReturnType<typeof dodgeTrail> | undefined;
   let reduced = false,
     dash = false,
@@ -31,14 +34,18 @@ export function dodge() {
       return elapsed < 0.24;
     },
     cancel() {
+      queued = undefined;
       trail?.clear();
       elapsed = duration;
     },
-    start(
-      a: Actor,
-      { stick, yaw }: { stick: Vector3; yaw: number },
-      allowDash = false,
-    ) {
+    start(a: Actor, input: DodgeInput, allowDash = false) {
+      if (elapsed < duration) {
+        // Only a backflip can queue one follow-up. Keep the direction at press time.
+        if (!retreat || elapsed < duration - bufferWindow) return false;
+        queued = { input, allowDash };
+        return true;
+      }
+      const { stick, yaw } = input;
       if (
         recovery > 0 ||
         a.airborne ||
@@ -67,7 +74,7 @@ export function dodge() {
       a.velocity.setScalar(0);
       a.guard.release();
       elapsed = 0;
-      recovery = 0.63;
+      recovery = retreat ? 0 : 0.63;
       reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!reduced) (trail ??= dodgeTrail(a.model)).start(dir, dash);
       if (dash) audio.dash();
@@ -100,6 +107,11 @@ export function dodge() {
         front = dir.z * Math.cos(yaw) + dir.x * Math.sin(yaw);
       if (elapsed >= duration) {
         trail?.clear();
+        if (queued) {
+          const next = queued;
+          queued = undefined;
+          this.start(a, next.input, next.allowDash);
+        }
         return;
       }
       if (retreat) {
