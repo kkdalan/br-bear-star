@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from "three";
+import { foot } from "../../characters/feet";
 import type { Actor } from "../../characters/controller";
 import { free } from "../../physics/move";
 import { heightAt } from "../../world/layout";
@@ -143,8 +144,10 @@ export function dodge() {
         }
         return;
       }
-      const spring = kind === "dog" ? 0.33 : kind === "cat" ? 0.15 : 0.063;
-      const twist = kind === "cat" ? 1.19 : kind === "dog" ? 0.34 : 0.52;
+      const spring =
+        dash || kind === "dog" ? 0.33 : kind === "cat" ? 0.15 : 0.063;
+      const twist =
+        dash || kind === "dog" ? 0.34 : kind === "cat" ? 1.19 : 0.52;
       // Keep the hips low on a planted step and let the shoulders and head follow.
       f.body.position.y +=
         spring * p * p - 0.051 * Math.sin(Math.PI * Math.min(1, t * 4));
@@ -178,6 +181,17 @@ export function dodge() {
         f.body.position.y = MathUtils.lerp(f.body.position.y, 1.36, dive);
         f.body.rotation.set(pitch, spin, 0);
         f.head.rotation.set(-0.38 * dive, 0, 0);
+        if (kind === "cat") {
+          // Centre the skull, hips and actual paw pads (offset from their joints).
+          f.head.position.z *= 1 - dive;
+          f.head.rotation.x *= 1 - dive;
+          const hip = (f.legs[0].position.y + f.legs[1].position.y) * 0.5;
+          for (const leg of f.legs)
+            leg.position.y = MathUtils.lerp(leg.position.y, hip, dive);
+          // Stream the long tail toward the feet instead of sweeping across the roll axis.
+          f.tail.rotation.y *= 1 - dive;
+          f.tail.rotation.x = MathUtils.lerp(f.tail.rotation.x, -1.55, dive);
+        }
         for (let i = 0; i < 2; i++) {
           const arm = f.arms[i],
             leg = f.legs[i];
@@ -188,7 +202,11 @@ export function dodge() {
             dive,
           );
           leg.rotation.x *= 1 - dive;
-          leg.position.z *= 1 - dive;
+          leg.position.z = MathUtils.lerp(
+            leg.position.z,
+            kind === "cat" ? -foot.forward * leg.scale.z : 0,
+            dive,
+          );
         }
       } else {
         // Lead with the gaze and tuck the feet through the middle of the turn.
