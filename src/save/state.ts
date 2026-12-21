@@ -1,3 +1,10 @@
+import { behindVines } from "../world/thicket";
+import {
+  chapter,
+  guardian,
+  insideHollow,
+  restoreChapter,
+} from "../world/chapter";
 import type { Counts } from "../items/supplies";
 import type { SavedVitals } from "../characters/vitals";
 import type { Loadout } from "../items/wardrobe";
@@ -16,6 +23,8 @@ import type { Actor } from "../characters/controller";
 
 type Position = [number, number, number];
 type Save = {
+  chapterStep?: number;
+  crossedHollow?: boolean;
   active: string;
   points: Record<string, Position>;
   names?: Record<string, string>;
@@ -133,6 +142,8 @@ export function save(
     writeStored(
       "island.v2",
       JSON.stringify({
+        chapterStep: chapter.step,
+        crossedHollow: chapter.crossed,
         continents: 1,
         longTrails: true,
         windingTrail: true,
@@ -169,6 +180,7 @@ export function restore(
   startOver = false,
 ) {
   const data = startOver ? undefined : read();
+  restoreChapter(data?.chapterStep, data?.crossedHollow);
   clock.restore(data?.minutes, data?.watchPinned);
   journal.restore(data?.explored, data?.gridRadius, data?.otherPages);
   const groups: Record<Layer, Vector3[]> = {
@@ -202,7 +214,17 @@ export function restore(
       useLayer(actor.layer);
       if (spot) {
         const { point } = spot;
-        pos.set(point[0], 0, point[1]);
+        // Only migrate pre-story saves. A current save can legitimately
+        // be inside the vines after a portal trip before the guardian fight.
+        if (
+          data?.chapterStep === undefined &&
+          actor.layer === "surface" &&
+          !chapter.crossed &&
+          behindVines(point[0], point[1]) &&
+          !insideHollow(point[0], point[1])
+        )
+          pos.set(guardian.x, 0, guardian.z + 16);
+        else pos.set(point[0], 0, point[1]);
         model.root.rotation.y = point[2];
       }
       if (!saved) {

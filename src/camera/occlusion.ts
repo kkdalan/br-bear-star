@@ -1,8 +1,9 @@
-import { Box3, Object3D, PerspectiveCamera, Vector3 } from "three";
+import { Box3, Object3D, PerspectiveCamera, Ray, Vector3 } from "three";
 
 const behindEye = new WeakSet<Object3D>();
-// Only the obstruction that contains the virtual eye belongs behind the
-// lens. Clip its exterior as a unit, never the street or the other actors.
+// Clip each exterior as a unit, never the street or the other actors.
+const ray = new Ray(),
+  hit = new Vector3();
 function clipExterior(object: Object3D, clipped: boolean) {
   if (clipped === behindEye.has(object)) return;
   if (clipped) behindEye.add(object);
@@ -25,15 +26,26 @@ export function updateOcclusion(
   // Do not clip a shop beside the character or a building in an overhead view.
   const portrait =
     Math.hypot(center.x, center.z) < 3 && cam.position.y < center.y + 2;
+  const distanceSq = cam.position.distanceToSquared(center);
+  ray.origin.copy(cam.position);
+  ray.direction.subVectors(center, cam.position).normalize();
   for (const object of scenery) {
-    const { volumes, cutaway } = object.userData.occluder;
+    const { volumes, cutaway, sightline } = object.userData.occluder;
     if (!volumes) continue;
     const indoor = cutaway?.(actor, dt);
     const clipped =
       !indoor &&
       (volumes as Box3[]).some((box) => {
-        if (box.containsPoint(center) || cam.position.y > box.max.y)
-          return false;
+        if (box.containsPoint(center)) return false;
+        // The court is enclosed. A wall can hide the entire fight even
+        // with the camera well beyond it or just above its parapet.
+        if (
+          sightline &&
+          ray.intersectBox(box, hit) &&
+          hit.distanceToSquared(cam.position) < distanceSq
+        )
+          return true;
+        if (cam.position.y > box.max.y) return false;
         const gap = box.distanceToPoint(cam.position);
         // In the narrow passage between shops allow the width of the
         // opening group portrait. Distant buildings can still block the view.

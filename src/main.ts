@@ -1,3 +1,8 @@
+import { flightLearned } from "./characters/abilities";
+import { trialSpawns } from "./combat/enemies/trials";
+import { adventure } from "./world/adventure";
+import { forestSpawns } from "./combat/enemies/woodland";
+import { defaultSpawns } from "./combat/enemies/spawn";
 import { rifleScope } from "./combat/ranged/aiming";
 import { combatControls } from "./combat/core/controls";
 import { combatHud } from "./ui/combatHud";
@@ -7,7 +12,7 @@ import { recovery } from "./animation/recovery";
 import { contents } from "./items/inventory";
 import { flightStars } from "./animation/flightStars";
 import { vitalHud } from "./ui/vitals";
-import { flightCost, jumpCost } from "./characters/vitals";
+import { flightCost } from "./characters/vitals";
 import { footprints } from "./render/footprints";
 import { starFlight } from "./animation/starFlight";
 import { placePortal } from "./animation/portal";
@@ -253,7 +258,7 @@ document.addEventListener("visibilitychange", () => {
 });
 function selectActor(index: number) {
   scope.close();
-  if (travel.busy || stores.busy) return;
+  if (travel.busy || stores.busy || story.busy) return;
   walk.cancel();
   if (index !== active) {
     clearSwim();
@@ -278,6 +283,7 @@ function selectActor(index: number) {
   select(active);
 }
 const map = islandMap(
+  scene,
   () => action("Escape"),
   journal,
   actors,
@@ -318,7 +324,7 @@ function action(k: string) {
   if (stores.busy || stores.open) return;
   if (k === "liftGuard") return actors[active].guard.lift();
   if (k === "releaseGuard") return actors[active].guard.release();
-  if (rescue.active) return;
+  if (rescue.active || story.busy) return;
   if (entrance) {
     if (k === "Escape") {
       entrance.dispose();
@@ -354,6 +360,11 @@ function action(k: string) {
   const actor = actors[active];
   if (combatInput.handle(k, actor)) return;
   if (k === "KeyF") {
+    if (story.interact()) {
+      walk.cancel();
+      stopInput();
+      return;
+    }
     if (stores.openShop()) return;
     actors[active].combat.cancel();
     return travel.interact();
@@ -380,6 +391,7 @@ function action(k: string) {
       actor.magic.landing = true;
       return;
     }
+    if (!flightLearned()) return;
     if (actor.submerged || actor.onCloud) {
       statusHud.notify(actor.submerged ? "先浮出水面再起飛" : "走下雲梯再起飛");
       return;
@@ -419,8 +431,6 @@ function action(k: string) {
   }
   if (k === "jump") {
     if (actor.jump()) actor.sitting = false;
-    else if (!actor.airborne && actor.vitals.sp < jumpCost)
-      statusHud.notify("跳躍需要 " + jumpCost + " SP");
   }
   if (k === "KeyV") {
     orbit.yaw = 0;
@@ -436,10 +446,26 @@ orbit.camera.layers.enable(mirrorLayer);
 scope.camera.layers.enable(mirrorLayer);
 const updateCombatHud = combatHud(action, scope, statusHud);
 const stars = flightStars();
-const enemy = encounter(scene, orbit.camera, (message, coins) => {
-  statusHud.notify(message, coins);
-  if (coins) saveTrip();
-});
+const story = adventure(
+  scene,
+  actors,
+  () => actors[active],
+  saveTrip,
+  (text) => statusHud.notify(text),
+  clock,
+  orbit,
+  () => action("KeyF"),
+);
+const enemy = encounter(
+  scene,
+  orbit.camera,
+  (message, coins) => {
+    statusHud.notify(message, coins);
+    if (coins) saveTrip();
+  },
+  [...defaultSpawns(), ...forestSpawns(), ...trialSpawns()],
+  story,
+);
 const combatInput = combatControls({
   enemy,
   scope,
@@ -584,6 +610,23 @@ function frame(now: number) {
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);
   last = now;
+  if (!title.open) {
+    const guardian = enemy.pack.find(
+      (m) => (m.guardian || m.trialStep) && m.targetable && m.root.visible,
+    );
+    story.tick(
+      time,
+      dt,
+      !paused() && !travel.busy && !stores.inside && !document.hidden,
+      guardian?.maxHP
+        ? {
+            hp: guardian.hp / guardian.maxHP,
+            name: guardian.root.name,
+            at: guardian.root.position,
+          }
+        : undefined,
+    );
+  }
   audio.background(actors[active], clock.minutes, !title.open && paused());
   if (title.open) {
     time += dt;
@@ -653,6 +696,7 @@ function frame(now: number) {
   if (dir.lengthSq() > 0.001) scope.close();
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
   if (
+    story.busy ||
     stores.busy ||
     hero.sleeping ||
     hero.combat.busy ||
@@ -664,13 +708,7 @@ function frame(now: number) {
     dir.setScalar(0);
     hero.velocity.setScalar(0);
   }
-  if (!travel.busy && !hero.magic) {
-    const { walk, run } = hero.abilities;
-    dir.clampLength(0, walk + (run - walk) * hero.vitals.pace);
-  }
-  const sprint = dir.length() > hero.abilities.walk + 0.05;
-  const wasSwimming = hero.afloat;
-  const diving = wasSwimming && swimAxis() < 0;
+  if (!travel.busy && !hero.magic) dir.clampLength(0, hero.abilities.run);
   if (!travel.busy) rescue.remember(hero);
   const wasFlying = !!hero.magic;
   const startX = hero.pos.x,
@@ -747,9 +785,6 @@ function frame(now: number) {
   if (!travel.busy && !wasFlying && !hero.sleeping) {
     const moving =
       Math.hypot(hero.pos.x - startX, hero.pos.z - startZ) > 0.1 * dt;
-    const effort =
-      (sprint && moving && !hero.airborne ? (wasSwimming ? 5 : 4) : 0) +
-      (diving ? 2 : 0);
     hero.vitals.tick(
       dt,
       !moving &&
@@ -759,7 +794,6 @@ function frame(now: number) {
         !hero.eating.kind &&
         !swimAxis(),
       hero.restPose,
-      effort,
     );
   }
   if (!travel.busy && dir.lengthSq() > 0.001) {
@@ -778,7 +812,9 @@ function frame(now: number) {
       if (item) statusHud.notify("探索補給　" + item.name + " +1", gain);
     }
   }
-  if (travel.busy || stores.inside) enemy.reset();
+  story.pose();
+  if (story.busy && scope.active) scope.close();
+  if (travel.busy || stores.inside || story.busy) enemy.reset();
   else {
     enemy.tick(hero, dt, others);
     if (enemy.locked) walk.cancel();
@@ -798,7 +834,7 @@ function frame(now: number) {
   updateCombatHud(
     hero,
     dt,
-    !travel.busy && !stores.inside,
+    !travel.busy && !stores.inside && !story.busy,
     !enemy.locked && !stores.busy && !rescue.active,
   );
   stars(hero);
@@ -868,6 +904,7 @@ function frame(now: number) {
   );
   const viewCamera = scope.active ? scope.camera : orbit.camera;
   updateOcclusion(scenery, viewCamera, orbit.center, hero.pos, dt);
+  updateOcclusion(story.scenery, viewCamera, orbit.center, hero.pos, dt);
   light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
   landscape(viewCamera);
   const cam = viewCamera.position;
@@ -877,10 +914,20 @@ function frame(now: number) {
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
 
-  const visible = hero.model.root.visible;
-  if (scope.active) hero.model.root.visible = false;
-  draw(viewCamera);
-  hero.model.root.visible = visible;
+  if (story.lodging) {
+    // The camera stays outside as the party spends the night behind the screens.
+    const guests = actors.filter(
+      (a) => a.model.root.visible && a.pos.distanceTo(hero.pos) < 4,
+    );
+    for (const guest of guests) guest.model.root.visible = false;
+    draw(viewCamera);
+    for (const guest of guests) guest.model.root.visible = true;
+  } else {
+    const visible = hero.model.root.visible;
+    if (scope.active) hero.model.root.visible = false;
+    draw(viewCamera);
+    hero.model.root.visible = visible;
+  }
   hero.pos.sub(displacement);
   requestAnimationFrame(frame);
 }

@@ -1,23 +1,15 @@
 import * as T from "three";
 import { free } from "../../physics/move";
 import { roadAt, coastAt } from "../../world/geography/field";
-import { centres, outlyingMeadows } from "../../world/geography/plan";
+import { mushroomPatches } from "../../world/habitats";
+import { outlyingMeadows } from "../../world/geography/plan";
 import { heightAt, shops } from "../../world/layout";
 import { mushroom } from "./mushroom";
 import type { EnemySpawn } from "./types";
 // Three separate resting spots make one patch. Leave trails, water, and scenery clear.
 function patches() {
   const result: T.Vector3[] = [];
-  const { forest, farm, maple, summit } = centres;
-  const sites = [
-    ...outlyingMeadows,
-    [forest[0] + 4, forest[1] + 2],
-    [forest[0] - 6, forest[1] - 6],
-    [farm[0] + 13, farm[1] + 5],
-    [maple[0] - 6, maple[1] + 8],
-    [summit[0] - 7, summit[1] - 6],
-  ];
-  for (const [index, [x, z]] of sites.entries()) {
+  for (const [index, [x, z]] of mushroomPatches.entries()) {
     const inMeadow = index < outlyingMeadows.length;
     for (const [dx, dz] of [
       [0, 0],

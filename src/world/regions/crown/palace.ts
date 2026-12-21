@@ -267,7 +267,10 @@ export function palace(
     build(b);
     b.finish(g);
     g.updateMatrixWorld(true);
-    g.userData.occluder = { volumes: [new T.Box3().setFromObject(g)] };
+    g.userData.occluder = {
+      sightline: true,
+      volumes: [new T.Box3().setFromObject(g)],
+    };
     return g;
   }
   part("royal-hall", 5.7, 0, hall);

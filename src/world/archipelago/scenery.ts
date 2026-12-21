@@ -1,3 +1,4 @@
+import { buildStairs } from "../regions/crown/stairs";
 import { coastAt } from "../geography/field";
 import { stone as boulder } from "../journeys/studio";
 import { Kit, offset, pos } from "../botany/pieces";
@@ -8,6 +9,7 @@ import { heightAt } from "../layout";
 import { regions, type Region } from "./regions";
 import { structures, woodland, sequence, besidePath } from "./sites";
 export function landmarksBeyond(scene: T.Scene) {
+  buildStairs(scene);
   for (const o of structures) {
     const x = o.region.x + o.x,
       z = o.region.z + o.z;

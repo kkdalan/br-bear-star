@@ -1,3 +1,5 @@
+import { court, yard } from "../world/royalRoad";
+import { guardian, gateClosed, chapter } from "../world/chapter";
 import { gateSlope } from "../render/constellations";
 import { seaLevel } from "../world/regions/lagoon/basin";
 import { trail } from "../world/regions/heaven/route";
@@ -136,7 +138,39 @@ export class Orbit {
     const overview =
       1 - T.MathUtils.smoothstep(this.zoom, view.minZoom, view.overviewStart);
     const portrait = T.MathUtils.smoothstep(this.zoom, 2.1, view.maxZoom);
-    const focusHeight = view.focusHeight + (sitting ? 0 : 0.34 * portrait);
+    // Pull back on approach so the crown and ground warnings fit together.
+    const arena =
+      activeLayer === "surface" &&
+      (gateClosed() || chapter.collapse > 0) &&
+      !flying &&
+      !onCloud
+        ? (1 -
+            T.MathUtils.smoothstep(
+              Math.hypot(target.x - guardian.x, target.z - guardian.z),
+              10,
+              20,
+            )) *
+          (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.8))
+        : 0;
+    const site =
+      chapter.step >= 8 && chapter.step <= 13
+        ? court
+        : chapter.step >= 14 && chapter.step <= 18
+          ? yard
+          : undefined;
+    const lift =
+      site && activeLayer === "surface" && !onCloud && !flying
+        ? (site === court ? 1.06 : 0.8) *
+          (1 -
+            T.MathUtils.smoothstep(
+              Math.hypot(target.x - site.x, target.z - site.z),
+              8,
+              15,
+            )) *
+          (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.8))
+        : 0;
+    const focusHeight =
+      view.focusHeight + (sitting ? 0 : 0.34 * portrait) + arena * 4.9 + lift;
     const skyline =
       activeLayer !== "surface"
         ? 0
@@ -264,7 +298,7 @@ export class Orbit {
     const fit =
       this.groupWidth /
       (2 * cam.aspect * Math.tan(T.MathUtils.degToRad(cam.fov / 2)));
-    const dist = Math.max(view.distance, fit) / this.zoom;
+    const dist = Math.max(view.distance + arena * 20, fit) / this.zoom;
     this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
     cam.position.copy(this.center).addScaledVector(offset, this.distance);
     // Keep the line of sight clear when looking uphill from the foot of the slope.

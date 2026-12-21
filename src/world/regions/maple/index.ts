@@ -25,7 +25,8 @@ export const maple: Region = {
     trees: "maple",
     count: 34,
     seed: 2835,
-    exclude: (_, z) => Math.abs(z) < 3.8,
+    exclude: (x, z) =>
+      Math.abs(z) < 3.8 || (x > 3 && x < 21 && z > 0 && z < 23),
   },
   notebook: { draw, color: "#d1aa77", anchor: [2, -5] },
   tracks: [

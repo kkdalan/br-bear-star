@@ -1,3 +1,4 @@
+import { chapterPage, recognized } from "../../world/chapter";
 import { capacity, rangedFor } from "../../combat/ranged/catalog";
 import { coinAmount } from "../coin";
 import { profileVitals } from "../vitals";
@@ -237,7 +238,12 @@ export function gameMenu(game: GameActions) {
           profileSpells(actor.combat.wand.known),
           coinAmount(actor.wallet.coins),
         );
-      find(".ratings").innerHTML = characterRatings(subject.ratings);
+      find(".ratings").innerHTML = characterRatings(actor.ratings);
+      if (recognized())
+        text.insertAdjacentHTML(
+          "beforeend",
+          '<div class="honor-badge">✦　星冠勇者</div>',
+        );
       primary.disabled = cursor === active;
       action = primary.disabled ? "使用中" : "切換角色";
     } else {
@@ -511,11 +517,10 @@ export function gameMenu(game: GameActions) {
       primary.textContent = "";
       const quest = page === "quests";
       const { name, glyph } = sections[section];
-      empty.innerHTML =
-        icon(quest ? "quests" : glyph) +
-        "<h2>目前沒有" +
-        (quest ? "任務" : name) +
-        "</h2>";
+      const pos = game.actors[game.active()].pos;
+      empty.innerHTML = quest
+        ? chapterPage(pos.x, pos.z)
+        : icon(glyph) + "<h2>目前沒有" + name + "</h2>";
       find(".side-heading span").textContent = "00 / 00";
       find(".menu-hints > div").innerHTML = quest
         ? ""

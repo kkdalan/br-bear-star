@@ -1384,3 +1384,32 @@ body[data-hud="shown"] #watch-time {
   font-size: 0.72em;
   line-height: 1.2;
 }
+
+.guardian-health {display:flex;align-items:center;gap:1em}
+.guardian-health[hidden]{display:none}
+.guardian-health progress{width:min(28vw,23em);height:1.1em;accent-color:#ff5373}
+.chapter-track,.chapter-toast{
+ position:fixed;top:3%;left:50%;transform:translateX(-50%);
+ pointer-events:none;z-index:4;color:#ffefc5;background:#36261ce0;
+ border:1px solid #fbe4ac75;border-radius:1.5em;font-weight:700;
+ font-size:clamp(12px,1.2vw,18px);padding:.5em 1.25em;line-height:1.6;
+}
+.chapter-toast{width:min(68%,32em);background:#fff8e9f5;color:#583624;padding:1em 1.4em;box-shadow:0 5px 0 #98603670}
+.chapter-toast b,.chapter-page b,.chapter-page .chapter-goal{color:#217767;font-weight:800}
+.chapter-toast small{display:block;color:#845127;margin-top:.4em}
+#game-menu[data-page="quests"] .menu-empty{width:min(86%,40em);max-height:75dvh;overflow:auto;color:#583624;padding:2em;align-content:start}
+.chapter-page{line-height:1.7;text-align:left}
+.chapter-page h2{margin:.32em 0;font-size:1.65em}
+.chapter-page p{margin:.7em 0;padding-top:.7em;border-top:2px dotted #dcbf8d}
+.chapter-page small,.chapter-page .lesson-checks{display:block;margin-top:1em;color:#87562d;font-weight:700}
+
+.story-action,.story-caption {
+ position:fixed;bottom:15%;left:50%;transform:translateX(-50%);z-index:8;
+ border-radius:1.5em;background:#372136ee;color:#fff1c6;border:2px solid #e6be74;
+ font:700 clamp(14px,1.2vw,21px)/1.5 "PingFang TC",sans-serif;
+ padding:.62em 1.8em;box-shadow:0 .2em 0 #44273280;text-align:center;
+}
+.story-action:hover {background:#614130;transform:translateX(-50%)}
+.story-caption{pointer-events:none;width:max-content;max-width:min(78vw,32em);bottom:13%;background:#1c1c3ada}
+.story-action[hidden],.story-caption[hidden]{display:none}
+#game-menu .honor-badge{background:#fae5b3;color:#79511f;border:1px solid #c0924e;border-radius:2em;padding:.28em .82em;margin-top:.7em;width:fit-content;font-weight:800}

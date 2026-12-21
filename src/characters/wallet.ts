@@ -21,7 +21,9 @@ export class Wallet {
   private growthSeconds = 0;
   private stock: Record<string, number> = {};
   count(id: string) {
-    return this.stock[id] ?? (id.endsWith("Boutique") ? 0 : 1);
+    return (
+      this.stock[id] ?? (id === "roseWhip" || id.endsWith("Boutique") ? 0 : 1)
+    );
   }
   change(id: string, n: number) {
     this.stock[id] = this.count(id) + n;

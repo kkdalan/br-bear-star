@@ -162,6 +162,10 @@ export function melee(f: Friend, vitals: Vitals) {
   function cancel() {
     restore();
     snapshot.clear();
+    if (sword?.name === "held-roseWhip") {
+      sword.getObjectByName("rose-coil")!.visible = true;
+      sword.getObjectByName("rose-lash")!.visible = false;
+    }
     history.length = 0;
     trail.visible = false;
     strike = pending = age = gap = freeze = 0;

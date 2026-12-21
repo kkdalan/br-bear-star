@@ -275,7 +275,7 @@ export function shopUI(
         fashion = shop.kind === "fashion";
       const goods = contents(a.model.spec).filter((i) =>
         weapons
-          ? i.wear?.slot === "hand" || i.id === "armor"
+          ? (i.id !== "roseWhip" && i.wear?.slot === "hand") || i.id === "armor"
           : fashion
             ? i.category === "clothing" &&
               i.id !== "bare" &&

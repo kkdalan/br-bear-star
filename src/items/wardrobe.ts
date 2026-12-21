@@ -121,7 +121,10 @@ export function wardrobe(
     if (weapon !== current.hand) {
       grip?.removeFromParent();
       grip = weapon ? held(weapon) : undefined;
-      armIndex = weapon === "sword" || weapon === "longSword" ? swordArm : 1;
+      armIndex =
+        weapon === "roseWhip" || weapon === "sword" || weapon === "longSword"
+          ? swordArm
+          : 1;
       if (grip) {
         const side = armIndex === 0 ? -1 : 1;
         if (armIndex === 0) grip.rotation.set(1.18, 0, 0.78);

@@ -47,7 +47,7 @@ try {
     });
     return { counts, total: game.enemy.homes.length };
   });
-  assert.deepEqual(habitats, { counts: [3, 3, 3], total: 24 });
+  assert.deepEqual(habitats, { counts: [3, 3, 3], total: 36 });
   const poison = await page.evaluate(async () => {
     const { Vitals } = await import("/src/characters/vitals.ts");
     const stats = new Vitals();

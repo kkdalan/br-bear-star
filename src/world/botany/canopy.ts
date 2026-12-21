@@ -200,6 +200,14 @@ for (let i = 0; i < pos.count; i++) {
 spray.setAttribute("color", new T.Float32BufferAttribute(leafTint, 3));
 spray.computeVertexNormals();
 
+// Share the same leaf cutouts, light response and wind as the forest canopy.
+export function sprays(parent: T.Group, count: number) {
+  const leaves = new T.InstancedMesh(spray, sprig("broadleaf"), count);
+  leaves.receiveShadow = true;
+  parent.add(leaves);
+  return leaves;
+}
+
 export function growTree(
   root: T.Group,
   kind: Species,

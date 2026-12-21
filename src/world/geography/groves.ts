@@ -62,6 +62,8 @@ for (let j = bounds.north; j < bounds.south; j += 6)
         Math.abs(z) < 78 &&
         shops.some((s) => containsShop(s, x, z, 3.6))) ||
       fixtures.some((f) => Math.hypot(f.x - x, f.z - z) < 4) ||
+      (Math.abs(x + 8) < 6 && z < -213 && z > -237) ||
+      (Math.abs(x - 5) < 7 && Math.abs(z + 15) < 8) ||
       d < 1.5 ||
       roadAt(x, z) < 3.35 ||
       regions.some((r) => (r.x - x) ** 2 + (r.z - z) ** 2 < (r.r + 1) ** 2) ||

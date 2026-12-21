@@ -66,8 +66,8 @@ export async function checkJump(page) {
     }
     const hp = actor.vitals.hp;
     const savedVitals = actor.vitals.snapshot();
-    actor.vitals.restore({ ...savedVitals, sp: 100 });
     for (const fps of [30, 60, 120]) {
+      actor.vitals.restore({ ...savedVitals, sp: fps === 60 ? 0 : 100 });
       const sp = actor.vitals.sp;
       actor.pos.set(0, heightAt(0, 3), 3);
       actor.velocity.setScalar(0);
@@ -82,7 +82,7 @@ export async function checkJump(page) {
       if (
         actor.airborne ||
         Math.abs(peak - 3.6) > 0.002 ||
-        actor.vitals.sp !== sp - 6
+        actor.vitals.sp !== sp
       )
         throw new Error("single jump at " + fps + " Hz: " + peak);
     }

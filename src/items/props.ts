@@ -1,3 +1,4 @@
+import { roseWhip } from "./rose";
 import { rainbow } from "../render/rainbow";
 import * as T from "three";
 import { ball, box, group, line, shape } from "../core/shapes";
@@ -487,6 +488,7 @@ function portal(p: T.Group) {
   diamond(p, 0, 1.843, 0.109, 0.169, 0xffbc4c);
 }
 const builders = {
+  roseWhip,
   sword,
   longSword: (p: T.Group) => sword(p, 2),
   wand,
@@ -515,7 +517,8 @@ export function held(id: Weapon) {
   model.scale.setScalar(id === "pistol" ? 1 : 0.82);
   // The handle origin lies inside the right paw. Lift blades away from the face.
   if (id === "longSword") model.rotation.set(1.66, 0, -0.68);
-  else if (id === "wand" || id === "sword") model.rotation.set(1.32, 0, -0.79);
+  else if (id === "roseWhip" || id === "wand" || id === "sword")
+    model.rotation.set(1.32, 0, -0.79);
   else if (id === "bow") model.rotation.set(0.92, 2.32, -0.24);
   else model.rotation.set(0.82, 2.14, 0.21);
   return model;

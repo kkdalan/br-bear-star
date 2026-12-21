@@ -9,6 +9,12 @@ export type Swing = {
   back: boolean;
   linked: boolean;
 };
-const weapons = [unarmed, shortSword, longSword] as const;
+const roseWhip = {
+  ...shortSword,
+  hand: "roseWhip",
+  damage: [38, 38, 52],
+  reach: 5,
+} as const;
+const weapons = [unarmed, shortSword, longSword, roseWhip] as const;
 export type MeleeWeapon = (typeof weapons)[number];
 export const meleeFor = (hand?: Weapon) => weapons.find((w) => w.hand === hand);

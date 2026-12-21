@@ -3,7 +3,6 @@ import { favoriteSnack, type Favorite, type SnackKind } from "../food/menu";
 export type RestPose = "standing" | "sitting" | "lying" | "sleeping";
 export const maximum = 100;
 export const attackCost = 5;
-export const jumpCost = 6;
 export const flightCost = { start: 5, hover: 1, move: 2, climb: 3, descend: 1 };
 const foodEnergy: Record<SnackKind, number> = {
   chicken: 45,
@@ -73,9 +72,6 @@ export class Vitals {
     this.mp -= cost;
     return true;
   }
-  get pace() {
-    return this.sp <= 0 ? 0 : this.sp <= 20 ? 0.55 : 1;
-  }
   startAttack() {
     return this.spendStamina(attackCost);
   }
@@ -86,7 +82,7 @@ export class Vitals {
     this.recoveryDelay = 3;
     return true;
   }
-  tick(dt: number, resting: boolean, pose: RestPose, effort = 0) {
+  tick(dt: number, resting: boolean, pose: RestPose) {
     if (pose === "sleeping") this.poisonSeconds = 0;
     if (this.poisonSeconds > 0) {
       // Count whole seconds even when a frame crosses multiple ticks.
@@ -99,10 +95,6 @@ export class Vitals {
       );
       const ticks = before - Math.ceil(this.poisonSeconds);
       if (ticks) this.damage(ticks);
-    }
-    if (effort > 0 && this.sp > 0) {
-      this.spendStamina(Math.min(this.sp, dt * effort));
-      return;
     }
     if (pose === "sleeping") {
       this.recoveryDelay = 0;

@@ -5,6 +5,9 @@ import type { ProjectileContact } from "../core/types";
 
 export interface Enemy {
   readonly root: T.Object3D;
+  readonly trialStep?: number;
+  readonly guardian?: boolean;
+  readonly maxHP?: number;
   readonly home: T.Vector3;
   readonly hp: number;
   readonly locked: boolean;

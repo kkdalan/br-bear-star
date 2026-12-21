@@ -141,7 +141,17 @@ export function bladeSweep({ base, tip, check, history }: ContactSampler) {
       ? new V(-0.32, 0.88, 0.37).normalize()
       : new V(-0.11, heavy ? 0.42 : 0.53, 0.91).normalize();
     v.lerp(idle, 1 - held).normalize();
-    const length = reach * sword.scale.y;
+    let length = reach * sword.scale.y;
+    if (sword.name === "held-roseWhip") {
+      const extend =
+        S(t, at - before - 0.09, at - before) *
+        (1 - S(t, at + after, at + after + 0.1));
+      const lash = sword.getObjectByName("rose-lash")!;
+      lash.visible = extend > 0.04;
+      lash.scale.y = extend;
+      sword.getObjectByName("rose-coil")!.visible = extend < 0.22;
+      length += 4.65 * extend * sword.scale.y;
+    }
     const low = (0.12 - base.y) / length;
     if (v.y < low) {
       const floor = Math.sqrt(1 - low * low) / Math.hypot(v.x, v.z);

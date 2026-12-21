@@ -5,6 +5,8 @@ import {
   continuousGround,
 } from "../world/archipelago/regions";
 import { activeObstacles, nearObstacles } from "../world/layout";
+import { behindVines } from "../world/thicket";
+import { passageBlocked } from "../world/chapter";
 import { bodyRadius, move, plushSpacing } from "./move";
 
 function walkable(point: Vector3, others: readonly Vector3[]) {
@@ -24,6 +26,12 @@ export function pathTo(
   const start = walkable(from, others),
     goal = walkable(to, others);
   if (!navigable(goal.x, goal.z)) return [];
+  if (
+    activeLayer === "surface" &&
+    passageBlocked() &&
+    behindVines(start.x, start.z) !== behindVines(goal.x, goal.z)
+  )
+    return [];
   function clear(a: Vector3, b: Vector3, pad = 0) {
     const dx = b.x - a.x,
       dz = b.z - a.z,

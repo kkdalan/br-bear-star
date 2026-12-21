@@ -16,6 +16,12 @@ type Entry = [
 ];
 const catalog: Entry[] = [
   [
+    { slot: "hand", id: "roseWhip" },
+    "薔薇鞭",
+    "Briar Rose",
+    "千年神木的謝禮。按 X 鍵揮出藤鞭，連按三次掃過前方的敵人。",
+  ],
+  [
     { slot: "body", id: "galaBoutique" },
     "星夜絲絨禮服",
     "Midnight Gala",
@@ -119,7 +125,7 @@ const catalog: Entry[] = [
     { slot: "tool", id: "portal" },
     "任意門",
     "Rainbow Door",
-    "走進任意門，點選目的地泡泡就能進行時空轉移。散步時按 P 可直接選泡泡。",
+    "走進任意門，點選目的地泡泡就能進行時空轉移。按 P 鍵可直接開啟，測試期間所有景點均開放。",
   ],
   [
     { slot: "body", id: "bearDefault" },

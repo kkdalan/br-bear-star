@@ -196,7 +196,7 @@ export async function checkMenu(page) {
   await key("e");
   await pageIs("quests");
   assert(await ratings.isHidden());
-  assert.equal(await menu.getByRole("status").textContent(), "目前沒有任務");
+  assert.match(await menu.getByRole("status").textContent(), /第一章　小熊的勇者夢/);
   await key("Enter");
   await key("e");
   await pageIs("bag");
@@ -349,7 +349,7 @@ export async function checkMenu(page) {
       .textContent(),
     "F 鍵",
   );
-  assert.match(await jump.locator("td").last().textContent(), /6\sSP/);
+  assert.match(await jump.locator("td").last().textContent(), /不消耗\s*SP/);
   await key("ArrowDown");
   await key("ArrowRight");
   assert.equal(

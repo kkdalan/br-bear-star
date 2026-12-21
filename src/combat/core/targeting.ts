@@ -54,17 +54,19 @@ export function targeting(pack: readonly Enemy[]) {
       !target.locked &&
       (a.sleeping ||
         !target.hp ||
+        !target.targetable ||
         a.afloat ||
         a.magic ||
-        target.home.distanceToSquared(a.pos) > leash ** 2)
+        target.home.distanceToSquared(a.pos) >
+          (target.trialStep ? 12 : leash) ** 2)
     )
       target = undefined;
     if (!target && !a.sleeping && !a.airborne && !a.afloat && a.vitals.hp > 0) {
-      let best = 4.29 ** 2;
+      let best = Infinity;
       for (const m of pack) {
         if (!m.targetable) continue;
         const d = dist(a, m);
-        if (d < best) {
+        if (d < best && d < (m.trialStep ? 10 : m.guardian ? 8 : 4.29) ** 2) {
           best = d;
           target = m;
         }

@@ -1,11 +1,14 @@
+import { ratingBonus } from "../../world/chapter";
 import * as T from "three";
 import type { Actor } from "../../characters/controller";
 import type { ProjectileContact } from "./types";
 import { clearLane } from "./lineOfSight";
 
 export function damageHero(actor: Actor, amount: number) {
+  const bonus = ratingBonus();
+  const adjusted = bonus ? Math.round(amount * (1 - bonus / 100)) : amount;
   actor.vitals.damage(
-    amount * (actor.model.wardrobe.current.body === "armor" ? 0.5 : 1),
+    adjusted * (actor.model.wardrobe.current.body === "armor" ? 0.5 : 1),
   );
 }
 
@@ -74,7 +77,8 @@ export function damageReceiver({
     contact?: ProjectileContact,
   ) {
     lastStroke = stroke;
-    onImpact(damage, contact);
+    const bonus = ratingBonus();
+    onImpact(bonus ? Math.round(damage * (1 + bonus / 100)) : damage, contact);
     if (contact)
       recoil.copy(contact.direction).multiplyScalar(contact.attack.push);
     else

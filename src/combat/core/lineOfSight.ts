@@ -1,8 +1,8 @@
 import type { Vector3 } from "three";
-import { nearObstacles } from "../../world/layout";
+import { nearObstacles,guardianBody } from "../../world/layout";
 export function blocked(x: number, z: number) {
   return nearObstacles(x, z).some(
-    (o) => Math.hypot(x - o.x, z - o.z) < o.r + 0.08,
+    (o) => o!==guardianBody && Math.hypot(x - o.x, z - o.z) < o.r + 0.08,
   );
 }
 export function clearLane(a: Vector3, b: Vector3) {

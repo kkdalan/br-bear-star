@@ -1,3 +1,7 @@
+import { stairHeight } from "./regions/crown/stairs";
+import { king } from "./royalRoad";
+import { briars } from "./thicket";
+import { chapter, guardian, passageBlocked } from "./chapter";
 import { neighbourhood } from "../physics/neighbourhood";
 import { trees as wildTrees, stones, fixtures } from "./geography/groves";
 import { inlet, seafloor } from "./regions/reef/profile";
@@ -34,7 +38,35 @@ import {
 } from "./regions/honey-bay/plan";
 export * from "./regions/honey-bay/plan";
 export const walkRadius = radius + shoreWidth;
+export const guardianBody = { ...guardian, r: 2.18 };
 export const obstacles = [
+  { ...king, r: 1.12 },
+  { x: 171, z: -111.14, r: 0.86 },
+  ...[-2.42, -0.8, 0.8, 2.42].flatMap((dx) =>
+    [-1.56, 0, 1.56].map((dz) => ({ x: 183 + dx, z: -100 + dz, r: 1.12 })),
+  ),
+  ...[-1, 1].flatMap((s) => [
+    ...Array.from({ length: 10 }, (_, i) => ({
+      x: guardian.x + s * (3.89 + i * 1.46),
+      z: -222.18,
+      r: 1.63,
+    })),
+    { x: guardian.x + 3.55 * s, z: -219.2, r: 1.36 },
+  ]),
+  ...[-18, -16.5, -15].flatMap((z) =>
+    Array.from({ length: 5 }, (_, i) => ({ x: 1.5 + i * 1.75, z, r: 1.27 })),
+  ),
+  { x: 2, z: -11.6, r: 0.88 },
+  { x: 8, z: -11.6, r: 0.88 },
+  { x: -21, z: -153, r: 1.54 },
+  { x: -21, z: -149.25, r: 0.64 },
+  ...[-1, 1].flatMap((s) =>
+    Array.from({ length: 17 }, (_, i) => ({
+      x: -8 - i * 0.05 + s * 2.42,
+      z: -224 - i * 0.75,
+      r: 0.22,
+    })),
+  ),
   ...trees.map(([x, z]) => ({ x, z, r: 0.47 })),
   ...shops.flatMap(shopWalls),
   ...parasols.map(({ x, z }) => ({ x, z, r: 0.21 })),
@@ -64,8 +96,21 @@ export const obstacles = [
   ...offshoreRocks,
 ];
 const neighbours = neighbourhood(obstacles);
-export const nearObstacles = (x: number, z: number) =>
-  activeLayer === "surface" ? neighbours(x, z) : activeObstacles();
+const thicket = neighbourhood(briars);
+const vineBounds = [...obstacles, ...briars];
+const sealedBounds = [...vineBounds, guardianBody];
+export function nearObstacles(x: number, z: number) {
+  if (activeLayer !== "surface") return activeObstacles();
+  const local = neighbours(x, z);
+  if (chapter.crossed) return local;
+  const vines = thicket(x, z);
+  const nearby = vines.length ? local.concat(vines) : local;
+  return passageBlocked() &&
+    Math.abs(z - guardian.z) < 6 &&
+    Math.abs(x - guardian.x) < 6
+    ? nearby.concat(guardianBody)
+    : nearby;
+}
 
 // Paths use the same metre-based coordinates for Canvas and SVG.
 export const trail =
@@ -81,7 +126,12 @@ const localBounds = Object.fromEntries(
   ]),
 );
 export function activeObstacles() {
-  return activeLayer === "surface" ? obstacles : localBounds[activeLayer];
+  if (activeLayer !== "surface") return localBounds[activeLayer];
+  return chapter.crossed
+    ? obstacles
+    : passageBlocked()
+      ? sealedBounds
+      : vineBounds;
 }
 export function heightAt(x: number, z: number, onCloud = false) {
   if (activeLayer === "underwater") return seafloor(x, z + inlet);
@@ -95,7 +145,9 @@ export function heightAt(x: number, z: number, onCloud = false) {
     return bankHeight(localZ, elevation(pines, x - pines.x, localZ));
   }
   const bridge = bridgeAt(x, z);
-  return bridge ? deckHeight(bridge, x, z) : surfaceHeight(x, z);
+  return bridge
+    ? deckHeight(bridge, x, z)
+    : (stairHeight(x, z) ?? surfaceHeight(x, z));
 }
 export function groundNormal(x: number, z: number, onCloud = false) {
   const d = 0.12;

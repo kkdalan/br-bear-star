@@ -26,7 +26,8 @@ import { landing } from "../regions/heaven/route";
 import { nodes } from "../regions/stars/chart";
 
 // Points are local to the region, just outside buildings and return triggers.
-// Portal stops are always available, independent of time and journal progress.
+// All stops are open for playtesting. Later, gate acquiring the door itself
+// at the end of the story, leaving each destination available to its owner.
 function stop(
   region: Region,
   at: Point,

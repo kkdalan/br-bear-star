@@ -1,3 +1,4 @@
+import { ratingBonus } from "../world/chapter";
 import { bedX, bedZ, byBed, type Home } from "../world/buildings/bed";
 import { ceiling, shopAt } from "../world/buildings/dimensions";
 import { audio } from "../audio/gameAudio";
@@ -8,18 +9,12 @@ import { combatController } from "../combat/core/combatController";
 import type { HitTest } from "../combat/core/types";
 import { Supplies } from "../items/supplies";
 import { MagicFlight } from "../physics/magicFlight";
-import {
-  Vitals,
-  energyFor,
-  flightCost,
-  jumpCost,
-  type RestPose,
-} from "./vitals";
+import { Vitals, energyFor, flightCost, type RestPose } from "./vitals";
 import { bankPin, followBend, keepOnBank, onBank } from "../physics/clouds";
 import { StarCurrent } from "../physics/starlight";
 import { Swimming } from "../animation/swimming";
 import { seaLevel } from "../world/regions/lagoon/basin";
-import { standardAbilities, type Abilities } from "./abilities";
+import { flightLearned, standardAbilities, type Abilities } from "./abilities";
 import * as T from "three";
 import { groundNormal, heightAt } from "../world/layout";
 import { Eating } from "../animation/eating";
@@ -46,6 +41,7 @@ export class Actor {
   magic?: MagicFlight;
   takeOff() {
     if (
+      !flightLearned() ||
       this.magic ||
       this.submerged ||
       this.onCloud ||
@@ -94,7 +90,17 @@ export class Actor {
     this.wave = 0;
     this.eating.stop();
   }
-  readonly abilities: Abilities;
+  private readonly baseAbilities: Abilities;
+  private readonly royalAbilities: Abilities;
+  get abilities() {
+    return ratingBonus() ? this.royalAbilities : this.baseAbilities;
+  }
+  get ratings() {
+    const scores = { ...this.model.spec.ratings };
+    for (const key of Object.keys(scores) as (keyof typeof scores)[])
+      scores[key] = Math.min(100, scores[key] + ratingBonus());
+    return scores;
+  }
   pose = new Pose();
   eating: Eating;
   velocity = new T.Vector3();
@@ -168,7 +174,13 @@ export class Actor {
   shadow: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   contacts: Actor["shadow"][];
   constructor(public model: Friend) {
-    this.abilities = { ...standardAbilities, ...model.spec.abilities };
+    this.baseAbilities = { ...standardAbilities, ...model.spec.abilities };
+    const { walk, run } = this.baseAbilities;
+    this.royalAbilities = {
+      ...this.baseAbilities,
+      walk: walk * 1.05,
+      run: run * 1.05,
+    };
     this.combat = combatController(model, this.vitals, this.supplies);
     this.eating = new Eating(model);
     this.swimming = new Swimming(model);
@@ -215,12 +227,9 @@ export class Actor {
     return !!this.magic || this.flight.airborne;
   }
   jump() {
-    if (this.magic || this.afloat || this.vitals.sp < jumpCost) return false;
-    if (this.flight.airborne) {
-      if (!this.flight.jumpAgain(this.abilities.takeoff)) return false;
-      return this.vitals.spendStamina(jumpCost);
-    }
-    this.vitals.spendStamina(jumpCost);
+    if (this.magic || this.afloat) return false;
+    if (this.flight.airborne)
+      return this.flight.jumpAgain(this.abilities.takeoff);
     this.combat.cancel();
     // Only the terrain drop counts toward fall damage.
     this.jumpStartY = this.pos.y;

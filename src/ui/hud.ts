@@ -1,3 +1,4 @@
+import { flightLearned } from "../characters/abilities";
 import type { Actor } from "../characters/controller";
 import "./style.css";
 function icon(path: string) {
@@ -120,7 +121,8 @@ export function hud(action: (key: string) => void, actors: Actor[]) {
     action("KeyC");
   };
   guard.onlostpointercapture = () => action("liftGuard");
-  bar.append(flight, guard, dodge, attack);
+  if (flightLearned()) bar.append(flight);
+  bar.append(guard, dodge, attack);
 
   const controls = Array.from(
     bar.querySelectorAll<HTMLButtonElement>("button[data-action]"),

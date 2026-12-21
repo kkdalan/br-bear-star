@@ -1,5 +1,6 @@
 import { browse } from "./atlas/browse";
-import type { Vector3 } from "three";
+import { fieldInk } from "./atlas/fieldInk";
+import type { Object3D, Vector3 } from "three";
 
 import { plates, plateAt } from "./atlas/plates";
 import { above, inReef } from "../world/geography/waterCoordinates";
@@ -41,6 +42,7 @@ function label(i: number, name: string) {
 }
 
 export function islandMap(
+  scene: Object3D,
   toggle: () => void,
   journal: Journal,
   actors: Actor[],
@@ -58,6 +60,7 @@ export function islandMap(
       </button>
       <svg class="island-drawing" viewBox="0 0 1536 1024" role="group">
         <g id="paper-view"><g aria-hidden="true" pointer-events="none">${chartArt()}</g>
+        <g pointer-events="none"><g id="map-thicket"></g><g id="map-objects"></g></g>
         <g id="map-captions"></g>
         <g id="map-pins" pointer-events="none"></g>
         </g>
@@ -84,6 +87,7 @@ export function islandMap(
     if (e.target === panel) toggle();
   };
   const chart = panel.querySelector<HTMLElement>(".chart")!;
+  const details = fieldInk(svg, scene);
   const updateTrail = colourTrail(svg, journal);
   let size = 1;
   let positions: Vector3[] = [];
@@ -262,6 +266,7 @@ export function islandMap(
           icon.width.baseVal.value * (0.72 - 0.33 * spread),
       ]);
     });
+    details(page, zoom, labels, exploration);
     svg.querySelector("#map-pins")!.innerHTML = faces(
       dots,
       labels,

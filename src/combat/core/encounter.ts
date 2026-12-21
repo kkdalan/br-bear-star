@@ -1,3 +1,5 @@
+import { ratingBonus } from "../../world/chapter";
+import type { adventure } from "../../world/adventure";
 import * as T from "three";
 import type { Actor } from "../../characters/controller";
 import { rangedFor, scopeVisibility } from "../ranged/catalog";
@@ -15,6 +17,7 @@ export function encounter(
   camera: T.Camera,
   notify: (text: string, coins?: number) => void,
   spawns: readonly EnemySpawn[] = defaultSpawns(),
+  story?: ReturnType<typeof adventure>,
 ) {
   const enemies = enemyManager(scene, camera, notify, spawns);
   const { pack, homes } = enemies;
@@ -25,18 +28,26 @@ export function encounter(
   const pad = new T.Vector3();
   const hit: HitTest = (from, to, r, damage, stroke) => {
     let struck = practice?.(from, to, r, damage, stroke) ?? false;
+    if (story?.slash(from, to, r)) struck = true;
     for (const m of pack) if (m.hit(from, to, r, damage, stroke)) struck = true;
     return struck;
   };
   const shots: ReturnType<typeof projectile>[] = [];
   function cast(a: Actor) {
+    story?.lessonAim(a);
     const { wand } = a.combat;
     const range = wand.selected.range;
     const root = a.model.root;
     if (
       !wand.begin((spell, tip) => {
         shots.push(
-          projectile(scene, spell, root, tip, targets.target?.root.position),
+          projectile(
+            scene,
+            spell,
+            root,
+            tip,
+            story?.lessonAim(a) ?? targets.target?.root.position,
+          ),
         );
       })
     )
@@ -44,6 +55,7 @@ export function encounter(
     return targets.acquire(a, range);
   }
   function shoot(a: Actor, sight?: T.Ray) {
+    if (!sight) story?.lessonAim(a);
     const weapon = rangedFor(a.model.wardrobe.current.hand);
     if (!weapon || a.combat.busy || (sight && !("scope" in weapon)))
       return false;
@@ -57,7 +69,7 @@ export function encounter(
               spec,
               a.model.root,
               tip,
-              targets.target?.root.position,
+              (!sight && story?.lessonAim(a)) || targets.target?.root.position,
               round,
               sight,
             ),
@@ -106,6 +118,8 @@ export function encounter(
         dt,
         (from, to, contact) => {
           const { radius, damage } = contact.attack;
+          if (story?.lesson(from, to, radius, "ammo" in contact.attack ? 2 : 3))
+            return true;
           if (contact.scoped || "blastRadius" in contact.attack)
             return pack.some((m) =>
               m.hit(from, to, radius, damage, contact, contact),
@@ -129,16 +143,20 @@ export function encounter(
     for (const m of pack) {
       const coins = m.takeCoins();
       if (!coins) continue;
+      if (m.guardian) story?.victory();
+      if (m.trialStep) story?.won(m.trialStep);
       drops.burst(m.root.position);
       gain += coins;
     }
     if (gain) {
+      gain += Math.round((gain * ratingBonus()) / 100);
       a.wallet.coins += gain;
       notify("擊敗敵人", gain);
     }
     drops.tick(dt, a.pos);
   }
   function aim(a: Actor) {
+    if (story?.lessonAim(a)) return;
     if (stand?.parent?.visible && a.layer === "surface") {
       stand.getWorldPosition(pad).sub(a.pos);
       if (pad.lengthSq() < 1.32 ** 2) {
