@@ -1,4 +1,5 @@
-import { roseWhip } from "./rose";
+import { launcher } from "./launcher";
+import { roseWhip, addLash } from "./vine";
 import { rainbow } from "../render/rainbow";
 import * as T from "three";
 import { ball, box, group, line, shape } from "../core/shapes";
@@ -286,7 +287,7 @@ function blaster(
     {
       pistol: 0x954434,
       rifle: 0x345864,
-      rocket: 0x646a38,
+      rocket: 0x285958,
       sniper: 0x484460,
       aurora: 0x2f8083,
     }[id],
@@ -316,34 +317,7 @@ function blaster(
       0.156,
       0.008,
     ).rotation.z = -0.12;
-  if (rocket) {
-    tube(-0.193, 0.288, 0.184, 1.68, paint);
-    for (const x of [-0.857, -0.414, 0.318, 0.565])
-      tube(x, 0.288, 0.203, 0.088, ink);
-    for (let i = 0; i < 5; i++)
-      tube(-0.75 + i * 0.042, 0.288, 0.19, 0.016, ink);
-    tube(0.654, 0.288, 0.229, 0.151, gold);
-    tube(-1.021, 0.288, 0.226, 0.142, ink);
-    tube(-1.108, 0.288, 0.169, 0.046, 0xf97336);
-    const round = group(p, -1.443, 0.288, 0);
-    round.name = "loaded";
-    group(round).name = "muzzle";
-    shape(
-      round,
-      new T.ConeGeometry(0.148, 0.312, 18),
-      0xef5835,
-      0.156,
-    ).rotation.z = Math.PI / 2;
-    shape(
-      round,
-      new T.CylinderGeometry(0.105, 0.105, 0.48, 16),
-      paint,
-      0.55,
-    ).rotation.z = Math.PI / 2;
-    box(p, ink, -0.202, 0.519, 0, 0.252, 0.117, 0.135, 0.03);
-    ball(p, gold, -0.343, 0.52, 0, 0.061);
-    return;
-  }
+  if (rocket) return launcher(p, paint);
   const length = small ? 0.64 : 1.054;
   box(p, ink, 0.114 - length / 2, 0.187, 0, length, 0.234, 0.196, 0.051);
   box(
@@ -514,6 +488,7 @@ export function prop(id: Prop) {
 }
 export function held(id: Weapon) {
   const model = prop(id);
+  if (id === "roseWhip") addLash(model);
   model.scale.setScalar(id === "pistol" ? 1 : 0.82);
   // The handle origin lies inside the right paw. Lift blades away from the face.
   if (id === "longSword") model.rotation.set(1.66, 0, -0.68);

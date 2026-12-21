@@ -19,7 +19,7 @@ const catalog: Entry[] = [
     { slot: "hand", id: "roseWhip" },
     "薔薇鞭",
     "Briar Rose",
-    "千年神木的謝禮。按 X 鍵揮出藤鞭，連按三次掃過前方的敵人。",
+    "戰利品。連按三次 □ 或 X 鍵，橫甩、回抽，再從上方重甩。",
   ],
   [
     { slot: "body", id: "galaBoutique" },
@@ -99,9 +99,9 @@ const catalog: Entry[] = [
   ],
   [
     { slot: "hand", id: "rifle" },
-    "長槍",
-    "Lagoon Rifle",
-    "一次扣扳機連射三發，彈藥不足時射完剩餘子彈。",
+    "衝鋒槍",
+    "Lagoon SMG",
+    "輕按射擊一發，按住 □ 或 X 鍵持續射擊，放開即停。",
   ],
   [
     { slot: "hand", id: "rocket" },
@@ -312,7 +312,12 @@ export const gear = catalog.map(
     const model = () => {
       if (part.slot === "body") return outfitModel(part.id);
       const root = prop(part.id);
-      root.rotation.y = part.slot === "tool" ? -0.34 : -0.26;
+      root.rotation.y =
+        part.id === "rocket" ? 0.83 : part.slot === "tool" ? -0.34 : -0.26;
+      if (part.id === "roseWhip") {
+        root.rotation.y = 0;
+        return root;
+      }
       if (part.slot === "hand")
         root.rotation.z =
           part.id === "sword" || part.id === "longSword" || part.id === "wand"

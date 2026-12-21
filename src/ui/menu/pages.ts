@@ -1,3 +1,4 @@
+import { questList } from "../../world/quests";
 import { destinations } from "../../world/journeys/destinations";
 import type { GameClock } from "../../environment/clock";
 import type { BagItem, Category } from "../../items/types";
@@ -45,8 +46,13 @@ export function items(
 ) {
   switch (page) {
     case "characters":
-    case "quests":
       return [];
+    case "quests":
+      return questList().map(({ stage, id, done, active, accepted }) => ({
+        name: stage.title,
+        image: id ? "支線" : "主線",
+        badge: `<small class="quest-state">${done ? "已完成" : active ? "追蹤中" : accepted ? "已接取" : "可接取"}</small>`,
+      }));
     case "bag":
       return bag.map(({ name, icon: picture }) => ({
         name,

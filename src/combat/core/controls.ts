@@ -4,6 +4,7 @@ import { attackCost } from "../../characters/vitals";
 import { audio } from "../../audio/gameAudio";
 import type { encounter } from "./encounter";
 import type { rifleScope } from "../ranged/aiming";
+import { gear } from "../../items/gear";
 import { rangedFor } from "../ranged/catalog";
 import { spellForKey } from "../magic/catalog";
 
@@ -14,7 +15,7 @@ type Controls = {
   inside: () => boolean;
   stopWalking: () => void;
   cancelDrag: () => void;
-  direction: (actor: Actor) => Vector3;
+  direction: (actor: Actor) => { stick: Vector3; yaw: number };
 };
 export function combatControls({
   enemy,
@@ -26,7 +27,7 @@ export function combatControls({
   direction,
 }: Controls) {
   function attack(actor: Actor) {
-    if (actor.airborne || actor.afloat || actor.eating.kind) return;
+    if (actor.magic || actor.afloat || actor.eating.kind) return;
     const weapon = rangedFor(actor.model.wardrobe.current.hand);
     if (weapon) {
       if (actor.combat.busy) return;
@@ -34,8 +35,16 @@ export function combatControls({
         return notify("請在戶外地面射擊");
       const error = actor.combat.ranged.requirement(weapon);
       if (error) return notify(error);
-      if (!enemy.shoot(actor, scope.ray())) return;
-      scope.recoil();
+      const follow =
+        weapon.kind === "rifle"
+          ? () => {
+              const ray = scope.ray();
+              scope.recoil();
+              return ray;
+            }
+          : undefined;
+      if (!enemy.shoot(actor, scope.ray(), follow)) return;
+      if (!follow) scope.recoil();
     } else if (actor.model.wardrobe.current.hand === "wand") {
       if (actor.combat.busy) return;
       if (inside() || actor.layer !== "surface" || actor.onCloud)
@@ -55,7 +64,7 @@ export function combatControls({
     stopWalking();
     actor.sitting = false;
     actor.wave = 0;
-    actor.velocity.setScalar(0);
+    if (!actor.airborne) actor.velocity.setScalar(0);
     return;
   }
   function handle(k: string, a: Actor) {
@@ -68,17 +77,45 @@ export function combatControls({
       }
       return true;
     }
-    if (k === "KeyZ") {
-      if (a.dodge.start(a, direction(a))) stopWalking();
+    if (k === "KeyZ" || k === "padDodge") {
+      if (a.dodge.start(a, direction(a), k === "padDodge")) stopWalking();
       return true;
     }
     if (a.guard.held && k !== "Tab") return true;
-    if (k === "KeyG") {
-      scope.toggle(a);
+    if (k === "needWand") {
+      notify("用十字鍵左右切換到魔法杖");
+      return true;
+    }
+    if (k === "previousWeapon" || k === "nextWeapon") {
+      if (a.combat.busy || a.afloat || a.magic || a.eating.kind) return true;
+      const wardrobe = a.model.wardrobe;
+      const weapons = gear.flatMap((item) =>
+        item.wear?.slot === "hand" && a.wallet.count(item.id) > 0
+          ? [{ id: item.wear.id, name: item.name }]
+          : [],
+      );
+      const choices = [{ id: undefined, name: "空手" }, ...weapons];
+      const i = Math.max(
+        0,
+        choices.findIndex((w) => w.id === wardrobe.current.hand),
+      );
+      const next =
+        choices[
+          (i + (k === "nextWeapon" ? 1 : -1) + choices.length) % choices.length
+        ];
+      scope.close();
+      wardrobe.set({ ...wardrobe.current, hand: next.id });
+      notify(next.name);
+      audio.equip(!!next.id);
+      return true;
+    }
+    if (k === "KeyG" || k === "padAim") {
+      if (k === "padAim" && scope.active) return true;
+      scope.toggle(a, k === "padAim");
       if (scope.active) {
         stopWalking();
         cancelDrag();
-        a.velocity.setScalar(0);
+        if (!a.airborne) a.velocity.setScalar(0);
         a.wave = 0;
       }
       return true;
@@ -115,9 +152,9 @@ export function combatControls({
         "KeyT",
         "KeyV",
         "KeyZ",
+        "padDodge",
         "KeyC",
         "KeyR",
-        "jump",
         "sit",
         "wave",
         "eat",

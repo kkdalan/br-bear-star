@@ -22,7 +22,6 @@ export function combatHud(
     scope.update(
       hero,
       !!hand &&
-        !hero.airborne &&
         !hero.eating.kind &&
         !hero.sitting &&
         !hero.dodge.busy &&

@@ -66,11 +66,11 @@ body:not(.loading) #welcome h1 {
   width: 0.94em;
   height: 0.94em;
 }
-#welcome nav button:is(:hover, :focus-visible) {
+#welcome nav button:is(:hover, :focus) {
   filter: brightness(1.06);
   transform: translateY(-4px) scale(1.035);
 }
-#welcome nav button:focus-visible {
+#welcome nav button:focus {
   outline: 3px solid #287b7a;
   outline-offset: 6px;
 }
@@ -132,7 +132,7 @@ body:not(.loading) #welcome h1 {
   background: linear-gradient(#ffdf78, #ffc447);
   box-shadow: 0 4px #b86e31;
 }
-#restart button:focus-visible {
+#restart button:focus {
   outline: 3px solid #287b7a;
   outline-offset: 4px;
 }

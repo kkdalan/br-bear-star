@@ -13,7 +13,7 @@ export function projectile(
   round?: T.Object3D,
   sight?: T.Ray,
 ) {
-  const scope = sight && "scope" in attack ? sight : undefined;
+  const scope = sight;
   const range = scope && "scope" in attack ? attack.scope.range : attack.range;
   const origin = (scope?.origin ?? actor.position).clone(),
     yaw = scope

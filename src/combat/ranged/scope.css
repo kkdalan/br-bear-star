@@ -83,3 +83,75 @@
     height: 54px;
   }
 }
+
+#scope-view.open-sight > div {
+  width: 40px;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 2px #211a14) drop-shadow(0 0 1px #211a14);
+}
+#scope-view.open-sight :is(svg, span) {
+  display: none;
+}
+#scope-view.open-sight > div::before,
+#scope-view.open-sight > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+#scope-view.open-sight > div::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffcf60;
+  box-shadow: 0 0 0 1px #462912;
+}
+#scope-view.open-sight > div::after {
+  background:
+    linear-gradient(white, white) center top/2px 24%,
+    linear-gradient(white, white) center bottom/2px 24%,
+    linear-gradient(white, white) center left/24% 2px,
+    linear-gradient(white, white) center right/24% 2px;
+  background-repeat: no-repeat;
+}
+#scope-view.open-sight[data-gun="rifle"] > div {
+  width: 31px;
+}
+#scope-view.open-sight[data-gun="rocket"] > div {
+  width: 52px;
+}
+#scope-view.open-sight[data-gun="rocket"] > div::after {
+  border: 2px solid #ffdc84;
+  border-radius: 10px;
+  clip-path: polygon(
+    0 0,
+    30% 0,
+    30% 30%,
+    70% 30%,
+    70% 0,
+    100% 0,
+    100% 30%,
+    70% 30%,
+    70% 70%,
+    100% 70%,
+    100% 100%,
+    70% 100%,
+    70% 70%,
+    30% 70%,
+    30% 100%,
+    0 100%,
+    0 70%,
+    30% 70%,
+    30% 30%,
+    0 30%
+  );
+}
+
+#scope-view.open-sight[data-gun="bow"] > div::after {
+  background: none;
+  border: 2px solid #fff9d9;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}

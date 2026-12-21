@@ -91,6 +91,7 @@ try {
       a.supplies.restore({ rifleAmmo: 2 });
       step();
       if (!enemy.shoot(a)) throw Error("short burst");
+      a.combat.ranged.holdTrigger(true);
       for (let j = 0; j < 0.8 / dt; j++) step();
       a.supplies.restore(a.supplies.snapshot());
       if (

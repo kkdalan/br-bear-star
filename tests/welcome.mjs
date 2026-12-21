@@ -53,7 +53,7 @@ export async function checkWelcome(page) {
   );
   await radio("speed", 2).check();
   await page.click('#shortcuts [data-layout="jsw"]');
-  await page.click(".settings-done");
+  await press("Escape");
   await page.click("#guide-button");
   const guide = page.locator("#guide .key-guide");
   assert.deepEqual(await guide.getByRole("columnheader").allTextContents(), [
@@ -97,7 +97,7 @@ export async function checkWelcome(page) {
   );
   await radio("quality", 1).check();
   await page.click('#shortcuts [data-layout="wasd"]');
-  await page.click(".settings-done");
+  await page.click("#shortcuts .shortcut-title button");
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.reload();
   await ready();

@@ -1,3 +1,4 @@
+import { padTest } from "./padTest";
 import { soundLevels } from "./soundLevels";
 import {
   choosePreference,
@@ -59,9 +60,12 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
         <kbd>${j}</kbd><kbd>${s}</kbd><kbd>${w}</kbd><kbd>${b}</kbd></button>`;
       })
       .join("")}
-    <button class="settings-done" type="button">完成</button>
+    <div class="system-options pad-test" data-pad-test tabindex="-1"></div>
   </section>`;
   document.body.append(panel);
+  const tester = panel.querySelector<HTMLElement>(".pad-test")!;
+  const test = padTest(tester);
+  tester.onclick = () => tester.focus({ preventScroll: true });
   const sound = soundLevels(panel.querySelector(".mix-options")!, false);
   for (const key of preferences) {
     const choices = panel.querySelectorAll<HTMLInputElement>(
@@ -120,8 +124,6 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
       .focus({ preventScroll: true });
   };
   close.onclick = () => panel.close();
-  panel.querySelector<HTMLButtonElement>(".settings-done")!.onclick = () =>
-    panel.close();
   panel.onclick = (event) => {
     if (event.target === panel) panel.close();
   };
@@ -131,6 +133,10 @@ export function shortcutPanel(pause: () => void, resize: () => void) {
   return {
     refresh,
     showSystem: () => show(true),
+    testPad(p: Gamepad | null | undefined) {
+      if (!panel.open || !panel.classList.contains("system")) return;
+      test(p);
+    },
     get open() {
       return panel.open;
     },

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { whipMotion } from "./whipMotion";
 import type { Friend } from "../../characters/friends";
 const V = T.Vector3,
   Q = T.Quaternion,
@@ -8,6 +9,7 @@ import { armAt } from "./rig";
 import type { SwingFrame, ContactSampler } from "./motion";
 export function bladeSweep({ base, tip, check, history }: ContactSampler) {
   const edge = new V();
+  const whip = whipMotion(check);
   // Wind up outside the head. The hips lead, the forepaw follows, and the blade sweeps
   // across the target then travels beyond it before returning to guard.
   return function cut(
@@ -25,8 +27,9 @@ export function bladeSweep({ base, tip, check, history }: ContactSampler) {
     const heavy = mode === 2,
       over = strike === 3,
       back = strike === 2;
-    const before = (over ? 0.09 : 0.083) * (heavy ? 1 : 0.82),
-      after = (over ? 0.093 : 0.078) * (heavy ? 1 : 0.82);
+    const isWhip = sword.name === "held-roseWhip";
+    const before = isWhip ? 0.135 : (over ? 0.09 : 0.083) * (heavy ? 1 : 0.82),
+      after = isWhip ? 0.14 : (over ? 0.093 : 0.078) * (heavy ? 1 : 0.82);
     const phase = S(t, at - before, at + after),
       load = link ? 1 : S(t, 0, at - before);
     const release = S(t, at + after, at + recovery);
@@ -141,17 +144,7 @@ export function bladeSweep({ base, tip, check, history }: ContactSampler) {
       ? new V(-0.32, 0.88, 0.37).normalize()
       : new V(-0.11, heavy ? 0.42 : 0.53, 0.91).normalize();
     v.lerp(idle, 1 - held).normalize();
-    let length = reach * sword.scale.y;
-    if (sword.name === "held-roseWhip") {
-      const extend =
-        S(t, at - before - 0.09, at - before) *
-        (1 - S(t, at + after, at + after + 0.1));
-      const lash = sword.getObjectByName("rose-lash")!;
-      lash.visible = extend > 0.04;
-      lash.scale.y = extend;
-      sword.getObjectByName("rose-coil")!.visible = extend < 0.22;
-      length += 4.65 * extend * sword.scale.y;
-    }
+    const length = reach * sword.scale.y;
     const low = (0.12 - base.y) / length;
     if (v.y < low) {
       const floor = Math.sqrt(1 - low * low) / Math.hypot(v.x, v.z);
@@ -168,6 +161,20 @@ export function bladeSweep({ base, tip, check, history }: ContactSampler) {
       .multiply(scene.getWorldQuaternion(new Q()))
       .multiply(world);
     if (restGrip) sword.quaternion.slerp(restGrip, 1 - held);
+    if (isWhip) {
+      whip(
+        scene,
+        sword,
+        t,
+        at,
+        recovery,
+        hand * angle,
+        over,
+        link,
+        frame.aimReach,
+      );
+      return;
+    }
     tip.copy(base).addScaledVector(v, length);
     if (t > at - before && t < at + after)
       history.push({ a: base.clone(), b: tip.clone(), time: life });

@@ -1,9 +1,17 @@
+import { padAxis, padHeld, clearPad } from "./pad";
 import type { Abilities } from "../characters/abilities";
 import { commandFor, currentLayout } from "./layout";
 import { arrowPace } from "../config/settings";
 import { MathUtils, Vector3 } from "three";
 
 const keys = new Set<string>();
+export function firing() {
+  return (
+    keys.has("KeyX") ||
+    padHeld(2) ||
+    Array.from(pointers.values()).includes("attack")
+  );
+}
 const axis = new Vector3();
 const up = new Vector3(0, 1, 0);
 const directions = [
@@ -23,8 +31,8 @@ export function clearSwim() {
   swimHolds.clear();
 }
 export function swimAxis() {
-  let up = false,
-    down = false;
+  let up = padHeld(0),
+    down = padHeld(1);
   for (const command of swimHolds.values()) {
     if (command === "jump") up = true;
     if (command === "sit") down = true;
@@ -112,6 +120,7 @@ export function setup(
   const clearInput = () => {
     action("releaseGuard");
     clearSwim();
+    clearPad();
     keys.clear();
     taps.clear();
     releaseStick();
@@ -125,6 +134,20 @@ export function setup(
   };
   window.onblur = clearInput;
 
+  const attack = document.querySelector<HTMLButtonElement>("#attack")!;
+  attack.onpointerdown = (e) => {
+    if (e.button !== 0 || paused()) return;
+    attack.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, "attack");
+    action("KeyX");
+  };
+  attack.onlostpointercapture =
+    attack.onpointerup =
+    attack.onpointercancel =
+      (e) => pointers.delete(e.pointerId);
+  attack.onclick = (e) => {
+    if (e.detail === 0) action("KeyX");
+  };
   const arrows = document.querySelector("#arrows")!;
   for (const [code, , label] of directions) {
     const button = document.createElement("button");
@@ -199,9 +222,14 @@ export function input(yaw: number, abilities: Abilities) {
   });
   const dir = new Vector3(right - left, 0, backward - forward)
     .add(axis)
+    .add(padAxis)
     .clampLength(0, 1);
   const running =
-    keys.has("ShiftLeft") || keys.has("ShiftRight") || axis.length() > 0.9;
+    keys.has("ShiftLeft") ||
+    keys.has("ShiftRight") ||
+    axis.length() > 0.9 ||
+    padHeld(10) ||
+    padAxis.length() > 0.9;
   const seconds = arrowSince === undefined ? 0 : (now - arrowSince) / 1000;
   const pace = running
     ? 1

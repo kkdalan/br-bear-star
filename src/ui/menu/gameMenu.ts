@@ -1,4 +1,7 @@
-import { chapterPage, recognized } from "../../world/chapter";
+import { stick } from "../../input/pad";
+import { audio } from "../../audio/gameAudio";
+import { questList, trackQuest } from "../../world/quests";
+import { chapterPage, direction, recognized } from "../../world/chapter";
 import { capacity, rangedFor } from "../../combat/ranged/catalog";
 import { coinAmount } from "../coin";
 import { profileVitals } from "../vitals";
@@ -38,6 +41,7 @@ const photos = import.meta.glob<string>("./postcards/*.jpg", {
   import: "default",
 });
 interface GameActions {
+  save: () => void;
   placeDoor: () => void;
   travel: (index: number) => void;
   teleport: (stop: PortalStop) => void;
@@ -75,9 +79,9 @@ export function gameMenu(game: GameActions) {
   dialog.innerHTML = `
     <div class="menu-bar">
       <div class="page-tabs" role="tablist" aria-label="遊戲分頁">
-        <kbd>Q</kbd>
+        <kbd>L1</kbd>
         ${pages.map((p) => '<button type="button" role="tab" aria-controls="menu-page" id="tab-' + p.id + '">' + icon(p.id) + p.label + "</button>").join("")}
-        <kbd>E</kbd>
+        <kbd>R1</kbd>
       </div>
       <span class="menu-return"><kbd>Tab</kbd> 返回</span>
     </div>
@@ -160,12 +164,42 @@ export function gameMenu(game: GameActions) {
     trigger.blur();
     run?.();
   }
+  function showQuest() {
+    const task = questList()[cursor];
+    const { x, z } = game.actors[game.active()].pos;
+    const { stage, done, active, id, accepted } = task;
+    const card = find(".menu-empty");
+    card.innerHTML =
+      !id && !done
+        ? chapterPage(x, z)
+        : `<article class="chapter-page"><b>${id ? "支線任務" : "主線任務"}　·　${done ? "已完成" : accepted ? "已接取" : "可接取"}</b>
+      <h2>${stage.title}</h2><p>${stage.text}</p>
+      <div class="chapter-goal">${stage.goal}</div>
+      ${done ? "" : "<small>" + direction(x, z, stage) + "</small>"}</article>`;
+    primary.disabled = done || active;
+    primary.textContent = done
+      ? "已完成"
+      : active
+        ? "追蹤中"
+        : accepted
+          ? "追蹤任務"
+          : "接取並追蹤";
+    card.append(primary);
+    card.scrollTop = 0;
+  }
   function confirm() {
     if (page === "settings") {
       settings.confirm(settingsHost, cursor);
       return;
     }
     if (primary.disabled) return;
+    if (page === "quests") {
+      trackQuest(questList()[cursor].id);
+      game.save();
+      audio.select();
+      renderList();
+      return;
+    }
     if (page === "characters") {
       game.selectActor(cursor);
       preview();
@@ -176,7 +210,12 @@ export function gameMenu(game: GameActions) {
     if (page === "bag" && itemAction?.use) {
       if (itemAction.inWorld) return close(itemAction.use);
       const item = bag[cursor];
+      const wardrobe = game.actors[game.active()].model.wardrobe;
+      const wasEquipped = item.wear && wardrobe.wearing(item.wear);
       itemAction.use();
+      if (item.wear && wardrobe.wearing(item.wear) !== wasEquipped)
+        audio.equip(!wasEquipped);
+      else if (item.id === "watch") audio.equip(game.clock.pinned);
       if (item.supply) {
         const qty = game.actors[game.active()].supplies.count(item.supply);
         const badge = rows[cursor].querySelector(".supply-count")!;
@@ -272,7 +311,11 @@ export function gameMenu(game: GameActions) {
           body: item.wear.id,
         });
         viewer.preview(mannequin);
-      } else viewer.preview(item.preview(game.clock));
+      } else
+        viewer.preview(
+          item.preview(game.clock),
+          item.wear?.slot === "hand" ? "weapon" : "item",
+        );
       text.innerHTML = itemInfo(item, game.clock, game.actors);
       if (item.id === "timeMachine") {
         text.querySelector(".profile-name small")!.textContent =
@@ -346,11 +389,15 @@ export function gameMenu(game: GameActions) {
     }
     if (!rows.length) return;
     cursor = (index + rows.length) % rows.length;
+    const current = rows[cursor];
+    if (current.getAttribute("aria-pressed") === "false") {
+      if (current.hasAttribute("data-wear")) audio.menuSelection();
+      else audio.tap();
+    }
     rows.forEach((row, i) => {
       row.setAttribute("aria-pressed", String(i === cursor));
       row.tabIndex = i === cursor ? 0 : -1;
     });
-    const current = rows[cursor];
     current.focus({ preventScroll: true });
     current.scrollIntoView({ block: "nearest", inline: "center" });
     const count = (n: number) => String(n).padStart(2, "0");
@@ -359,6 +406,15 @@ export function gameMenu(game: GameActions) {
     if (page === "bag" || page === "travel") preview();
     if (page === "settings") settings.render(settingsHost, cursor);
     if (page === "map") game.map.turn(cursor);
+    if (page === "quests") {
+      showQuest();
+      find(".menu-hints > div").innerHTML = hints([["↑ ↓", "選擇任務"]]);
+      find(".menu-hints > div:last-child").innerHTML = hints([
+        ["Enter", "追蹤"],
+        ["Tab", "返回"],
+      ]);
+      return;
+    }
     const tips =
       page === "travel"
         ? icon("pin") + "只有目前操控的夥伴會出發"
@@ -374,16 +430,21 @@ export function gameMenu(game: GameActions) {
                 ? hints([["← →", "調整設定"]])
                 : icon("keys") + "目前的操作方式"
             : icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
-    find(".menu-hints > div").innerHTML = tips;
+    find(".menu-hints > div").innerHTML =
+      page === "bag"
+        ? icon("mouse") + "拖曳或右搖桿旋轉" + hints([["C / R3", "回正"]])
+        : tips;
     const keys = page === "bag" ? [["← →", "分類"]] : [];
     keys.push(["↑ ↓", "選擇"]);
     if (page === "bag" || page === "travel") keys.push(["Enter", "確認"]);
     keys.push(["Tab", "返回"]);
     find(".menu-hints > div:last-child").innerHTML = hints(keys);
   }
-  function changeTab(index: number) {
+  function changeTab(index: number, initial = false) {
+    const next = (index + pages.length) % pages.length;
+    if (!initial && next !== tab) audio.menuSelection();
     leavePage();
-    tab = (index + pages.length) % pages.length;
+    tab = next;
     const info = pages[tab];
     page = info.id;
     dialog.dataset.page = page;
@@ -422,12 +483,15 @@ export function gameMenu(game: GameActions) {
         (item) =>
           !item.wear || game.actors[game.active()].wallet.count(item.id) > 0,
       );
-      return selectSection(0);
+      return selectSection(0, true);
     }
     renderList();
   }
-  function selectSection(index: number) {
-    section = (index + sections.length) % sections.length;
+  function selectSection(index: number, initial = false) {
+    const next = (index + sections.length) % sections.length;
+    // Category changes own their sound, even when the new list has no focusable items.
+    if (!initial && next !== section) audio.menuSelection();
+    section = next;
     filters.forEach((button, i) =>
       button.setAttribute("aria-pressed", String(i === section)),
     );
@@ -476,6 +540,7 @@ export function gameMenu(game: GameActions) {
       const item = bag[i];
       if (page !== "bag") return;
       const buyer = game.actors[game.active()];
+      if (item.wear || item.category === "accessory") btn.dataset.wear = "";
       if (item.supply || (item.wear && buyer.wallet.count(item.id) > 1)) {
         const qty = item.supply
           ? buyer.supplies.count(item.supply)
@@ -515,21 +580,15 @@ export function gameMenu(game: GameActions) {
       text.replaceChildren();
       primary.disabled = true;
       primary.textContent = "";
-      const quest = page === "quests";
       const { name, glyph } = sections[section];
-      const pos = game.actors[game.active()].pos;
-      empty.innerHTML = quest
-        ? chapterPage(pos.x, pos.z)
-        : icon(glyph) + "<h2>目前沒有" + name + "</h2>";
+      empty.innerHTML = icon(glyph) + "<h2>目前沒有" + name + "</h2>";
       find(".side-heading span").textContent = "00 / 00";
-      find(".menu-hints > div").innerHTML = quest
-        ? ""
-        : hints([["← →", "切換分類"]]);
+      find(".menu-hints > div").innerHTML = hints([["← →", "切換分類"]]);
       find(".menu-hints > div:last-child").innerHTML = hints([
-        ["Q / E", "分頁"],
+        ["L1 / R1", "分頁"],
         ["Tab", "返回"],
       ]);
-      (quest ? tabs[tab] : filters[section]).focus({ preventScroll: true });
+      filters[section].focus({ preventScroll: true });
       return;
     }
     if (page === "map")
@@ -539,6 +598,13 @@ export function gameMenu(game: GameActions) {
         game.active(),
       );
     let initial = 0;
+    if (page === "quests") {
+      const tracked = questList().findIndex((q) => q.active);
+      if (tracked >= 0) {
+        rows[tracked].setAttribute("aria-current", "true");
+        initial = tracked;
+      }
+    }
     if (page === "bag") initial = initialItem(cast[game.active()], bag);
     focus(initial);
   }
@@ -548,7 +614,10 @@ export function gameMenu(game: GameActions) {
     document.body.classList.add("in-menu");
     dialog.showModal();
     window.addEventListener("keydown", navigate, true);
-    changeTab(pages.findIndex((p) => p.id === first));
+    changeTab(
+      pages.findIndex((p) => p.id === first),
+      true,
+    );
   }
   trigger.onclick = () => show();
   tabs.forEach((btn, i) => (btn.onclick = () => changeTab(i)));
@@ -593,7 +662,10 @@ export function gameMenu(game: GameActions) {
       const dir = key === "ArrowLeft" ? -1 : 1;
       if (page === "settings") settings.change(settingsHost, cursor, dir);
       else if (page === "bag") selectSection(section + dir);
-      else if (page === "characters" || page === "map") focus(cursor + dir);
+      else if (page === "characters" || page === "map") {
+        if (page === "characters") audio.tap();
+        focus(cursor + dir);
+      }
     }
     if (key === "KeyC") viewer?.reset();
     if (key === "Equal" || key === "Minus")
@@ -605,6 +677,18 @@ export function gameMenu(game: GameActions) {
     get open() {
       return dialog.open || door.open;
     },
-    tick: (dt: number) => (door.open ? door.tick(dt) : viewer?.tick(dt)),
+    tick(dt: number, controller: Gamepad | null | undefined) {
+      if (door.open) return door.tick(dt);
+      if (
+        page === "bag" &&
+        controller?.mapping === "standard" &&
+        document.hasFocus() &&
+        !document.hidden
+      ) {
+        const [x, y] = stick(controller, 2);
+        viewer?.rotate(x * dt * 3.5, y * dt * 2.5);
+      }
+      viewer?.tick(dt);
+    },
   };
 }

@@ -108,6 +108,15 @@
 #br-shop article > div > div {
   flex: 1;
 }
+#br-shop[data-shop="weapon"] article > div:focus-within {
+  background: #ffedb8;
+  box-shadow: inset 4px 0 #247968;
+  outline: none;
+}
+#br-shop[data-shop="weapon"] article button:focus {
+  outline: 3px solid #206958;
+  outline-offset: 1px;
+}
 #br-shop canvas {
   width: 52px;
   height: 52px;

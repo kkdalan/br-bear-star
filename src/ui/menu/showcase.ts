@@ -151,6 +151,9 @@ export function showcase(canvas: HTMLCanvasElement) {
   let rig: Friend | undefined, model: ItemPreview | undefined;
   let time = 0,
     yaw = 0,
+    tilt = 0,
+    pitch = 0,
+    weapon = false,
     zoom = 1,
     angle = 0,
     scale = 1;
@@ -161,6 +164,11 @@ export function showcase(canvas: HTMLCanvasElement) {
   }
   function magnify(by: number) {
     zoom = T.MathUtils.clamp(zoom * by, 0.78, 2.05);
+  }
+  function rotate(dx: number, dy: number) {
+    yaw += dx;
+    if (weapon)
+      pitch = T.MathUtils.clamp(pitch + dy, -Math.PI / 2, Math.PI / 2);
   }
   canvas.onpointerdown = (e) => {
     if (e.button !== 0) return;
@@ -174,9 +182,11 @@ export function showcase(canvas: HTMLCanvasElement) {
     points.set(e.pointerId, [e.clientX, e.clientY]);
     if (before) magnify(distance() / before);
     else
-      yaw +=
+      rotate(
         ((e.clientX - old[0]) * Math.PI * 2) /
-        Math.max(180, canvas.clientWidth);
+          Math.max(180, canvas.clientWidth),
+        ((e.clientY - old[1]) * Math.PI) / Math.max(180, canvas.clientHeight),
+      );
   };
   canvas.onlostpointercapture = (e) => points.delete(e.pointerId);
   canvas.onwheel = (e) => {
@@ -184,7 +194,7 @@ export function showcase(canvas: HTMLCanvasElement) {
     magnify(Math.exp(-e.deltaY * 0.0014 * wheelSpeed()));
   };
   function reset() {
-    yaw = 0;
+    yaw = pitch = 0;
     zoom = 1;
   }
   function clear() {
@@ -195,15 +205,16 @@ export function showcase(canvas: HTMLCanvasElement) {
     points.clear();
     reset();
     time = 0;
-    angle = 0;
+    angle = tilt = 0;
     scale = 1;
   }
   function preview(
     item: Friend | ItemPreview,
-    mode: "item" | "character" = "item",
+    mode: "item" | "character" | "weapon" = "item",
   ) {
     clear();
-    stand.visible = mode === "item";
+    stand.visible = mode !== "character";
+    weapon = mode === "weapon";
     if (!reduced.matches) {
       canvas.getAnimations().forEach((a) => a.cancel());
       canvas.animate(
@@ -249,6 +260,11 @@ export function showcase(canvas: HTMLCanvasElement) {
         0,
       );
     model?.tick?.(t);
+    if (model && weapon) {
+      // The display root is centred on the weapon, unlike the floor-level pivot.
+      tilt = reduced.matches ? pitch : T.MathUtils.damp(tilt, pitch, 18, dt);
+      model.root.rotation.x = tilt;
+    }
     pivot.position.y = Math.sin(t * 2.4) * (model?.bob ?? 0);
     angle = reduced.matches ? yaw : T.MathUtils.damp(angle, yaw, 18, dt);
     scale = reduced.matches ? zoom : T.MathUtils.damp(scale, zoom, 15, dt);
@@ -275,5 +291,6 @@ export function showcase(canvas: HTMLCanvasElement) {
     clear,
     reset,
     magnify,
+    rotate,
   };
 }

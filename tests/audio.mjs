@@ -63,7 +63,7 @@ async function offline() {
   await audible();
   await bar(start, "nature").press("Home");
   await silent();
-  await page.locator(".settings-done").tap();
+  await page.locator("#shortcuts .shortcut-title button").tap();
   await page.locator("#play").tap();
   await chooseHero(page);
   await page.waitForTimeout(1100);

@@ -40,6 +40,7 @@ export async function checkMenu(page) {
   assert.equal(await menu.locator(".menu-row").count(), 0);
   const previous = menu.getByRole("button", { name: "上一位角色" });
   const next = menu.getByRole("button", { name: "下一位角色" });
+  assert.deepEqual(await menu.locator(".page-tabs kbd").allTextContents(), ["L1", "R1"]);
   const switchButton = menu.locator(".showcase .menu-cta");
   assert(await switchButton.isDisabled());
   assert.doesNotMatch(
@@ -195,6 +196,13 @@ export async function checkMenu(page) {
   await pageIs("characters");
   await key("e");
   await pageIs("quests");
+  const trackedQuest = menu.locator('.menu-row[aria-current="true"]');
+  const questPaw = ".menu-icon:last-child";
+  assert(await trackedQuest.locator(questPaw).isVisible());
+  await key("ArrowDown");
+  assert(await trackedQuest.locator(questPaw).isVisible());
+  assert(await menu.locator('.menu-row[aria-pressed="true"]').locator(questPaw).isHidden());
+  await key("ArrowUp");
   assert(await ratings.isHidden());
   assert.match(await menu.getByRole("status").textContent(), /第一章　小熊的勇者夢/);
   await key("Enter");
@@ -239,7 +247,7 @@ export async function checkMenu(page) {
     "魔法杖",
     "弓箭",
     "手槍",
-    "長槍",
+    "衝鋒槍",
     "火箭筒",
     "狙擊槍",
     "極光狙擊槍",

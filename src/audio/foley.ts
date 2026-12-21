@@ -164,6 +164,12 @@ export const tap = () =>
     .note(0, 0.105, 655, 540, 0.088, 0.005, 5)
     .note(0.008, 0.11, 1100, 1090, 0.034)
     .air(0, 0.04, 460, 1800, 0.13);
+export const equip = () =>
+  new Clip(0.24)
+    .air(0, 0.048, 1300, 6200, 0.21, 0.002)
+    .note(0, 0.066, 460, 315, 0.14, 0.002, 4)
+    .note(0.045, 0.16, 1175, 1175, 0.12, 0.002, 4)
+    .note(0.046, 0.105, 2410, 2400, 0.045, 0.001);
 export const turn = () =>
   new Clip(0.29)
     .air(0.004, 0.14, 1620, 5700, 0.28, 0.036)
@@ -292,6 +298,11 @@ export const soaring = () => {
 };
 
 // Air displaced by a paw, the ring of a passing blade, and a separate contact sound.
+export const dashWind = () =>
+  new Clip(0.38)
+    .air(0, 0.29, 105, 690, 0.74, 0.042, 4)
+    .air(0.008, 0.22, 860, 4700, 0.42, 0.048, 5)
+    .air(0.066, 0.31, 250, 1380, 0.38, 0.046, 4);
 export const swish = () =>
   new Clip(0.198)
     .air(0, 0.153, 720, 3620, 0.43, 0.046, 5)

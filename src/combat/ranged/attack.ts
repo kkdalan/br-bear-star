@@ -16,6 +16,7 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
   let grip: T.Object3D | undefined,
     muzzle: T.Object3D | undefined,
     round: T.Object3D | undefined;
+  let triggerHeld = false;
   let age = 0,
     fired = 0;
   const dir = new T.Vector3(),
@@ -31,9 +32,13 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
     if (round) round.visible = supplies.count(weapon.ammo) > 0;
     if (grip && weapon.kind === "bow") drawBow(grip, 0);
     f.wardrobe.restoreGrip();
+    triggerHeld = false;
     weapon = launch = grip = muzzle = round = undefined;
   }
   return {
+    holdTrigger(held: boolean) {
+      triggerHeld = held;
+    },
     get busy() {
       return !!weapon;
     },
@@ -68,10 +73,12 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
       const bow = weapon.kind === "bow",
         small = weapon.kind === "pistol",
         scoped = "scope" in weapon;
-      const last = release + (rounds - 1) * interval;
+      const automatic = weapon.kind === "rifle" && triggerHeld;
+      const last = release + Math.max(0, fired - 1) * interval;
+      const end = last + cycle - release;
       const hold =
         S(age, 0, release * (bow ? 0.43 : scoped ? 0.57 : 0.92)) *
-        (1 - S(age, last + 0.09, cycle));
+        (automatic ? 1 : 1 - S(age, last + 0.09, end));
       const draw = bow
         ? S(age, 0.11, release - 0.04) * (1 - S(age, release, release + 0.045))
         : 0;
@@ -80,7 +87,7 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
       const recoil = fired
         ? kick *
           S(elapsed, 0, 0.052) *
-          (1 - S(elapsed, 0.052, rounds > 1 ? interval : 0.24))
+          (1 - S(elapsed, 0.052, weapon.kind === "rifle" ? interval : 0.24))
         : 0;
       const turn = (bow ? -0.32 - 0.33 * draw : small ? -0.29 : 0.26) * hold;
       f.body.rotation.y += turn;
@@ -132,15 +139,21 @@ export function rangedAttack(f: Friend, vitals: Vitals, supplies: Supplies) {
           hold,
         );
       }
-      while (fired < rounds && age >= release + fired * interval) {
-        if (!supplies.count(weapon.ammo)) break;
-        if (!fired && !vitals.spendStamina(weapon.sp)) return cancel();
+      while (
+        (automatic || fired < rounds) &&
+        age >= release + fired * interval
+      ) {
+        if (!supplies.count(weapon.ammo)) return cancel();
+        // Keep the old three-round stamina budget across a continuous pull.
+        const charge =
+          weapon.kind === "rifle" ? fired % weapon.roundsPerCost === 0 : !fired;
+        if (charge && !vitals.spendStamina(weapon.sp)) return cancel();
         supplies.take(weapon.ammo);
         launch(weapon, muzzle.getWorldPosition(new T.Vector3()), round);
         if (round) round.visible = false;
         fired++;
       }
-      if (age >= cycle) cancel();
+      if (!automatic && age >= end) cancel();
     },
   };
 }

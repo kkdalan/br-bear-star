@@ -54,7 +54,7 @@ export function wandCast(f: Friend, vitals: Vitals) {
       wand.add(charge);
       return true;
     },
-    // Applied over the normal grounded pose each frame. Dodge, guard or a
+    // Applied over the normal movement pose each frame. Dodge, guard or a
     // knockdown can interrupt the wind-up without charging the player.
     update(dt: number) {
       if (!casting || !wand) return;

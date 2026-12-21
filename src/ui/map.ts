@@ -46,7 +46,6 @@ export function islandMap(
   toggle: () => void,
   journal: Journal,
   actors: Actor[],
-  onTurn: () => void,
 ) {
   const button = document.querySelector<HTMLButtonElement>("#map-button")!;
   button.innerHTML = mapIcon + "<span>地圖</span><kbd>Esc</kbd>";
@@ -295,7 +294,6 @@ export function islandMap(
     bar.innerHTML = `<path d="M0 -12v12h${length}v-12" stroke="#876d56" stroke-width="5" fill="none"/><text x="${length / 2}" y="-19" font-size="24" text-anchor="middle">${area}${metres} m</text>`;
   }
   function turn(to: number, focusHere = false) {
-    onTurn();
     const book = pages();
     index = (to + book.length) % book.length;
     const page = book[index];

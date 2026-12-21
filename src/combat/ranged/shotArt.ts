@@ -1,3 +1,4 @@
+import { rocketFire } from "./rocketFire";
 import * as T from "three";
 import { glow } from "../core/glow";
 import type { Ranged } from "./catalog";
@@ -7,11 +8,7 @@ const forward = new V(-1, 0, 0),
   up = new V(0, 1, 0);
 const speck = new T.OctahedronGeometry(1);
 const streak = new T.CylinderGeometry(1, 0.14, 1, 7);
-const puff = new T.IcosahedronGeometry(1, 1);
 const S = T.MathUtils.smoothstep;
-const fireTint = new T.Color(0xf54b0b),
-  sootTint = new T.Color(0x504743);
-const wave = new T.RingGeometry(0.94, 1, 80);
 const bullet = new T.LatheGeometry(
   [
     [0, -0.5],
@@ -55,10 +52,14 @@ export function shotArt(
     rocket = weapon.kind === "rocket",
     sniper = "scope" in weapon;
   const gun = !bow && !rocket;
-  const slug = gun && !scoped ? new T.Mesh(bullet, jacket) : undefined;
+  const firstPerson = scoped && gun && !sniper;
+  const arrowView = bow && scoped;
+  const slug =
+    gun && (!scoped || firstPerson) ? new T.Mesh(bullet, jacket) : undefined;
   const shell = gun && !scoped ? new T.Mesh(empty, brass) : undefined;
-  if (slug && shell) {
-    group.add(slug, shell);
+  if (shell) group.add(shell);
+  if (slug) {
+    group.add(slug);
     slug.scale.setScalar(
       weapon.kind === "pistol" ? 0.067 : sniper ? 0.116 : 0.094,
     );
@@ -78,17 +79,20 @@ export function shotArt(
     materials.add(sprite.material);
     return sprite;
   }
-  function paint(tint: number, smoke = false) {
+  function paint(tint: number) {
     const m = new T.MeshBasicMaterial({
       color: tint,
       transparent: true,
       depthWrite: false,
-      blending: smoke ? T.NormalBlending : T.AdditiveBlending,
+      blending: T.AdditiveBlending,
     });
     materials.add(m);
     return m;
   }
   const start = path(0);
+  const muzzleOffset = weapon.kind === "pistol" ? 0.062 : 0.087;
+  const below = new V();
+  const head = new V();
   const flash = halo(rocket ? 0xff6111 : color);
   flash.position.copy(start);
   const light = halo(rocket ? 0xff541b : color);
@@ -107,44 +111,47 @@ export function shotArt(
     group.add(mesh);
     return { mesh, dir };
   });
-  const smoke = Array.from({ length: rocket ? 16 : 0 }, (_, i) => {
-    const mesh = new T.Mesh(puff, paint(i % 2 ? 0x90867d : 0xd9c9b7, true));
-    group.add(mesh);
-    return mesh;
-  });
-  const shock = rocket ? new T.Mesh(wave, paint(0xffce99)) : undefined;
-  if (shock) {
-    shock.material.side = T.DoubleSide;
-    shock.rotation.x = -Math.PI / 2;
-    group.add(shock);
-  }
-  const billows = Array.from({ length: rocket ? 17 : 0 }, (_, i) => {
-    const angle = i * 2.4,
-      r = 0.48 + 1.65 * Math.abs(Math.sin(i * 17));
-    const v = new V(
-      r * Math.sin(angle),
-      0.52 + 1.29 * Math.cos(i * 39),
-      r * Math.cos(angle),
-    );
-    const mesh = new T.Mesh(puff, paint(0xffaf36, true));
-    group.add(mesh);
-    return { mesh, v };
-  });
+  const fire = rocket ? rocketFire(group, path, scoped) : undefined;
   return {
     draw(t: number, d: number, after: number, hit: boolean) {
       const at = path(d);
       const tangent = path(d + 0.03)
         .sub(at)
         .normalize();
+      head.copy(at);
+      if (arrowView) {
+        // Bring the visible arrow up from below onto the sight ray.
+        const near = 1 - S(d, 0, 4);
+        below.set(0, -tangent.z, tangent.y);
+        head
+          .addScaledVector(tangent, 1.26 * near)
+          .addScaledVector(below, 0.135 * near);
+        tangent.addScaledVector(below, -0.105 * near).normalize();
+      }
       if (round) {
-        round.visible = !after;
-        round.position.copy(at);
+        round.visible = !after && !(rocket && scoped && d < 1.22);
+        round.position.copy(head);
         round.quaternion.setFromUnitVectors(forward, tangent);
       }
-      if (slug && shell) {
+      // The collision ray starts at eye level. Project the visible tracer
+      // from the lower sight line, meeting the ray at the end of its flight.
+      const streakStart = firstPerson
+        ? Math.max(0.93, d - weapon.speed * 0.055)
+        : 0;
+      if (firstPerson) {
+        below.set(0, -tangent.z, tangent.y);
+        head.addScaledVector(
+          below,
+          muzzleOffset * (1 - d / weapon.range) * (1 - S(after, 0, 0.04)),
+        );
+        flash.position.copy(path(0.94)).addScaledVector(below, 0.056);
+      }
+      if (slug) {
         slug.visible = !after;
-        slug.position.copy(at);
+        slug.position.copy(head);
         slug.quaternion.setFromUnitVectors(up, tangent);
+      }
+      if (shell) {
         const age = t - (sniper ? 0.3 : 0.015);
         shell.visible = age > 0 && age < 0.49;
         shell.position.copy(start);
@@ -154,66 +161,69 @@ export function shotArt(
           Math.min(start.z * 0.55, sniper ? 1 : 0.55) + age * 0.7;
         shell.rotation.set(5 * age, 37 * age, 24 * age);
       }
-      flash.visible = trail.visible = white.visible = !scoped;
+      flash.visible = !scoped || firstPerson;
+      trail.visible = white.visible =
+        !rocket &&
+        (!scoped || (firstPerson && d > streakStart) || (arrowView && !after));
       flash.scale.setScalar(
-        (bow ? 0.29 : rocket ? 1.6 : sniper ? 1.32 : 0.84) *
+        (firstPerson
+          ? 0.077
+          : bow
+            ? 0.29
+            : rocket
+              ? 1.6
+              : sniper
+                ? 1.32
+                : 0.84) *
           (1 - S(t, 0.022, gun ? 0.073 : 0.12)),
       );
       // Keep a short streak visible even when a fast shot resolves in one frame.
-      const tail = path(
-        d -
-          (bow
-            ? 1.28
-            : rocket
-              ? 1.18
-              : sniper
-                ? 1.25
-                : weapon.kind === "pistol"
-                  ? 0.56
-                  : 0.87),
-      );
-      const head = rocket ? at.clone().addScaledVector(tangent, -0.37) : at;
-      const span = head.clone().sub(tail);
       const fade = 1 - S(after, 0.008, gun ? 0.045 : 0.123);
-      trail.position.lerpVectors(tail, head, 0.5);
-      trail.quaternion.setFromUnitVectors(up, span.clone().normalize());
-      const width = rocket ? 0.088 : bow ? 0.014 : 0.009;
-      trail.scale.set(width, span.length(), width);
-      trail.material.opacity = fade * (bow ? 0.39 : 0.74);
-      white.position.copy(trail.position);
-      white.quaternion.copy(trail.quaternion);
-      white.scale.copy(trail.scale).multiply(new V(0.39, 1, 0.39));
-      white.material.opacity = fade;
+      if (trail.visible) {
+        const tail = arrowView
+          ? head.clone().addScaledVector(tangent, -1.06)
+          : firstPerson
+            ? path(streakStart).addScaledVector(
+                below,
+                muzzleOffset * (1 - streakStart / weapon.range),
+              )
+            : path(
+                d -
+                  (bow
+                    ? 1.28
+                    : sniper
+                      ? 1.25
+                      : weapon.kind === "pistol"
+                        ? 0.56
+                        : 0.87),
+              );
+        const span = head.clone().sub(tail);
+        trail.position.lerpVectors(tail, head, 0.5);
+        trail.quaternion.setFromUnitVectors(up, span.clone().normalize());
+        const width = firstPerson
+          ? 0.006
+          : arrowView
+            ? 0.009
+            : bow
+              ? 0.014
+              : 0.009;
+        trail.scale.set(width, span.length(), width);
+        trail.material.opacity = fade * (bow ? 0.39 : 0.74);
+        white.position.copy(trail.position);
+        white.quaternion.copy(trail.quaternion);
+        white.scale.copy(trail.scale).multiply(new V(0.39, 1, 0.39));
+        white.material.opacity = fade;
+      }
       const impact = after > 0 && (hit || rocket);
-      light.visible = core.visible = !scoped || impact;
-      if (shock && weapon.kind === "rocket") {
-        shock.visible = impact && after < 0.36;
-        shock.position.copy(at);
-        shock.scale.setScalar(
-          weapon.blastRadius * (1 - (1 - Math.min(1, after / 0.36)) ** 3),
-        );
-        shock.material.opacity = 0.72 * (1 - S(after, 0.03, 0.35));
-      }
-      for (const [i, { mesh, v }] of billows.entries()) {
-        const age = after - (i % 5) * 0.022;
-        mesh.visible = impact && age > 0;
-        if (!mesh.visible) continue;
-        const spread = 1 - Math.exp(-age * 8);
-        mesh.position.copy(at).addScaledVector(v, spread);
-        mesh.position.y += age * age * 2.1;
-        mesh.scale.setScalar(
-          spread * (0.73 + 0.31 * Math.sin(i * 28) + age * 0.57),
-        );
-        mesh.material.color
-          .setHex(i % 2 ? 0xffdf75 : 0xff8726)
-          .lerp(fireTint, S(age, 0.06, 0.24))
-          .lerp(sootTint, S(age, 0.14, 0.43));
-        mesh.material.opacity = 0.89 * (1 - S(age, 0.18, 0.97));
-      }
+      light.visible = core.visible =
+        (!scoped && !rocket) || firstPerson || arrowView || impact;
+      fire?.draw(t, d, after, at, tangent, (round?.scale.x ?? 0.57) * 0.79);
       const blast = rocket
-        ? (3.9 + S(after, 0, 0.12) * 5.8) * (1 - S(after, 0.12, 0.55))
+        ? (3.5 + S(after, 0, 0.09) * 2.6) * (1 - S(after, 0.045, 0.28))
         : 1.1 * (1 - S(after, 0, 0.19));
-      const size = impact ? blast : fade * (rocket ? 0.85 : bow ? 0.19 : 0.105);
+      const size = impact
+        ? blast
+        : fade * (arrowView ? 0.12 : bow ? 0.19 : 0.105);
       light.position.copy(impact ? at : head);
       core.position.copy(light.position);
       light.scale.setScalar(size);
@@ -229,22 +239,12 @@ export function shotArt(
           .copy(at)
           .addScaledVector(dir, reach * (1 - (1 - life) ** 3));
         mesh.position.y -= after * after * 4;
-        const w = (rocket ? 0.045 : 0.022) * (1 - life);
+        const w = (rocket ? 0.019 : 0.022) * (1 - life);
         mesh.scale.set(w, w * 5, w);
-      }
-      for (const [i, mesh] of smoke.entries()) {
-        const age = after + 0.022 * i;
-        const z = d - 0.48 - i * 0.31;
-        mesh.visible = z > start.z && age < 0.43;
-        if (!mesh.visible) continue;
-        mesh.position.copy(path(z));
-        mesh.position.y += age * (0.43 + 0.2 * Math.sin(i));
-        mesh.position.x += age * 0.31 * Math.cos(i * 3);
-        mesh.scale.setScalar(0.087 + age * 0.63);
-        mesh.material.opacity = 0.52 * (1 - S(age, 0, 0.43));
       }
     },
     dispose() {
+      fire?.dispose();
       group.removeFromParent();
       materials.forEach((m) => m.dispose());
     },

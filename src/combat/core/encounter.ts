@@ -54,15 +54,15 @@ export function encounter(
       return false;
     return targets.acquire(a, range);
   }
-  function shoot(a: Actor, sight?: T.Ray) {
+  function shoot(a: Actor, sight?: T.Ray, follow?: () => T.Ray | undefined) {
     if (!sight) story?.lessonAim(a);
     const weapon = rangedFor(a.model.wardrobe.current.hand);
-    if (!weapon || a.combat.busy || (sight && !("scope" in weapon)))
-      return false;
+    if (!weapon || a.combat.busy) return false;
     if (
       !a.combat.ranged.begin(
         weapon,
         (spec, tip, round) => {
+          if (follow) sight = follow();
           shots.push(
             projectile(
               scene,
@@ -75,7 +75,7 @@ export function encounter(
             ),
           );
         },
-        !!sight,
+        !!sight && "scope" in weapon,
       )
     )
       return false;

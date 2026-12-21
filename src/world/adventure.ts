@@ -1,3 +1,4 @@
+import { checkVisit, quests, trackedStage } from "./quests";
 import { royalSites } from "./royalSites";
 import type { GameClock } from "../environment/clock";
 import type { Orbit } from "../camera/orbit";
@@ -373,6 +374,12 @@ export function adventure(
           !hero.airborne
         )
           advance();
+        const visit = !hero.airborne && !hero.magic && checkVisit(x, z);
+        if (visit) {
+          notify("支線完成・" + visit);
+          audio.select();
+          save();
+        }
         seconds -= dt;
       }
       note.hidden =
@@ -398,14 +405,15 @@ export function adventure(
       }
       tracker.hidden =
         !visible ||
-        finished() ||
+        (finished() && !quests.tracked) ||
         bow > 0 ||
         !caption.hidden ||
         !note.hidden ||
         !bossBar.hidden;
       if (!tracker.hidden) {
+        const task = trackedStage();
         const text =
-          currentStage().title + "　·　" + direction(x, z) + "　 Tab 鍵・任務";
+          task.title + "　·　" + direction(x, z, task) + "　 Tab 鍵・任務";
         if (tracker.textContent !== text) tracker.textContent = text;
       }
     },

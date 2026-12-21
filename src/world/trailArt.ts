@@ -1,3 +1,4 @@
+import { quests, trackedStage } from "./quests";
 import { thornWall } from "./thornWall";
 import { elderTree } from "./elderTree";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -9,13 +10,7 @@ import * as T from "three";
 import { group, shape, ball, line } from "../core/shapes";
 import { rose } from "../items/rose";
 import { heightAt } from "./layout";
-import {
-  chapter,
-  finished,
-  currentStage,
-  guardian,
-  targetSite,
-} from "./chapter";
+import { chapter, finished, guardian, targetSite } from "./chapter";
 const wood = 0x794231,
   trim = 0xffdfa0,
   teal = 0x247273,
@@ -325,13 +320,14 @@ export function trailArt(scene: T.Scene) {
     tree(time);
     vines(time, hero, surface);
     if (camp.visible) fire(time);
-    const { x, z } = currentStage();
+    const { x, z } = trackedStage();
     marker.visible =
       surface &&
-      chapter.step !== 6 &&
-      chapter.collapse <= 0 &&
-      !finished() &&
-      ![9, 10, 11, 15, 16, 17, 18].includes(chapter.step) &&
+      (!!quests.tracked ||
+        (chapter.step !== 6 &&
+          chapter.collapse <= 0 &&
+          !finished() &&
+          ![9, 10, 11, 15, 16, 17, 18].includes(chapter.step))) &&
       Math.hypot(hero.x - x, hero.z - z) < 46;
     if (marker.visible) {
       marker.position.set(x, heightAt(x, z) + 3 + 0.18 * Math.sin(time * 3), z);

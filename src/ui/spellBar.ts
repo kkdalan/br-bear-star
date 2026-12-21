@@ -56,3 +56,65 @@ export function spellBar(action: (key: string) => void) {
       b.classList.toggle("depleted", mp < spells[i].mp);
   };
 }
+
+export function spellWheel() {
+  const root = document.createElement("div");
+  root.id = "spell-wheel";
+  root.hidden = true;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", "選擇魔法");
+  const center = document.createElement("div");
+  center.className = "wheel-center";
+  const name = document.createElement("b"),
+    cost = document.createElement("span");
+  center.append(name, cost);
+  root.append(center);
+  document.body.append(root);
+  let known: readonly Spell[] = [],
+    choice = 0;
+  let slots: HTMLElement[] = [];
+  function highlight(i: number) {
+    choice = i;
+    const spell = known[i];
+    name.textContent = spell.name;
+    cost.textContent = spell.mp + " MP";
+    slots.forEach((el, j) => el.classList.toggle("chosen", i === j));
+  }
+  return {
+    get open() {
+      return !root.hidden;
+    },
+    show(list: readonly Spell[], selected: Spell, mp: number) {
+      if (!list.length) return;
+      if (known !== list) {
+        known = list;
+        slots.forEach((el) => el.remove());
+        slots = list.map((s, i) => {
+          const el = document.createElement("div");
+          const a = (i * 2 * Math.PI) / list.length;
+          el.className = "wheel-gem";
+          el.style.left = 50 + Math.sin(a) * 38 + "%";
+          el.style.top = 50 - Math.cos(a) * 38 + "%";
+          setSpellIcon(el, s);
+          root.append(el);
+          return el;
+        });
+      }
+      slots.forEach((el, i) =>
+        el.classList.toggle("depleted", mp < list[i].mp),
+      );
+      highlight(Math.max(0, list.indexOf(selected)));
+      root.hidden = false;
+    },
+    point(x: number, y: number) {
+      if (Math.hypot(x, y) < 0.42) return;
+      const n = known.length;
+      const i = (Math.round((Math.atan2(x, -y) * n) / (2 * Math.PI)) + n) % n;
+      if (i !== choice) highlight(i);
+    },
+    close() {
+      root.hidden = true;
+      return known[choice]?.code;
+    },
+  };
+}

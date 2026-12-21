@@ -104,7 +104,6 @@ export function hud(action: (key: string) => void, actors: Actor[]) {
   attack.innerHTML =
     icon('<path d="M4 20 8 16M5 13l6 6M8 12l9-9h4v4l-9 9zM12 12l5-5"/>') +
     "<span>攻擊</span>";
-  attack.onclick = () => action("KeyX");
   const dodge = document.createElement("button");
   dodge.id = "dodge";
   dodge.innerHTML =

@@ -18,13 +18,14 @@ export function combatController(
     ranged,
     wand,
     press: combo.press,
+    updatePetals:combo.updatePetals,
     get step() {
       return combo.step;
     },
     get busy() {
       return combo.busy || wand.busy || ranged.busy;
     },
-    // Melee replaces the grounded pose; ranged and wand gestures layer over it.
+    // Melee replaces the base pose; ranged and wand gestures layer over it.
     get ownsPose() {
       return combo.busy && !ranged.busy && !wand.busy;
     },

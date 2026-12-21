@@ -370,10 +370,11 @@ export class Actor {
     this.shadow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal);
     this.wave -= dt;
     if (
-      (water || this.airborne || !hitTest) &&
+      (water || this.magic || !hitTest) &&
       (this.combat.busy || this.combat.step)
     )
       this.combat.cancel();
+    this.combat.updatePetals(dt);
     this.combat.ranged.syncLoad();
     if (!this.combat.ownsPose)
       this.pose.update(

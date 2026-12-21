@@ -1,3 +1,4 @@
+import { quests, restoreQuests, type QuestSave } from "../world/quests";
 import { behindVines } from "../world/thicket";
 import {
   chapter,
@@ -23,6 +24,7 @@ import type { Actor } from "../characters/controller";
 
 type Position = [number, number, number];
 type Save = {
+  quests?: QuestSave;
   chapterStep?: number;
   crossedHollow?: boolean;
   active: string;
@@ -142,6 +144,7 @@ export function save(
     writeStored(
       "island.v2",
       JSON.stringify({
+        quests,
         chapterStep: chapter.step,
         crossedHollow: chapter.crossed,
         continents: 1,
@@ -181,6 +184,7 @@ export function restore(
 ) {
   const data = startOver ? undefined : read();
   restoreChapter(data?.chapterStep, data?.crossedHollow);
+  restoreQuests(data?.quests);
   clock.restore(data?.minutes, data?.watchPinned);
   journal.restore(data?.explored, data?.gridRadius, data?.otherPages);
   const groups: Record<Layer, Vector3[]> = {

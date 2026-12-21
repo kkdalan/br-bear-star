@@ -19,6 +19,7 @@ import {
   coinFlight,
   coinChime,
   swish,
+  dashWind,
   cutAir,
   smack,
   snip,
@@ -39,6 +40,7 @@ import {
   sparkle,
   splash,
   tap,
+  equip,
   turn,
 } from "./foley";
 import { levels, type Channel } from "./levels";
@@ -90,14 +92,30 @@ class GameAudio {
     const feedback = (e: Event) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
+      const button = target.closest(
+        "#welcome button, dialog button, #menu-button",
+      );
       if (
-        target.closest("#welcome button, dialog button, #menu-button") &&
-        !target.closest(".sound-levels, #island-map")
+        !button ||
+        button.matches(":disabled, [data-wear]") ||
+        button.closest(
+          ".sound-levels, #island-map, .bag-sections, #game-menu .page-tabs",
+        ) ||
+        (e.type === "focusin" && button.matches("#game-menu .menu-row"))
       )
-        this.tap();
+        return;
+      if (e instanceof PointerEvent && e.type === "pointerover") {
+        if (
+          e.pointerType !== "mouse" ||
+          (e.relatedTarget instanceof Node && button.contains(e.relatedTarget))
+        )
+          return;
+      }
+      this.tap();
     };
     document.addEventListener("click", feedback, true);
     document.addEventListener("focusin", feedback);
+    document.addEventListener("pointerover", feedback);
   }
   apply(preview?: Channel) {
     this.unlock();
@@ -116,6 +134,12 @@ class GameAudio {
     if (!mix || mix.now - this.lastTap < 0.079) return;
     this.lastTap = mix.now;
     mix.play(tap, "ui", 0.86);
+  }
+  menuSelection() {
+    this.mix?.play(tap, "ui", 1, 1.13);
+  }
+  equip(wearing: boolean) {
+    this.mix?.play(equip, "ui", 1, wearing ? 1 : 0.75);
   }
   page() {
     this.mix?.play(turn, "ui", 0.77);
@@ -173,6 +197,9 @@ class GameAudio {
       id === "thunder" ? 0.65 : 0.79,
       0.95 + 0.1 * Math.random(),
     );
+  }
+  dash() {
+    this.mix?.play(dashWind, "effects", 0.94, 1);
   }
   swing(mode: number, step: number) {
     this.mix?.play(

@@ -12,8 +12,16 @@ export type Swing = {
 const roseWhip = {
   ...shortSword,
   hand: "roseWhip",
+  swingLead: 0.085,
+  chainDelay: 0.11,
+  timing({ finish, linked }: Swing) {
+    return {
+      at: finish ? 0.255 : linked ? 0.17 : 0.205,
+      rest: finish ? 0.34 : 0.25,
+    };
+  },
   damage: [38, 38, 52],
-  reach: 5,
+  reach: 6.2,
 } as const;
 const weapons = [unarmed, shortSword, longSword, roseWhip] as const;
 export type MeleeWeapon = (typeof weapons)[number];

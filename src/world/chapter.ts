@@ -102,9 +102,12 @@ export function insideHollow(x: number, z: number) {
   );
 }
 export const gateClosed = () => chapter.step === 6;
-export function direction(x: number, z: number) {
-  const dest = currentStage(),
-    dx = dest.x - x,
+export function direction(
+  x: number,
+  z: number,
+  dest: { x: number; z: number } = currentStage(),
+) {
+  const dx = dest.x - x,
     dz = dest.z - z;
   const d = Math.round(Math.hypot(dx, dz));
   if (d < 3) return "就在附近";

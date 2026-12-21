@@ -1,8 +1,9 @@
+import { handView } from "./hands";
 import aimIcon from "./optic.svg?raw";
 import * as T from "three";
 import type { Actor } from "../../characters/controller";
 import type { Orbit } from "../../camera/orbit";
-import { scopeFor, type Scoped } from "./catalog";
+import { rangedFor, scopeFor, type Ranged } from "./catalog";
 import "./scope.css";
 
 function reticle() {
@@ -50,19 +51,22 @@ export function rifleScope(
   button.innerHTML = aimIcon;
   button.setAttribute("aria-pressed", "false");
   document.querySelector("#vitals")!.append(button);
-  let equipped: Scoped | undefined,
+  let equipped: Ranged | undefined,
     pitch = 0,
     kick = 0;
+  const hands = handView();
+  let showHands = false;
   const pointers = new Map<number, { x: number; y: number }>();
   let moved = 0;
   function close() {
     if (view.hidden) return;
+    showHands = false;
     pointers.clear();
     view.hidden = true;
     button.setAttribute("aria-pressed", "false");
   }
   function zoom(value: number) {
-    if (!equipped) return;
+    if (!equipped || !("scope" in equipped)) return;
     camera.zoom = T.MathUtils.clamp(value, 2, equipped.scope.zoom);
     camera.updateProjectionMatrix();
     readout.textContent =
@@ -91,14 +95,14 @@ export function rifleScope(
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.button !== 2 || !equipped) return;
+      if (e.button !== 2 || !equipped || !("scope" in equipped)) return;
       e.stopImmediatePropagation();
       action("KeyG");
     },
     true,
   );
   canvas.addEventListener("contextmenu", (e) => {
-    if (equipped) e.preventDefault();
+    if (equipped && "scope" in equipped) e.preventDefault();
   });
   view.oncontextmenu = (e) => e.preventDefault();
   view.onwheel = (e) => {
@@ -149,32 +153,63 @@ export function rifleScope(
     get active() {
       return !view.hidden;
     },
-    toggle(actor: Actor) {
+    get canStrafe() {
+      return !view.hidden && !!equipped && !("scope" in equipped);
+    },
+    get showsHands() {
+      return showHands;
+    },
+    drawHands(renderer: T.WebGLRenderer) {
+      if (showHands) hands.draw(renderer, camera.aspect);
+    },
+    steer(x: number, y: number) {
+      orbit.yaw -= (x * 1.8) / camera.zoom;
+      pitch = T.MathUtils.clamp(pitch - (y * 1.4) / camera.zoom, -1.32, 1.32);
+      camera.rotation.set(pitch + kick, orbit.yaw, 0, "YXZ");
+    },
+    toggle(actor: Actor, pad = false) {
       if (!view.hidden) return close();
       if (
         !equipped ||
-        equipped !== scopeFor(actor.model.wardrobe.current.hand) ||
+        equipped !==
+          (pad ? rangedFor : scopeFor)(actor.model.wardrobe.current.hand) ||
         actor.combat.busy
       )
         return;
       pitch = -0.045;
       kick = 0;
-      zoom(3);
+      showHands = !("scope" in equipped) && equipped.kind !== "bow";
+      if (showHands) hands.equip(actor, equipped);
+      view.classList.toggle("open-sight", !("scope" in equipped));
+      view.dataset.gun = equipped.id;
+      if ("scope" in equipped) zoom(3);
+      else {
+        camera.zoom =
+          equipped.kind === "rifle"
+            ? 1.65
+            : equipped.kind === "rocket"
+              ? 1.12
+              : equipped.kind === "bow"
+                ? 1.3
+                : 1.35;
+        camera.updateProjectionMatrix();
+      }
       view.hidden = false;
       button.setAttribute("aria-pressed", "true");
       sync(actor);
     },
     update(actor: Actor, allowed: boolean, dt: number) {
       const next = allowed
-        ? scopeFor(actor.model.wardrobe.current.hand)
+        ? rangedFor(actor.model.wardrobe.current.hand)
         : undefined;
       if (equipped !== next) {
         close();
         equipped = next;
-        button.hidden = !next;
+        button.hidden = !next || !("scope" in next);
       }
       if (!view.hidden) {
         kick *= Math.exp(-dt * 13);
+        if (showHands && equipped) hands.update(actor, equipped, dt);
         sync(actor);
       }
     },

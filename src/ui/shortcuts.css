@@ -193,7 +193,7 @@ button.shortcut-row[aria-pressed="true"] {
   }
 }
 
-#shortcuts:not(.system) :is(.system-options, .settings-done) {
+#shortcuts:not(.system) .system-options {
   display: none;
 }
 #shortcuts.system {
@@ -257,13 +257,90 @@ button.shortcut-row[aria-pressed="true"] {
   outline: 2px solid #367d76;
   outline-offset: 1px;
 }
-.settings-done {
-  width: 100%;
-  margin-top: 17px;
-  height: 42px;
-  background: #ffcf67;
-  box-shadow: 0 3px #df9f41;
+.pad-display {
+  background: #f6ead4;
+  border-radius: 16px;
+  margin-top: 10px;
+  padding: 12px 14px;
 }
-.settings-done:hover {
-  background: #ffdb83;
+.pad-heading span {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: #217864;
+  font-size: 14px;
+  font-weight: 800;
+}
+.pad-note {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.pad-test .pad-keys {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+  filter: drop-shadow(0 4px 2px #60360826);
+}
+.pad-keys [data-key] {
+  fill: url(#pad-shell);
+  stroke: #939cae;
+  stroke-width: 1.5;
+  color: #454e60;
+}
+.pad-keys .dark {
+  fill: url(#pad-core);
+  stroke: #151923;
+  color: #f2f6ff;
+}
+.pad-keys .pressed {
+  color: #482b0e;
+  filter: drop-shadow(0 0 5px #ffb51b);
+}
+.pad-keys .pressed :is(circle, rect, path:not([fill="none"])) {
+  fill: #ffb323;
+  stroke: #995305;
+  animation: pad-pulse 0.65s ease-in-out infinite alternate;
+}
+@keyframes pad-pulse {
+  to {
+    fill: #fff397;
+    stroke: #e79100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-keys .pressed :is(circle, rect, path) {
+    animation: none;
+  }
+}
+.pad-live {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #217864;
+  min-height: 1.5em;
+  margin-top: 5px;
+}
+
+.pad-exit {
+  display: none;
+}
+.pad-test:focus .pad-exit {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.pad-test:focus {
+  outline: none;
+}
+#shortcuts button:focus,
+#shortcuts input[type="range"]:focus,
+#shortcuts input:focus + span,
+#br-shop button:focus,
+#snack-tray button:focus {
+  outline: 2px solid #287b7a;
+  outline-offset: 2px;
 }

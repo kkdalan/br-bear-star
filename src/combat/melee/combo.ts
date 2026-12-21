@@ -1,4 +1,5 @@
 import * as T from "three";
+import { driftingPetals } from "./petals";
 import type { Friend } from "../../characters/friends";
 import { attackCost, type Vitals } from "../../characters/vitals";
 import { audio } from "../../audio/gameAudio";
@@ -13,6 +14,7 @@ export function melee(f: Friend, vitals: Vitals) {
   const scene = f.root,
     index = f.spec.id === "dog" ? 2 : f.spec.id === "cat" ? 1 : 0;
 
+  const petals = driftingPetals(scene);
   const { history, trail, drawTrail } = swingTrail(scene);
   const { move: animate, tailMotion } = meleeMotion(f, history, check);
   let weapon: MeleeWeapon = unarmed;
@@ -130,6 +132,18 @@ export function melee(f: Friend, vitals: Vitals) {
       at,
       rest,
     );
+    if (
+      weapon.hand === "roseWhip" &&
+      sword &&
+      t > at - 0.066 &&
+      t < at + 0.071
+    ) {
+      const lash = sword.getObjectByName("rose-lash");
+      if (lash?.visible) {
+        petals.release(lash);
+        if (finish) petals.release(lash);
+      }
+    }
     if (link) {
       const weight = 1 - S(t, 0, at - weapon.blendLead);
       if (weight > 0) continueFrom(f, weight);
@@ -176,6 +190,7 @@ export function melee(f: Friend, vitals: Vitals) {
   }
   return {
     cancel,
+    updatePetals: petals.update,
     get busy() {
       return !!pending || (!!strike && !gap);
     },

@@ -1212,7 +1212,7 @@ body[data-hud="shown"] #watch-time {
 .bag-sections,
 .menu-empty,
 #game-menu[data-empty] :is(.showcase, .profile, .menu-list, .side-heading span),
-#game-menu[data-page="quests"] .menu-side {
+#game-menu[data-page="quests"] :is(.showcase, .profile) {
   display: none;
 }
 #game-menu[data-page="bag"] .menu-side {
@@ -1259,8 +1259,76 @@ body[data-hud="shown"] #watch-time {
   gap: 1.15em;
   font-size: clamp(14px, 1.3vw, 20px);
 }
+#game-menu[data-page="quests"] #menu-page {
+  grid-template-columns: 38% minmax(0,1fr);
+  gap: 3%;
+  max-width: 1450px;
+}
+#game-menu[data-page="quests"] .menu-side {
+  height: 94%;
+}
 #game-menu[data-page="quests"] .menu-empty {
-  grid-column: 1/-1;
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  height: 88%;
+  padding: clamp(18px, 3vw, 55px);
+  font-size: clamp(14px, 1.45vw, 23px);
+  min-height: 0;
+}
+#game-menu[data-page="quests"] .chapter-page {
+  flex: 1;
+  overflow: auto;
+  padding-right: .4em;
+}
+#game-menu[data-page="quests"] .menu-row {
+  font-size: clamp(13px, 1.32vw, 21px);
+  padding: .42em .85em;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) 1.2em 3.3em;
+  gap: .5em;
+}
+#game-menu[data-page="quests"] .item-icon {
+  width: auto;
+  height: auto;
+  padding: .38em .58em;
+  font-size: .8em;
+  border-radius: .75em;
+  color: #206d60;
+  background: #dcf0df;
+}
+#game-menu[data-page="quests"] .menu-row:hover { transform: none }
+#game-menu[data-page="quests"] .menu-row > .menu-icon:last-child {
+  display: none;
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0;
+  justify-self: center;
+}
+#game-menu[data-page="quests"] .menu-row[aria-current="true"] > .menu-icon:last-child {
+  display: block;
+  color: #925022;
+  width: 1.11em;
+  rotate: 15deg;
+}
+.quest-state {
+  grid-column: 4;
+  grid-row: 1;
+  text-align: right;
+  white-space: nowrap;
+  color: #845127;
+}
+#game-menu[data-page="quests"] .menu-cta { flex-shrink: 0 }
+@media (max-width: 900px) and (orientation: portrait) {
+  #game-menu[data-page="quests"] #menu-page {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto minmax(0,1fr);
+    gap: 10px;
+  }
+  #game-menu[data-page="quests"] .menu-side { height:auto }
+  #game-menu[data-page="quests"] .menu-row { width: min(82vw, 22em) }
+  #game-menu[data-page="quests"] .menu-empty { grid-column:1; height:100% }
 }
 #game-menu .menu-empty .menu-icon {
   box-sizing: content-box;
@@ -1291,9 +1359,7 @@ body[data-hud="shown"] #watch-time {
     grid-column: 1;
     grid-row: 2/-1;
   }
-  #game-menu[data-page="quests"] .menu-empty {
-    grid-row: 1/-1;
-  }
+
   #game-menu[data-page="bag"] .bag-sections {
     margin: 0 4px 4px;
   }
@@ -1397,7 +1463,7 @@ body[data-hud="shown"] #watch-time {
 .chapter-toast{width:min(68%,32em);background:#fff8e9f5;color:#583624;padding:1em 1.4em;box-shadow:0 5px 0 #98603670}
 .chapter-toast b,.chapter-page b,.chapter-page .chapter-goal{color:#217767;font-weight:800}
 .chapter-toast small{display:block;color:#845127;margin-top:.4em}
-#game-menu[data-page="quests"] .menu-empty{width:min(86%,40em);max-height:75dvh;overflow:auto;color:#583624;padding:2em;align-content:start}
+
 .chapter-page{line-height:1.7;text-align:left}
 .chapter-page h2{margin:.32em 0;font-size:1.65em}
 .chapter-page p{margin:.7em 0;padding-top:.7em;border-top:2px dotted #dcbf8d}

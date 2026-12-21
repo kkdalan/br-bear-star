@@ -113,8 +113,46 @@ export function shopUI(
     panel.close();
     stop();
   }
+  function navigateGoods(code: string) {
+    const rows = Array.from(
+      panel.querySelectorAll<HTMLElement>("article > div"),
+    );
+    if (!rows.length) return;
+    const current = rows.findIndex((row) =>
+      row.contains(document.activeElement),
+    );
+    const vertical = code === "ArrowUp" || code === "ArrowDown";
+    const step = code === "ArrowUp" ? -1 : 1;
+    const i = !vertical
+      ? current
+      : current < 0
+        ? step > 0
+          ? 0
+          : rows.length - 1
+        : (current + step + rows.length) % rows.length;
+    if (i < 0) return;
+    const row = rows[i];
+    const sell = vertical
+      ? current >= 0 &&
+        document.activeElement ===
+          rows[current].querySelector("button:not(:last-child)")
+      : code === "ArrowLeft";
+    const button =
+      row.querySelector<HTMLButtonElement>(
+        sell ? "button:not(:last-child)" : "button:last-child",
+      ) ?? row.querySelector("button");
+    // A full pack or unaffordable purchase stays readable without switching to a sale.
+    const target = button && !button.disabled ? button : row;
+    target.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest" });
+  }
   panel.onkeydown = (e) => {
     e.stopPropagation();
+    if (panel.dataset.shop === "weapon" && e.code.startsWith("Arrow")) {
+      e.preventDefault();
+      navigateGoods(e.code);
+      return;
+    }
     if (["Escape", "KeyF"].includes(e.code)) {
       e.preventDefault();
       close();
@@ -164,6 +202,8 @@ export function shopUI(
     }
     const w = a.wallet,
       wardrobe = a.model.wardrobe;
+    const weapons = shop.kind === "weapon";
+    panel.dataset.shop = shop.kind;
     panel.innerHTML = `<header><div><small>蜜灣小鎮　/　${shop.label}</small><h2>${shop.name}</h2></div><button aria-label="關閉">×</button></header><section><strong></strong></section><article></article><footer role="status"></footer>`;
     panel.querySelector("section")!.prepend(a.name);
     panel.querySelector("button")!.onclick = close;
@@ -179,6 +219,7 @@ export function shopUI(
     function row(name: string, detail: () => string, model?: () => Group) {
       const line = document.createElement("div");
       line.innerHTML = "<div><b>" + name + "</b><small></small></div>";
+      if (weapons) line.tabIndex = -1;
       list.append(line);
       if (model) {
         const c = document.createElement("canvas");
@@ -210,6 +251,7 @@ export function shopUI(
           act();
           save();
           refresh();
+          if (weapons && button.disabled) line.focus({ preventScroll: true });
           status.replaceChildren(
             name + "　" + (cost > 0 ? "−" : "＋"),
             coinAmount(Math.abs(cost)),
@@ -217,7 +259,9 @@ export function shopUI(
         };
       };
     }
-    status.textContent = "F 返回";
+    status.textContent = weapons
+      ? "↑ ↓ 選商品　← 出售　→ 購買　F 鍵返回"
+      : "F 返回";
     if (shop.kind === "book")
       status.textContent = "書架整理中，敬請期待新書上架。";
     else if (shop.kind === "salon") {
@@ -271,8 +315,7 @@ export function shopUI(
         )("點餐", price, () => serve(shop, kind, energy));
       }
     } else {
-      const weapons = shop.kind === "weapon",
-        fashion = shop.kind === "fashion";
+      const fashion = shop.kind === "fashion";
       const goods = contents(a.model.spec).filter((i) =>
         weapons
           ? (i.id !== "roseWhip" && i.wear?.slot === "hand") || i.id === "armor"

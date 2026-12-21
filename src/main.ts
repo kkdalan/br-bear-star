@@ -48,7 +48,9 @@ import { createFriend } from "./characters/friends";
 import { Actor } from "./characters/controller";
 import { updateOcclusion } from "./camera/occlusion";
 import { Orbit } from "./camera/orbit";
-import { setup, input, swimAxis, clearSwim } from "./input/controls";
+import { spellWheel } from "./ui/spellBar";
+import { readPad, pollPad } from "./input/pad";
+import { setup, input, swimAxis, clearSwim, firing } from "./input/controls";
 import { shopAt, ceiling } from "./world/buildings/dimensions";
 import { storeCamera } from "./camera/shops";
 import { shopUI } from "./ui/shops";
@@ -282,13 +284,7 @@ function selectActor(index: number) {
   }
   select(active);
 }
-const map = islandMap(
-  scene,
-  () => action("Escape"),
-  journal,
-  actors,
-  () => audio.page(),
-);
+const map = islandMap(scene, () => action("Escape"), journal, actors);
 function stopInput() {
   scope.close();
   cancelPointer();
@@ -336,8 +332,8 @@ function action(k: string) {
   if (title.open || snacks.open || pauseMenu.open || shortcuts.open) return;
   if (combatInput.dismissScope(k)) return;
   if (k === "Escape") {
+    audio.tap();
     if (map.open) {
-      audio.page();
       map.close();
     } else {
       walk.cancel();
@@ -441,6 +437,7 @@ function action(k: string) {
 const rescue = recovery();
 const select = hud(action, actors);
 const statusHud = vitalHud();
+const wheel = spellWheel();
 const scope = rifleScope(canvas, orbit, action);
 orbit.camera.layers.enable(mirrorLayer);
 scope.camera.layers.enable(mirrorLayer);
@@ -471,7 +468,7 @@ const combatInput = combatControls({
   scope,
   notify: (message) => statusHud.notify(message),
   inside: () => !!stores.inside,
-  direction: (actor) => input(orbit.yaw, actor.abilities),
+  direction: (actor) => ({ stick: input(0, actor.abilities), yaw: orbit.yaw }),
   stopWalking: () => walk.cancel(),
   cancelDrag: () => {
     cancelPointer();
@@ -481,6 +478,7 @@ const combatInput = combatControls({
 const shortcuts = shortcutPanel(stopInput, resize);
 const updateWatch = watchDisplay(clock);
 const pauseMenu = gameMenu({
+  save: saveTrip,
   clock,
   actors,
   renderer,
@@ -610,6 +608,18 @@ function frame(now: number) {
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);
   last = now;
+  const controller = readPad();
+  shortcuts.testPad(controller);
+  pollPad(
+    controller,
+    dt,
+    paused() || stores.busy || travel.busy || story.busy,
+    actors[active],
+    wheel,
+    scope,
+    orbit,
+    action,
+  );
   if (!title.open) {
     const guardian = enemy.pack.find(
       (m) => (m.guardian || m.trialStep) && m.targetable && m.root.visible,
@@ -672,7 +682,7 @@ function frame(now: number) {
     return;
   }
   if (paused() || document.hidden) {
-    if (pauseMenu.open) pauseMenu.tick(dt);
+    if (pauseMenu.open) pauseMenu.tick(dt, controller);
     requestAnimationFrame(frame);
     return;
   }
@@ -688,18 +698,20 @@ function frame(now: number) {
   starReveal.value = T.MathUtils.smoothstep(travel.ascentProgress, 0.5, 0.7);
   updateWatch();
   const hero = actors[active];
+  hero.combat.ranged.holdTrigger(firing());
   const dir = travel.cloudDirection
     ? new T.Vector3(0, 0, travel.cloudDirection * hero.abilities.walk)
     : travel.busy
       ? new T.Vector3()
       : input(orbit.yaw, hero.abilities);
-  if (dir.lengthSq() > 0.001) scope.close();
+  if (scope.canStrafe) dir.clampLength(0, hero.abilities.walk * 0.65);
+  else if (dir.lengthSq() > 0.001) scope.close();
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
   if (
     story.busy ||
     stores.busy ||
     hero.sleeping ||
-    hero.combat.busy ||
+    (hero.combat.busy && !hero.airborne) ||
     hero.dodge.busy ||
     hero.guard.held ||
     enemy.locked
@@ -926,6 +938,7 @@ function frame(now: number) {
     const visible = hero.model.root.visible;
     if (scope.active) hero.model.root.visible = false;
     draw(viewCamera);
+    scope.drawHands(renderer);
     hero.model.root.visible = visible;
   }
   hero.pos.sub(displacement);
