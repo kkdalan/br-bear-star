@@ -98,15 +98,30 @@ try {
   });
   await tap(9);
   await p.waitForSelector("#shortcuts[open]", { state: "detached" });
-  await p.focus("#play");
+  await p.hover("#play");
+  const gold = await p
+    .locator("#play")
+    .evaluate((b) => getComputedStyle(b).backgroundImage);
+  const highlighted = () =>
+    p
+      .locator("#welcome nav button")
+      .evaluateAll(
+        (buttons, gold) =>
+          buttons
+            .filter((b) => getComputedStyle(b).backgroundImage === gold)
+            .map((b) => b.id),
+        gold,
+      );
   await tap(13);
   await p.waitForSelector("#new-game:focus");
+  assert.deepEqual(await highlighted(), ["new-game"]);
   await tap(0);
   await p.waitForSelector("#restart[open]");
   await tap(1);
   await p.waitForSelector("#restart[open]", { state: "detached" });
   await tap(12);
   await p.waitForSelector("#play:focus");
+  assert.deepEqual(await highlighted(), ["play"]);
   await tap(0);
   await p.waitForSelector("#welcome", { state: "detached" });
   assert.equal(await p.evaluate(() => game.actors[0].airborne), false);

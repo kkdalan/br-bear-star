@@ -58,18 +58,28 @@ export function targeting(pack: readonly Enemy[]) {
         a.afloat ||
         a.magic ||
         target.home.distanceToSquared(a.pos) >
-          (target.trialStep ? 12 : leash) ** 2)
+          (target.trialStep
+            ? 13
+            : Math.max(leash, target.guardian ? 11 : 8.5)) **
+            2)
     )
       target = undefined;
-    if (!target && !a.sleeping && !a.airborne && !a.afloat && a.vitals.hp > 0) {
-      let best = Infinity;
-      for (const m of pack) {
-        if (!m.targetable) continue;
-        const d = dist(a, m);
-        if (d < best && d < (m.trialStep ? 10 : m.guardian ? 8 : 4.29) ** 2) {
-          best = d;
+    if (a.sleeping || a.airborne || a.afloat || a.magic || a.vitals.hp <= 0)
+      return;
+    if (target?.locked || target?.guardian || target?.trialStep) return;
+    // Keep an existing duel until a named encounter takes priority.
+    let best = target ? 0 : 5.2 ** 2;
+    for (const m of pack) {
+      if (!m.targetable) continue;
+      const d = dist(a, m);
+      if (m.guardian || m.trialStep) {
+        if (d < (m.guardian ? 9.5 : 11.5) ** 2) {
           target = m;
+          return;
         }
+      } else if (d < best) {
+        best = d;
+        target = m;
       }
     }
   }

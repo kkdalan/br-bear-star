@@ -172,7 +172,17 @@ export function welcome(
       play.querySelector("span")!.textContent = saved ? "繼續遊戲" : "開始遊戲";
       if (saved) menu.splice(1, 0, newGame);
       else newGame.remove();
-      for (const button of menu) button.disabled = false;
+      for (const button of menu) {
+        button.disabled = false;
+        // A stationary pointer must not keep the old selection highlighted.
+        button.onpointermove = (event) => {
+          if (
+            event.pointerType === "mouse" &&
+            document.activeElement !== button
+          )
+            button.focus({ preventScroll: true });
+        };
+      }
     },
   };
 }

@@ -71,13 +71,27 @@ function capFabric() {
     }
     oval(x, 171, 10, 9, "#fffeca");
   }
+  // A mottled cuticle catches light between the raised cap markings.
+  for (let i = 0; i < 27000; i++) {
+    const x = (i * 311.3123) % 1536,
+      y = (Math.sin(i * 17.71) * 0.5 + 0.5) * 512;
+    oval(
+      x,
+      y,
+      0.4 + (i % 6) * 0.42,
+      0.65 + (i % 3) * 0.25,
+      i % 3 ? "#46112324" : "#fff5c040",
+    );
+  }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.wrapS = T.RepeatWrapping;
   map.anisotropy = 4;
   return new T.MeshStandardMaterial({
     map,
-    roughness: 0.37,
+    bumpMap: map,
+    bumpScale: 0.015,
+    roughness: 0.45,
     metalness: 0.06,
     emissive: 0xeb114e,
     emissiveIntensity: 0,

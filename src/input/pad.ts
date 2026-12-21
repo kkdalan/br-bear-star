@@ -1,3 +1,4 @@
+import { usbPad } from "./dualSenseUsb";
 import type { Actor } from "../characters/controller";
 import type { rifleScope } from "../combat/ranged/aiming";
 import type { spellWheel } from "../ui/spellBar";
@@ -8,11 +9,56 @@ let buttons = new Set<number>(),
   index = -1,
   enabled = false;
 export const padHeld = (n: number) => enabled && buttons.has(n);
+export let padError = "";
+// Only the active window listens for controllers. Subscribe again when
+// returning to a window, even when the USB cable has not been reconnected.
+let connectedPad: Gamepad | undefined;
+function onConnect(event: GamepadEvent) {
+  connectedPad = event.gamepad;
+}
+function onDisconnect(event: GamepadEvent) {
+  if (connectedPad?.index === event.gamepad.index) connectedPad = undefined;
+}
+export function padFocused() {
+  return !document.hidden && document.hasFocus();
+}
+function syncPadWindow() {
+  connectedPad = undefined;
+  if (padFocused()) {
+    window.addEventListener("gamepadconnected", onConnect);
+    window.addEventListener("gamepaddisconnected", onDisconnect);
+    readPad();
+  } else {
+    window.removeEventListener("gamepadconnected", onConnect);
+    window.removeEventListener("gamepaddisconnected", onDisconnect);
+    clearPad();
+  }
+}
+window.addEventListener("focus", syncPadWindow);
+window.addEventListener("blur", syncPadWindow);
+document.addEventListener("visibilitychange", syncPadWindow);
+syncPadWindow();
 export function readPad() {
+  padError = "";
+  if (!padFocused()) return undefined;
+  const wired = usbPad();
+  if (wired) return wired;
+  if (!window.isSecureContext) {
+    padError = "請改用 HTTPS，或在遊戲主機用 http://127.0.0.1:5173/ 開啟。";
+    return null;
+  }
+  if (typeof navigator.getGamepads !== "function") {
+    padError = "此視窗未提供 Gamepad API，請在一般瀏覽器視窗直接開啟遊戲。";
+    return null;
+  }
   try {
     const pads = Array.from(navigator.getGamepads()).filter(
       (p): p is Gamepad => !!p?.connected,
     );
+    // The connection event can arrive before the first poll sees the device.
+    const eventPad = connectedPad;
+    connectedPad = undefined;
+    if (!pads.length && eventPad?.connected) return eventPad;
     return (
       pads.find(
         (p) =>
@@ -22,7 +68,12 @@ export function readPad() {
       pads.find((p) => p.mapping === "standard") ??
       pads[0]
     );
-  } catch {
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "UnknownError";
+    padError =
+      name === "SecurityError" || name === "NotAllowedError"
+        ? "手把存取被封鎖，請直接開啟遊戲並檢查網站權限（" + name + "）。"
+        : "讀取手把失敗（" + name + "），請重新整理此視窗。";
     return null;
   }
 }
@@ -48,8 +99,7 @@ export function pollPad(
   action: (key: string) => void,
 ) {
   const swimming = actor.afloat || !!actor.magic;
-  const focused =
-    p?.mapping === "standard" && document.hasFocus() && !document.hidden;
+  const focused = p?.mapping === "standard" && padFocused();
   const valid = focused && !blocked;
   const current = new Set<number>();
   p?.buttons.forEach((b, i) => {

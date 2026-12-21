@@ -1,5 +1,5 @@
 import { ratingBonus } from "../world/chapter";
-import { bedX, bedZ, byBed, type Home } from "../world/buildings/bed";
+import { bedX, bedZ, byBed, type BedSite } from "../world/buildings/bed";
 import { ceiling, shopAt } from "../world/buildings/dimensions";
 import { audio } from "../audio/gameAudio";
 import { BedEntry, sleepSigns, breathSeconds } from "../animation/sleep";
@@ -108,9 +108,9 @@ export class Actor {
   wave = 0;
   restPose: RestPose = "standing";
   sleepTime = 0;
-  bed?: Home;
+  bed?: BedSite;
   entry?: BedEntry;
-  sleepInBed(home: Home) {
+  sleepInBed(home: BedSite) {
     if (
       this.layer !== "surface" ||
       this.airborne ||

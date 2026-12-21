@@ -1,8 +1,9 @@
 import * as T from "three";
+import { fountainWater } from "./fountain";
 import { group } from "../../../core/shapes";
 import {
   Bricks,
-  litMould,
+  finishMould,
   brass,
   milk,
   pi,
@@ -11,13 +12,13 @@ import {
 } from "../../buildings/kit";
 import type { Region } from "../types";
 
-const limestone = 0xdfd3ba,
+const limestone = 0xb7ac9a,
   shade = 0xb6a297,
   cap = 0xf0e8d8,
   slate = 0x304775,
-  lapis = 0x345679,
+  lapis = 0x283b53,
   dark = 0x243556,
-  blue = 0x417392,
+  blue = 0xb38a53,
   scarlet = 0xb5344c;
 const arch = new T.Shape();
 arch.moveTo(-0.5, 0);
@@ -31,11 +32,20 @@ const gothic = new T.ExtrudeGeometry(arch, {
   bevelEnabled: false,
   curveSegments: 9,
 });
-const stainedGlass = litMould(gothic);
+const stainedGlass = finishMould(
+  gothic.clone(),
+  new T.MeshStandardMaterial({
+    color: 0x985834,
+    emissive: 0xf89437,
+    emissiveIntensity: 0.65,
+    roughness: 0.21,
+  }),
+);
+const gable = new T.ConeGeometry(1, 1, 4);
 const needle = new T.ConeGeometry(1, 1, 10);
 const octagon = new T.CylinderGeometry(1, 1, 1, 12, 1, false, pi / 12);
 import { pennant } from "../../../render/cloth";
-import { finishMould } from "../../buildings/kit";
+
 const flag = pennant(true);
 const banner = finishMould(flag.g, flag.fabric);
 
@@ -45,6 +55,19 @@ function lancet(b: Bricks, w: number, h: number) {
   b.part(stainedGlass, blue, 0, 0.09, 0.17, w * 0.79, h * 0.87, 0.025);
   b.box(milk, 0, h * 0.38, 0.21, 0.058, h * 0.76, 0.06);
   b.box(milk, 0, h * 0.52, 0.21, w * 0.92, 0.064, 0.064);
+  for (const side of sides) {
+    b.at(side * w * 0.112, h * 0.68, 0.216, 0, side * 0.6).box(
+      brass,
+      0,
+      0,
+      0,
+      0.034,
+      h * 0.36,
+      0.03,
+    );
+    b.box(lapis, side * w * 0.24, h * 0.29, 0.21, 0.028, h * 0.42, 0.04);
+    b.disc(scarlet, side * w * 0.24, h * 0.52, 0.252, 0.055, 0.021);
+  }
   b.disc(brass, 0, h * 0.73, 0.22, 0.11, 0.04);
   b.box(cream, 0, -0.125, 0.11, w + 0.47, 0.16, 0.39);
 }
@@ -128,7 +151,36 @@ function roseWindow(b: Bricks) {
   b.disc(0x7caac7, 0, 0, 0.45, 0.398, 0.11);
   b.dome(milk, 0, 0, 0.53, 0.186);
 }
+export function lancetWindow(b: Bricks) {
+  lancet(b, 1.38, 3.6);
+}
 function hall(b: Bricks) {
+  b.box(shade, 0, -10, -9, 19.2, 20.5, 16.8);
+  b.box(limestone, 0, 5.3, -9, 19.2, 10.6, 16.8);
+  for (let j = 0; j < 18; j++)
+    b.box(
+      j === 0 ? cap : slate,
+      0,
+      10.65 + j * 0.233,
+      -9,
+      20.2 - j * 0.84,
+      0.29,
+      17.72 - j * 0.86,
+    );
+  for (const s of sides) {
+    for (const y of [0.22, 4.96, 10.18])
+      b.box(cap, 0, y, -9, 19.74, 0.34, 17.19);
+    turret(b.at(s * 8.29, 0, -15.9), 1.9, 14.82, 8.21);
+    for (const x of [1.67, 4.96])
+      for (const y of [1, 5.67]) lancet(b.at(x * s, y, -17.42, pi), 1.24, 3.62);
+    for (let j = 0; j < 5; j++) {
+      const side = b.at(s * 9.62, 0, -2.27 - j * 2.93, (s * pi) / 2);
+      side.box(milk, -1.46, 5.23, 0, 0.33, 10.6, 0.65);
+      for (const y of [1, 5.67]) lancet(side.at(0, y, 0), 1.24, 3.66);
+      pin(side, 10.59, 0.32, 2.39);
+    }
+  }
+
   b.box(0xcabdaa, 0, 5.68, 0, 12.4, 11.36, 4.5);
   for (const sign of sides) {
     const f = b.at(0, 0, 2.25 * sign, sign < 0 ? pi : 0);
@@ -170,7 +222,27 @@ function hall(b: Bricks) {
     turret(b.at(7.16 * k, 0, 0), 1.91, 12.35, 6.44);
   }
   b.box(dark, 0, 14.8, 0, 13.25, 0.42, 0.38);
-  turret(b.at(0, 10.6, 0), 2.24, 7.26, 8.78);
+  // Raise the rear keep and stair turrets from the existing roof footprint.
+  // The gate and the playable courtyard below retain their clearances.
+  turret(b.at(0, 10.6, 0), 2.24, 12.8, 10.8);
+  for (const s of sides) {
+    const h = s > 0 ? 9.4 : 6.9;
+    const wing = b.at(s * 3.88, 10.9, -0.85);
+    turret(wing, 1.43, h, s > 0 ? 6.98 : 5.32);
+    for (let i = 0; i < 4; i++) {
+      const balcony = wing.at(0, h - 0.39, 0, (i * pi) / 2);
+      balcony.box(shade, 0, 0, 1.38, 1.24, 0.16, 0.38);
+      for (let j = -2; j <= 2; j++)
+        balcony.box(cap, j * 0.235, 0.34, 1.53, 0.083, 0.59, 0.09);
+      balcony.box(brass, 0, 0.66, 1.53, 1.18, 0.07, 0.075);
+    }
+    for (let j = 0; j < 3; j++) {
+      const dormer = b.at(s * (1.5 + 1.57 * j), 11.69, 2.01);
+      dormer.box(limestone, 0, 0.65, 0, 1.11, 1.32, 0.85);
+      lancet(dormer.at(0, 0.18, 0.436), 0.56, 0.89);
+      dormer.part(gable, slate, 0, 1.88, 0, 1.04, 1.26, 1.04);
+    }
+  }
 }
 // Stagger the mortar joints and cap the exposed courses with studded plates.
 function masonry(b: Bricks, width: number, depth: number, rows: number) {
@@ -277,7 +349,7 @@ export function palace(
   part("star-gate", -9, 0, (b) => gate(b.stretch(1.18, 1.18, 1)));
   for (const s of sides)
     part("battlements", -1.4, s * 8.6, curtain, s < 0 ? pi : 0);
-  part("palace-fountain", -1, 0, (b) => {
+  const fountain = part("palace-fountain", -1, 0, (b) => {
     b.post(shade, 0, 0.22, 0, 1.51, 0.41);
     b.post(cap, 0, 0.48, 0, 1.53, 0.21);
     b.post(0x62cedb, 0, 0.598, 0, 1.38, 0.035);
@@ -286,4 +358,5 @@ export function palace(
     b.post(0x62cedb, 0, 1.78, 0, 0.72, 0.07);
     b.dome(brass, 0, 1.96, 0, 0.28);
   });
+  fountainWater(fountain);
 }

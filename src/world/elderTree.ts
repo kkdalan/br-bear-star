@@ -1,6 +1,7 @@
 import * as T from "three";
 import { ball, group, line, shape } from "../core/shapes";
 import { sequence } from "../core/sequence";
+import { lichens } from "./creatureDetail";
 import { rose } from "../items/rose";
 import { sprays } from "./botany/canopy";
 import { bark } from "./forestDetail";
@@ -190,12 +191,52 @@ export function elderTree(tree: T.Group) {
   const eyes = new T.MeshBasicMaterial({ color: 0xf44521 });
   const features: T.Group[] = [];
   for (const s of [-1, 1]) {
+    for (let j = 0; j < 6; j++) {
+      const x = s * (2.94 + 0.35 * Math.sin(j * 3)),
+        y = 1.16 + j * 1.06;
+      lichens(tree, x, y, 2.27, 0.75);
+      const shelf = ball(tree, wood, x, y, 2.31, 0.46, 0.107, 0.3);
+      shelf.rotation.z = s * 0.14;
+      ball(tree, 0xcdad83, x, y - 0.054, 2.32, 0.43, 0.072, 0.29).rotation.z =
+        s * 0.14;
+    }
     const eye = group(face, 1.14 * s, 3.77, 2.38);
     features.push(eye);
-    eye.rotation.z = 0.28 * s;
+    eye.rotation.z = 0.418 * s;
     ball(eye, dark, 0, 0, 0, 0.86, 0.62, 0.31);
-    ball(eye, eyes, 0, 0, 0.22, 0.65, 0.41, 0.22);
-    ball(eye, 0x31121b, 0, 0, 0.41, 0.14, 0.37, 0.06);
+    ball(eye, eyes, 0, 0, 0.24, 0.734, 0.265, 0.24);
+    for (let i = 0; i < 3; i++) {
+      const y = 0.38 + i * 0.09;
+      line(
+        eye,
+        wood,
+        0.113,
+        [-0.88 * s, y - 0.32, 0.38],
+        [0.11 * s, y, 0.45],
+        [1.32 * s, y + 0.18 * i, 0.14],
+      );
+      line(
+        eye,
+        eyes,
+        0.019,
+        [0.48 * s, -0.19, 0.314],
+        [0.69 * s, -0.45, 0.192],
+        [0.94 * s, -0.51, 0.176],
+        [1.11 * s, -0.84, 0.076],
+      );
+    }
+    ball(eye, 0xff9d19, 0, 0, 0.462, 0.122, 0.22, 0.03);
+    for (let j = -2; j <= 2; j++) {
+      line(
+        eye,
+        wood,
+        0.044,
+        [0.71 * s, 0.31 + j * 0.093, 0.14],
+        [1.16 * s, 0.28 + j * 0.174, 0.117],
+        [1.37 * s, 0.36 + j * 0.24, 0.024],
+      );
+    }
+    ball(eye, 0x31121b, 0, 0, 0.483, 0.064, 0.241, 0.031);
     ball(eye, 0xffebad, -0.15, 0.19, 0.46, 0.075);
     line(
       eye,
@@ -216,7 +257,27 @@ export function elderTree(tree: T.Group) {
   }
   const mouth = group(face, 0, 1.9, 2.45);
   features.push(mouth);
-  ball(mouth, dark, 0, 0, 0.03, 1.28, 0.49, 0.13);
+  ball(mouth, dark, 0, 0, 0.03, 1.49, 0.61, 0.16);
+  for (let i = -4; i <= 4; i++) {
+    let x = i * 0.297,
+      y = -0.452 + 0.021 * i * i;
+    shape(
+      mouth,
+      new T.ConeGeometry(0.139, 0.24 + 0.16 * Math.cos(i * 4), 7),
+      0x96613c,
+      x,
+      y,
+      0.197,
+    ).rotation.z = 0.19 * Math.sin(i);
+    line(
+      mouth,
+      eyes,
+      0.024,
+      [x, y, 0.148],
+      [x + 0.14, y - 0.26, 0.173],
+      [x + 0.05, y - 0.46, 0.135],
+    );
+  }
   for (const s of [-1, 1])
     line(
       mouth,
@@ -229,12 +290,12 @@ export function elderTree(tree: T.Group) {
   for (let i = -3; i <= 3; i++)
     shape(
       mouth,
-      new T.ConeGeometry(0.14, 0.31, 6),
+      new T.ConeGeometry(0.172, 0.42 + 0.29 * Math.sin(i * 2.4), 7),
       0xc88a54,
       i * 0.29,
       0.28 - 0.015 * i * i,
-      0.16,
-    ).rotation.z = Math.PI;
+      0.219,
+    ).rotation.z = Math.PI + 0.17 * Math.cos(i * 3);
   const bloom = rose(tree, 0, 6.45, 2.79, 0.64);
   const pieces = [...plates, ...features].map((g, i) => ({
     g,
@@ -249,7 +310,7 @@ export function elderTree(tree: T.Group) {
     if (last === 6 && chapter.step === 7) audio.strike(2, 3);
     last = chapter.step;
     const t = faceFallTime();
-    eyes.color.setHex(chapter.step === 6 ? 0xff551d : 0x513b2a);
+    eyes.color.setHex(chapter.step === 6 ? 0xff240c : 0x513b2a);
     face.visible = t < faceFallSeconds;
     seam.visible = t > 0 && t < 0.45;
     tunnel.visible = t > 0.45;

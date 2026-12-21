@@ -101,7 +101,7 @@ export const forest: Region = {
   r: 23,
   forest: {
     trees: "broadleaf",
-    count: 35,
+    count: 60,
     seed: 6759,
     exclude: (x, z) => x < -10 && Math.abs(z - 2) < 7,
   },

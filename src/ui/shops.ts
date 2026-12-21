@@ -425,7 +425,8 @@ export function shopUI(
         poseQuilt(cover, sleeping ? actor.entry : undefined);
         if (!sleeping) occupied.delete(bed);
       }
-      const home = hero().bed;
+      const site = hero().bed;
+      const home = site?.kind === "home" ? site : undefined;
       const shop = service?.shop ?? (blocked ? undefined : (home ?? nearby()));
       prompt.hidden = !shop || !!service;
       if (!shop) return;

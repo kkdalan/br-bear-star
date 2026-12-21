@@ -173,7 +173,15 @@ export function lighting(scene: T.Scene) {
       const grove=(1-T.MathUtils.smoothstep(Math.abs(focus.x+11),12,35))*
       T.MathUtils.smoothstep(-focus.z,98,124)*(1-T.MathUtils.smoothstep(-focus.z,222,242));
       fog.density+=.013*grove* Math.min(1,9/Math.max(cameraDistance,1));
-      fog.color.lerp(new T.Color(0xb1cbc2),grove*.4*(1-night));
+      fog.color.lerp(new T.Color(0x94b3aa),grove*.56*(1-night));
+      fill.intensity*=1-.24*grove;
+      rim.intensity*=1+.24*grove;
+      const city=1-T.MathUtils.smoothstep(Math.hypot(focus.x-73,focus.z+255),32,105);
+      fog.density-=city*.00055;
+      fog.color.lerp(new T.Color(0xb5c2d5),city*.53*(1-night));
+      keyLight.color.lerp(new T.Color(0xffdda6),city*.32*(1-night));
+      fill.intensity*=1-.17*city;
+      rim.intensity*=1+.35*city;
     }
     // Pulling the camera back should not put the player behind a wall of fog.
     fog.density *= 35 / Math.max(35, cameraDistance);

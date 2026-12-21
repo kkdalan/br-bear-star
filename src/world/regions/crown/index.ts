@@ -10,25 +10,36 @@ export const crags: Point[] = [
   [-20, 9],
   [-12, -14],
   [2, -16],
-  [14, -11],
-  [18, 4],
+  [15, -15],
   [11, 14],
   [-8, 14],
 ];
 
-const walls: Footprint[] = Array.from({ length: 9 }, (_, i) => ({
-  x: 3.35,
-  z: (i - 4) * 0.91,
-  r: 0.59,
-}));
+const walls: Footprint[] = [];
+for (const s of [-1, 1]) {
+  for (let i = 2; i <= 9; i++) walls.push({ x: 17, z: s * i, r: 0.23 });
+  for (let i = 19; i <= 22; i++) walls.push({ x: i, z: s * 3, r: 0.16 });
+}
+for (let i = 0; i <= 20; i++) {
+  for (const x of [3.6, 23]) walls.push({ x, z: i - 10, r: 0.45 });
+  for (const z of [-10, 10]) walls.push({ x: 3.6 + 0.97 * i, z, r: 0.45 });
+}
+for (const z of [-6, 0, 6])
+  for (const offset of [-0.76, 0, 0.76])
+    walls.push({ x: 20, z: z + offset, r: 1.06 });
+
 for (const side of [-1, 1]) {
   walls.push(
     { x: -9, z: side * 4.35 * 1.18, r: 2.08 },
-    { x: 5.7, z: side * 7.2, r: 2.03 },
+    ...Array.from({ length: 7 }, (_, i) => ({
+      x: 8.4 + i,
+      z: side * 4.2,
+      r: 1.25,
+    })),
   );
   for (const x of [-6.8, -4.2, -1.6, 1, 3.6])
     walls.push({ x, z: side * 8.6, r: 1.42 });
-  for (const z of [2.2, 4.7]) walls.push({ x: 5.4, z: side * z, r: 2.52 });
+
   walls.push({ x: -8.9, z: side * 7.95, r: 1.35 });
 }
 
@@ -46,14 +57,17 @@ export const crown: Region = {
   structures: [{ x: 0, z: 10.7, r: 1.2, kind: "telescope", build: telescope }],
   decorate: palace,
   crags,
-  blockers: [...walls, { x: 5.8, z: 0, r: 2.9 }, { x: -1, z: 0, r: 1.43 }],
+  blockers: [...walls, { x: -1, z: 0, r: 1.43 }],
   palette: ["#9db272", "#6f9264", "#c9bda5"],
   forest: {
     trees: "fir",
     count: 31,
     seed: 2836,
     clearing: 13,
-    exclude: (x, z, d) => d < 16 || (x < 0 && Math.abs(z) < 7),
+    exclude: (x, z, d) =>
+      (x > 2 && x < 26 && Math.abs(z) < 12) ||
+      d < 16 ||
+      (x < 0 && Math.abs(z) < 7),
   },
   notebook: { draw, color: "#a3b982", anchor: [4, 0], reveal: [-4, 0] },
   tracks: [

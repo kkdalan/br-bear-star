@@ -22,6 +22,7 @@ body:not(.loading) #welcome h1 {
 #welcome nav button {
   width: 100%;
   height: clamp(40px, 7.9vh, 84px);
+  transform: none;
   padding: 0;
   gap: 0.72em;
   border: 3px solid #fffdf0;
@@ -46,6 +47,11 @@ body:not(.loading) #welcome h1 {
 }
 #welcome #play {
   height: clamp(45px, 9vh, 94px);
+  font-size: clamp(17px, 3.1vh, 34px);
+  gap: 0.62em;
+}
+#welcome nav:not(:focus-within) #play,
+#welcome nav button:focus {
   border: 4px solid #fff9de;
   background: linear-gradient(#ffdf78 0%, #ffc447 80%);
   box-shadow:
@@ -53,12 +59,8 @@ body:not(.loading) #welcome h1 {
     inset 0 -4px #f6a735,
     0 5px #b86e31,
     0 10px 19px #4d2e1259;
-  font-size: clamp(17px, 3.1vh, 34px);
   text-shadow: 0 2px #fff3bfaa;
   color: #613920;
-  letter-spacing: 0.09em;
-  padding: 0;
-  gap: 0.62em;
 }
 #welcome #play svg {
   fill: currentColor;
@@ -66,11 +68,9 @@ body:not(.loading) #welcome h1 {
   width: 0.94em;
   height: 0.94em;
 }
-#welcome nav button:is(:hover, :focus) {
+#welcome nav button:focus {
   filter: brightness(1.06);
   transform: translateY(-4px) scale(1.035);
-}
-#welcome nav button:focus {
   outline: 3px solid #287b7a;
   outline-offset: 6px;
 }

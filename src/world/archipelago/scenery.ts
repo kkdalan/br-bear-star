@@ -5,7 +5,7 @@ import { Kit, offset, pos } from "../botany/pieces";
 import * as T from "three";
 import { group } from "../../core/shapes";
 import { Bricks, pi } from "../buildings/kit";
-import { heightAt } from "../layout";
+import { heightAt, inPalace } from "../layout";
 import { regions, type Region } from "./regions";
 import { structures, woodland, sequence, besidePath } from "./sites";
 export function landmarksBeyond(scene: T.Scene) {
@@ -36,7 +36,8 @@ export function woods(scene: T.Scene, r: Region) {
     garden = new Kit();
   for (const t of woodland.filter((t) => t.region === r)) {
     const g = group(scene, t.x, heightAt(t.x, t.z), t.z);
-    const scale = 0.86 + 0.32 * rand();
+    const scale =
+      r.id === "forest" ? 1.22 + 0.5 * rand() : 0.86 + 0.32 * rand();
     growTree(g, r.forest.trees, scale, rand);
     g.name = "grove-" + r.id;
     g.userData.occluder = {
@@ -53,7 +54,12 @@ export function woods(scene: T.Scene, r: Region) {
       d = Math.sqrt(rand()) * (r.r - 4);
     const x = Math.cos(a) * d,
       z = Math.sin(a) * d;
-    if (d < (r.forest.clearing ?? 0) || besidePath(r, x, z, 1.76)) continue;
+    if (
+      inPalace(r.x + x, r.z + z) ||
+      d < (r.forest.clearing ?? 0) ||
+      besidePath(r, x, z, 1.76)
+    )
+      continue;
     const y = heightAt(x + r.x, z + r.z);
     const sprout = pos(x, y - 0.026, z);
     for (let j = 0; j < 4; j++) {

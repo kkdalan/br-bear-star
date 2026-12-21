@@ -31,7 +31,38 @@ export function updateOcclusion(
   ray.direction.subVectors(center, cam.position).normalize();
   for (const object of scenery) {
     const { volumes, cutaway, sightline } = object.userData.occluder;
-    if (!volumes) continue;
+    if (!volumes) {
+      // Pooled forest trees move between sites. Test the current trunk and crown
+      // against the camera-to-player segment, never the trees behind the player.
+      if (
+        object.name.startsWith("wayside-") ||
+        object.name === "grove-forest"
+      ) {
+        const { x, y, z } = object.position;
+        const forest = x > -40 && x < 19 && z < -110 && z > -218;
+        let clipped = false;
+        if (forest && y > -50) {
+          const dx = center.x - cam.position.x,
+            dz = center.z - cam.position.z;
+          const t =
+            ((x - cam.position.x) * dx + (z - cam.position.z) * dz) /
+            Math.max(0.01, dx * dx + dz * dz);
+          const u = Math.max(0, Math.min(1, t));
+          const dy = cam.position.y + (center.y - cam.position.y) * u - y;
+          const size = object.scale.x;
+          const r = (dy > 1.44 * size ? 3.45 : 0.54) * size + 0.48;
+          clipped =
+            t < 1 &&
+            dy < 11.8 * size &&
+            dy > -0.8 &&
+            (x - cam.position.x - u * dx) ** 2 +
+              (z - cam.position.z - u * dz) ** 2 <
+              r * r;
+        }
+        clipExterior(object, clipped);
+      }
+      continue;
+    }
     const indoor = cutaway?.(actor, dt);
     const clipped =
       !indoor &&

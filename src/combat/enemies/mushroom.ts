@@ -122,8 +122,7 @@ export function mushroom(
 
     reaction.startHit(a, back, heavy, blocked, heavy ? 18 : 8);
     if (heavy && !blocked && !practice && a.vitals.hp > 0) {
-      if (!a.vitals.exposeToPoison(a.ratings.immunity))
-        notify("抵抗中毒");
+      if (!a.vitals.exposeToPoison(a.ratings.immunity)) notify("抵抗中毒");
     }
     // Rebound away from the player. One leap can deal damage only once.
     enter("rest");
@@ -172,7 +171,7 @@ export function mushroom(
       // Spring from the grass towards the approach, but leave room for the first bump.
       start.copy(p);
       const v = direction.subVectors(a.pos, p).setY(0);
-      v.clampLength(0, clamp(v.length() - 2.28, 0, 1.25));
+      v.clampLength(0, clamp(v.length() - 2.28, 0, 2.06));
 
       projectStep(start, goal, v, 8, others);
       enter("emerge");
@@ -248,9 +247,13 @@ export function mushroom(
         age >
         (state === "stun"
           ? stunDuration(parried, effects.freeze)
-          : heavy
-            ? 1.12
-            : 0.75)
+          : practice
+            ? heavy
+              ? 1.12
+              : 0.75
+            : heavy
+              ? 0.84
+              : 0.66)
       ) {
         if (!practice && awake && grounded) challenge(a, turn % 2 === 1);
         else enter("idle");

@@ -1,3 +1,10 @@
+import {
+  connectUSB,
+  usbMessage,
+  pending,
+  supportsUSB,
+} from "../input/dualSenseUsb";
+import { padError, padFocused } from "../input/pad";
 const labels = [
   "✕",
   "○",
@@ -63,7 +70,12 @@ export function padTest(host: HTMLElement) {
  <path d="M7 5.5h10c3 0 4 4 5 10.5.6 4-2.7 4.2-4.4 2L15 15H9l-2.6 3C4.7 20.2 1.4 20 2 16 3 9.5 4 5.5 7 5.5Z"/>
  <path d="M6 10.5h4M8 8.5v4M15 11.5h.1M18 9.5h.1"/></svg><b>DualSense Wireless Controller</b><span></span></h3>
  <div class="pad-display">
- ${diagram()}<div class="pad-note"></div><div class="pad-live" hidden></div><div class="pad-exit">Options 鍵返回</div></div>`;
+   ${diagram()}
+   <div class="pad-live" hidden></div>
+   <div class="pad-note"></div>
+   <button type="button" hidden class="pad-usb">連接 USB 手把</button>
+   <div class="pad-exit">Options 鍵返回</div>
+ </div>`;
   const status = host.querySelector(".pad-heading span")!,
     title = host.querySelector(".pad-heading b")!,
     note = host.querySelector<HTMLElement>(".pad-note")!,
@@ -72,17 +84,26 @@ export function padTest(host: HTMLElement) {
   const keys = labels.map(
     (_, i) => host.querySelector<SVGGElement>(`[data-key="${i}"]`)!,
   );
+  const usb = host.querySelector<HTMLButtonElement>(".pad-usb")!;
+  usb.onclick = async (e) => {
+    e.stopPropagation();
+    await connectUSB();
+    host.focus({ preventScroll: true });
+  };
   let last = "";
   return (p: Gamepad | null | undefined) => {
-    const state =
-      p === null
+    const state = !padFocused()
+      ? "視窗未啟用"
+      : p === null
         ? "無法讀取"
         : !p
           ? "等待連線"
           : p.mapping !== "standard"
             ? "非標準配置"
             : "已連線";
-    const id = state + (p?.id ?? "");
+    usb.hidden = !supportsUSB || state === "已連線";
+    usb.disabled = pending;
+    const id = state + (p?.id ?? padError) + usbMessage;
     if (last !== id) {
       last = id;
       status.textContent = state;
@@ -93,9 +114,13 @@ export function padTest(host: HTMLElement) {
       note.hidden = name === title.textContent;
       note.textContent = p
         ? name
-        : p === null
-          ? "目前瀏覽器無法讀取手把，請改用 Chrome。"
-          : "點一下遊戲畫面，再按手把的 ✕ 鍵。";
+        : usbMessage
+          ? usbMessage
+          : p === null
+            ? padError
+            : !padFocused()
+              ? "點一下這個視窗的手把圖案以啟用測試。"
+              : "按一下方向鍵，或使用 USB 傳輸線直接連接。";
     }
 
     const pad = live.hidden ? undefined : p;

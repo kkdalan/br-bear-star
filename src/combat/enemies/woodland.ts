@@ -1,6 +1,8 @@
 import { woodlandPacks } from "../../world/habitats";
 import { bark } from "../../world/forestDetail";
 import { sprays } from "../../world/botany/canopy";
+import { groom } from "../../characters/groom";
+import { whiskers, wingVeins, lichens } from "../../world/creatureDetail";
 import { coat } from "../../characters/coat";
 import { sequence } from "../../core/sequence";
 const elderHeight = 4.3;
@@ -17,14 +19,14 @@ import type { EnemySpawn } from "./types";
 import { audio } from "../../audio/gameAudio";
 
 const species = {
-  bee: { name: "荊棘毒蜂", hp: 45, pay: 65, reach: 1.6, speed: 2.2, power: 10 },
-  wolf: { name: "惡狼", hp: 120, pay: 100, reach: 2, speed: 3.2, power: 16 },
+  bee: { name: "荊棘毒蜂", hp: 45, pay: 65, reach: 1.6, speed: 3.1, power: 10 },
+  wolf: { name: "惡狼", hp: 120, pay: 100, reach: 2, speed: 4.5, power: 16 },
   wood: {
     name: "枯木精",
     hp: 150,
     pay: 150,
     reach: 2.6,
-    speed: 1.2,
+    speed: 1.7,
     power: 18,
   },
   elder: {
@@ -68,6 +70,8 @@ function model(root: T.Group, kind: Kind) {
         0.46,
       );
     }
+    lichens(body, 0.32, 0.64, 0.63, 0.48);
+    lichens(body, -0.42, 0.35, 0.59, 0.4);
     const rand = sequence(422);
     const crown = sprays(body, 104),
       o = new T.Object3D();
@@ -136,13 +140,34 @@ function model(root: T.Group, kind: Kind) {
     }
     ball(body, 0x462423, 0, 0.72, 0.75, 0.16, 0.083, 0.04);
   } else if (kind === "wolf") {
-    const fur = coat(0x54566b);
+    const fur = coat(0x555569);
+    whiskers(body, 1.073, 1.178);
     ball(body, fur, 0, 0.8, -0.23, 0.5, 0.52, 0.91);
     ball(body, cream, 0, 0.83, 0.26, 0.48, 0.52, 0.51);
-    ball(body, fur, 0, 1.25, 0.45, 0.67, 0.62, 0.6);
-    ball(body, cream, 0, 1.08, 0.98, 0.39, 0.23, 0.32);
-    ball(body, dark, 0, 1.15, 1.24, 0.16, 0.11, 0.1);
-    ball(body, fur, 0, 1, -1.19, 0.24, 0.27, 0.68).rotation.x = 0.67;
+    groom(ball(body, fur, 0, 1.25, 0.45, 0.604, 0.54, 0.6), 7400, 0.081, false);
+    groom(
+      ball(body, fur, 0, 1.05, -0.14, 0.541, 0.51, 0.59),
+      4200,
+      0.136,
+      false,
+    );
+    ball(body, cream, 0, 1.1, 1.11, 0.314, 0.18, 0.49);
+    ball(body, 0x341721, 0, 0.934, 1.18, 0.295, 0.105, 0.38);
+    ball(body, fur, 0, 0.82, 1.116, 0.254, 0.105, 0.4);
+    for (const s of [-1, 1])
+      for (let j = 0; j < 4; j++)
+        shape(
+          body,
+          new T.ConeGeometry(0.034, 0.11, 7),
+          cream,
+          s * (0.246 - 0.014 * j),
+          0.927,
+          1.1 + j * 0.088,
+        ).rotation.z = Math.PI;
+    ball(body, dark, 0, 1.16, 1.54, 0.16, 0.11, 0.1);
+    const brush = ball(body, fur, 0, 1, -1.19, 0.24, 0.27, 0.68);
+    brush.rotation.x = 0.67;
+    groom(brush, 3100, 0.126, false);
     ball(body, cream, 0, 1.38, -1.63, 0.18, 0.2, 0.31).rotation.x = 0.65;
     for (const s of [-1, 1]) {
       shape(
@@ -161,17 +186,38 @@ function model(root: T.Group, kind: Kind) {
         1.88,
         0.57,
       ).rotation.z = -s * 0.25;
-      ball(body, 0xffbf41, s * 0.28, 1.39, 0.985, 0.135, 0.14, 0.075);
+      ball(body, 0xfff3c6, s * 0.244, 1.443, 1.084, 0.021);
+      for (let j = 0; j < 3; j++) {
+        const lock = shape(
+          body,
+          new T.ConeGeometry(0.16, 0.48, 8),
+          j === 2 ? cream : fur,
+          s * (0.52 - j * 0.04),
+          1.27 - j * 0.14,
+          0.61,
+        );
+        lock.rotation.z = s * 2.42;
+      }
+      ball(
+        body,
+        0xffbf41,
+        s * 0.28,
+        1.39,
+        0.985,
+        0.135,
+        0.081,
+        0.075,
+      ).rotation.z = s * 0.41;
       ball(body, dark, s * 0.27, 1.4, 1.044, 0.067, 0.1, 0.044);
-      ball(body, dark, s * 0.3, 1.54, 0.975, 0.235, 0.057, 0.08).rotation.z =
+      ball(body, dark, s * 0.3, 1.485, 0.975, 0.235, 0.057, 0.08).rotation.z =
         s * 0.38;
       shape(
         body,
         new T.ConeGeometry(0.064, 0.18, 8),
         cream,
         s * 0.21,
-        0.89,
-        1.12,
+        0.896,
+        1.357,
       ).rotation.z = Math.PI;
       for (const z of [-0.72, 0.25]) {
         const leg = group(body, s * 0.32, 0.66, z);
@@ -181,7 +227,12 @@ function model(root: T.Group, kind: Kind) {
       }
     }
   } else {
-    ball(body, 0xffbb26, 0, 0, 0, 0.53, 0.51, 0.72);
+    groom(
+      ball(body, coat(0xe89a22), 0, 0, 0, 0.53, 0.51, 0.72),
+      3400,
+      0.056,
+      false,
+    );
     for (const z of [-0.34, 0.04])
       ball(body, dark, 0, 0, z, 0.545, 0.525, 0.13);
     ball(body, 0xffc740, 0, 0, 0.5, 0.49, 0.44, 0.34);
@@ -212,6 +263,18 @@ function model(root: T.Group, kind: Kind) {
       ball(body, 0xff7742, s * 0.32, 0.65, 0.65, 0.074);
       const wing = group(body, s * 0.25, 0.33);
       wings.push(wing);
+      wingVeins(wing, s);
+      for (let j = -1; j <= 1; j++) {
+        const z = j * 0.295;
+        line(
+          body,
+          dark,
+          0.024,
+          [s * 0.28, -0.28, z],
+          [s * 0.49, -0.57, z - 0.05],
+          [s * 0.44, -0.74, z - 0.23],
+        );
+      }
       ball(wing, glass, s * 0.47, 0.04, -0.1, 0.58, 0.069, 0.28);
     }
   }
@@ -443,10 +506,12 @@ function spawn(kind: Kind, x: number, z: number): EnemySpawn {
             !wind &&
             delay <= 0 &&
             !reaction.immune &&
-            (boss || d < spec.reach + 0.45)
+            (boss || d < spec.reach * 0.98)
           ) {
             turn++;
-            const slam = boss && turn % 2 === 1;
+            // The opening sweep introduces the warning circle before roots start tracking.
+            const slam =
+              boss && (turn === 1 || (d < spec.reach && turn % 2 === 1));
             aimPoint.copy(slam || !boss ? p : a.pos);
             range = slam ? spec.reach : boss ? 1.72 : spec.reach;
             wind = boss
@@ -467,7 +532,7 @@ function spawn(kind: Kind, x: number, z: number): EnemySpawn {
             body.rotation.x = -0.22 * Math.sin(wind * 3);
             if (!wind) {
               warn.visible = false;
-              delay = boss ? 1.3 : 1.05;
+              delay = boss ? 0.88 : kind === "wolf" ? 0.66 : 0.8;
               erupt = 0.42;
               brambles.position.copy(aimPoint);
               audio.swing(1, 2);
@@ -479,7 +544,15 @@ function spawn(kind: Kind, x: number, z: number): EnemySpawn {
                   audio.deflect(true);
                   return;
                 }
-                reaction.startHit(a, back, boss, guard === "block", spec.power);
+                // Only the trunk sweep knocks the hero down. Root strikes stagger
+                // without chaining another knockdown before the hero can counter.
+                reaction.startHit(
+                  a,
+                  back,
+                  boss && range === spec.reach,
+                  guard === "block",
+                  spec.power,
+                );
                 if (kind === "bee" && guard !== "block")
                   a.vitals.exposeToPoison(a.ratings.immunity);
               }

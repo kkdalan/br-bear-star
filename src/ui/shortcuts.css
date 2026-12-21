@@ -344,3 +344,14 @@ button.shortcut-row[aria-pressed="true"] {
   outline: 2px solid #287b7a;
   outline-offset: 2px;
 }
+#shortcuts .pad-test button.pad-usb {
+  display: block;
+  width: fit-content;
+  margin: 10px auto 14px;
+  padding: 7px 16px;
+  font-size: 15px;
+  text-align: center;
+}
+#shortcuts .pad-test button.pad-usb[hidden] {
+  display: none;
+}

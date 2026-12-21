@@ -4,7 +4,8 @@ import type { Bricks } from "./kit";
 export type Home = Extract<Shop, { kind: "home" }>;
 export const bedX = -2.43,
   bedZ = -2.36;
-export function byBed(home: Home, x: number, z: number) {
+export type BedSite = Home | { kind: "guest"; x: number; z: number };
+export function byBed(home: BedSite, x: number, z: number) {
   const dx = Math.max(0, Math.abs(x - home.x - bedX) - 1.08);
   const dz = Math.max(0, Math.abs(z - home.z - bedZ) - 1.59);
   return Math.hypot(dx, dz) < 1.26;
@@ -108,4 +109,5 @@ export function quilt(bed: Bricks, room: T.Group, owner: Home["owner"]) {
   cover.name = "quilt-" + owner;
   cover.receiveShadow = cover.castShadow = true;
   bed.mount(room).add(cover);
+  return cover;
 }

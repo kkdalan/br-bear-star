@@ -1,3 +1,5 @@
+import { campKit, strawTarget } from "./storyCraft";
+import { forestFloor } from "./forestFloor";
 import { quests, trackedStage } from "./quests";
 import { thornWall } from "./thornWall";
 import { elderTree } from "./elderTree";
@@ -87,9 +89,21 @@ function school(g: T.Group) {
   for (let i = 0; i < 4; i++)
     block(g, 0xdcb683, 0, 0.29 - i * 0.09, 2.91 + 0.21 * i, 2.8, 0.13, 0.43);
   for (const s of [-1, 1]) {
+    for (const z of [-1.74, 0, 1.74]) {
+      block(g, wood, s * 4.37, 2, z, 0.17, 1.92, 1.37);
+      block(g, 0x75afb2, s * 4.47, 2, z, 0.052, 1.71, 1.16);
+      block(g, wood, s * 4.51, 2, z, 0.063, 1.74, 0.064);
+      block(g, wood, s * 4.51, 2, z, 0.063, 0.064, 1.19);
+      block(g, wood, s * 4.48, 1.02, z, 0.3, 0.11, 1.5);
+    }
     for (const x of [1.16, 4.26])
       block(g, wood, s * x, 1.9, 2.78, 0.19, 3.6, 0.24);
     block(g, teal, s * 0.48, 1.48, 2.8, 0.93, 2.45, 0.15);
+    for (const y of [0.76, 1.96]) {
+      block(g, wood, s * 0.49, y, 2.883, 0.73, 0.86, 0.057);
+      block(g, teal, s * 0.49, y, 2.913, 0.64, 0.77, 0.035);
+      block(g, gold, s * 0.87, y, 2.924, 0.19, 0.064, 0.053);
+    }
     ball(g, gold, s * 0.21, 1.35, 2.92, 0.085);
     for (const x of [1.95, 3.39]) {
       block(g, wood, x * s, 2, 2.8, 1.24, 1.84, 0.16);
@@ -98,7 +112,13 @@ function school(g: T.Group) {
       block(g, trim, x * s, 2.17, 2.96, 1.1, 0.07, 0.05);
       block(g, wood, x * s, 1.08, 3, 1.43, 0.24, 0.43);
       for (let j = -2; j <= 2; j++)
-        ball(g, j % 2 ? red : gold, x * s + j * 0.24, 1.25, 3, 0.143);
+        rose(
+          g,
+          x * s + j * 0.24,
+          1.269 + 0.034 * Math.cos(j * 3),
+          3.08,
+          0.118,
+        ).rotation.x = -0.45;
     }
     for (let i = 0; i < 8; i++)
       block(
@@ -155,6 +175,7 @@ function school(g: T.Group) {
   label(g, "蜜灣學校", 3.22, 3.12, 2.9);
 }
 export function trailArt(scene: T.Scene) {
+  const understorey = forestFloor(scene);
   const sites: T.Group[] = [];
   function site(name: string, x: number, z: number, atlas?: string) {
     const g = group(scene, x, heightAt(x, z), z);
@@ -170,15 +191,7 @@ export function trailArt(scene: T.Scene) {
   const target = site("三門課・練習靶", targetSite.x, targetSite.z, "target");
   block(target, wood, 0, 0.69, 0, 0.19, 1.5, 0.23);
   block(target, wood, 0, 0.09, 0, 1.4, 0.18, 0.68);
-  for (let j = 0; j < 5; j++)
-    shape(
-      target,
-      new T.CylinderGeometry(0.76 - 0.15 * j, 0.76 - 0.15 * j, 0.09, 36),
-      [wood, trim, red, trim, gold][j],
-      0,
-      1.25,
-      0.15 + j * 0.035,
-    ).rotation.x = Math.PI / 2;
+  strawTarget(target);
   for (const s of [-1, 1]) {
     const rack = site(s < 0 ? "練習劍架" : "魔法講桌", 5 + s * 3, -11.6);
     block(rack, wood, 0, 0.86, 0, 1.8, 0.15, 0.88);
@@ -186,7 +199,17 @@ export function trailArt(scene: T.Scene) {
       block(rack, wood, x, 0.42, 0, 0.15, 0.87, 0.75);
     if (s < 0)
       for (let i = -1; i <= 1; i++) {
-        block(rack, 0xeab576, i * 0.5, 1.62, 0, 0.125, 1.36, 0.12);
+        block(rack, 0xeab576, i * 0.5, 1.44, 0, 0.135, 0.97, 0.076);
+        block(rack, wood, i * 0.5, 2.09, 0, 0.098, 0.37, 0.098);
+        for (let n = 0; n < 5; n++)
+          shape(
+            rack,
+            new T.CylinderGeometry(0.077, 0.077, 0.031, 10),
+            n === 4 ? finishes.get(gold)! : 0xb17b4e,
+            i * 0.5,
+            2 + n * 0.064,
+          );
+        ball(rack, finishes.get(gold)!, i * 0.5, 2.31, 0, 0.089);
         block(rack, wood, i * 0.5, 1.92, 0, 0.44, 0.1, 0.16);
       }
     else {
@@ -201,8 +224,38 @@ export function trailArt(scene: T.Scene) {
           0.12,
           0.6,
         ).rotation.y = 0.22 * i;
-      shape(rack, new T.OctahedronGeometry(0.34), 0x9569db, 0.49, 1.4).scale.y =
-        1.4;
+      for (const y of [1, 1.13, 1.26]) {
+        const pages = block(
+          rack,
+          0xffdfac,
+          -0.34,
+          y,
+          0.012,
+          0.796,
+          0.071,
+          0.603,
+        );
+        pages.rotation.y = ((y - 1) * 0.22) / 0.13;
+      }
+      shape(
+        rack,
+        new T.CylinderGeometry(0.215, 0.285, 0.093, 24),
+        finishes.get(gold)!,
+        0.49,
+        0.982,
+      );
+      shape(
+        rack,
+        new T.OctahedronGeometry(0.34),
+        new T.MeshStandardMaterial({
+          color: 0x9664dc,
+          emissive: 0x411969,
+          roughness: 0.16,
+          flatShading: true,
+        }),
+        0.49,
+        1.4,
+      ).scale.y = 1.4;
     }
   }
   const portal = site("迷霧之森", -16, -117, "arch");
@@ -248,6 +301,7 @@ export function trailArt(scene: T.Scene) {
   }
   block(camp, wood, 0, 2.52, 0, 0.15, 0.15, 4);
   label(camp, "月光營地", 2.46, 2.1, 2.4);
+  campKit(camp);
   const fire = hearth(camp);
   const gate = site("神木根牆", -8, -224);
   chokePoint(gate);
@@ -298,6 +352,17 @@ export function trailArt(scene: T.Scene) {
           1.35,
           0.25,
         );
+        for (const h of [0.22, 0.99])
+          block(
+            bridge,
+            gold,
+            sideX + 8.4,
+            base + h,
+            z + 230,
+            0.28,
+            0.052,
+            0.28,
+          );
         ball(bridge, gold, x + 8.4 + s * 2.42, base + 1.18, z + 230, 0.17);
         rose(bridge, x + 8.4 + s * 2.42, base + 0.86, z + 230.18, 0.23);
       }
@@ -317,6 +382,7 @@ export function trailArt(scene: T.Scene) {
   return (time: number, hero: T.Vector3, surface: boolean) => {
     for (const g of sites)
       g.visible = surface && g.position.distanceToSquared(hero) < 65 ** 2;
+    understorey(hero, surface);
     tree(time);
     vines(time, hero, surface);
     if (camp.visible) fire(time);

@@ -907,6 +907,7 @@ function frame(now: number) {
     }
   }
   stores.frame(dt, orbit.camera, travel.busy);
+  if (!travel.busy) story.camera();
   transformStar(
     time,
     travel.ascentProgress,

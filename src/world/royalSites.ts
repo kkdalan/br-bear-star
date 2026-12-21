@@ -1,6 +1,7 @@
 import * as T from "three";
 import { group, shape, line, ball, box, type Paint } from "../core/shapes";
 import { hide, timber } from "../items/materials";
+import { trialFloor, bellCord, innCurtain } from "./storyCraft";
 import { gold, monarch } from "./royalModels";
 import { chapter } from "./chapter";
 import { king, shrine, lodge } from "./royalRoad";
@@ -66,6 +67,7 @@ export function royalSites(scene: T.Scene) {
     shape(medal, new T.TorusGeometry(0.285, 0.024, 8, 32), gold);
   }
   const mat = site(68, -254.7, "星冠試煉庭", "arena");
+  trialFloor(mat);
   shape(mat, new T.RingGeometry(2.41, 2.48, 64), gold, 0, 0.046).rotation.x =
     -pi / 2;
   for (let i = 0; i < 12; i++) {
@@ -84,16 +86,27 @@ export function royalSites(scene: T.Scene) {
   for (const s of [-1, 1])
     beam(altar, gold, 0, 0.54 + s * 0.34, 0.39, 1.916, 0.06, 0.043);
   const cord = group(altar, 0, 4.1, 0);
-  for (let j = 0; j < 15; j++)
-    shape(
-      cord,
-      new T.CylinderGeometry(0.06, 0.06, 0.142, 10),
-      j % 2 ? red : 0xffead5,
-      0,
-      -j * 0.14,
+  const ribbon = group(cord, 0, -1.37, 0.096);
+  for (const s of [-1, 1]) {
+    line(
+      ribbon,
+      cream,
+      0.024,
+      [0, 0, 0],
+      [s * 0.126, 0.091, 0],
+      [s * 0.19, 0.006, 0],
+      [0, 0, 0.015],
     );
-  shape(cord, new T.ConeGeometry(0.22, 0.46, 12), gold, 0, -2.08);
-  ball(cord, gold, 0, -2.31, 0, 0.084);
+    line(
+      ribbon,
+      cream,
+      0.02,
+      [0, 0, 0],
+      [s * 0.096, -0.12, 0.042],
+      [s * 0.143, -0.276, 0.028],
+    );
+  }
+  bellCord(cord);
 
   const inn = site(lodge.x, -100, "聽楓宿", "inn");
   const screens = new T.MeshStandardMaterial({
@@ -179,15 +192,7 @@ export function royalSites(scene: T.Scene) {
         0,
         0.47 * t,
       );
-    beam(inn, red, s * 0.5, 2.61, 2.49, 0.96, 1.05, 0.062);
-    shape(
-      inn,
-      new T.TorusGeometry(0.192, 0.038, 8, 20),
-      0xffe9b1,
-      s * 0.5,
-      2.61,
-      2.54,
-    );
+    innCurtain(inn, s);
   }
   beam(inn, wood, 0, 0.18, 2.964, 2.74, 0.254, 0.55);
   const sign = document.createElement("canvas");
@@ -295,6 +300,19 @@ export function royalSites(scene: T.Scene) {
   }
   ball(charm, rim, 0, -0.094, 0.065, 0.151, 0.125, 0.021);
   // A keepsake on the doorstep hints at the rescuer, without choosing her design.
+  for (const s of [-1, 1]) {
+    line(
+      charm,
+      gold,
+      0.008,
+      [0, 0.34, 0.064],
+      [s * 0.223, 0.332, 0.064],
+      [s * 0.226, 0, 0.064],
+      [s * 0.22, -0.334, 0.064],
+      [0, -0.34, 0.064],
+    );
+    ball(charm, 0x863338, s * 0.056, -0.095, 0.087, 0.012);
+  }
   const keepsake = charm.clone();
   inn.add(keepsake);
   keepsake.position.set(0.74, 0.36, 2.94);
@@ -331,6 +349,8 @@ export function royalSites(scene: T.Scene) {
         star.rotation.y = 0.42 * Math.sin(2 * pi * progress);
       }
     }
+    ribbon.visible = chapter.step <= 13 || (chapter.step === 14 && bow > 0.41);
+    ribbon.rotation.z = Math.sin(time * 3.2) * 0.16;
     cord.rotation.z =
       chapter.step === 14 ? bow * 0.19 * Math.sin(time * 13) : 0;
     const night = chapter.step >= 15 && chapter.step <= 18;

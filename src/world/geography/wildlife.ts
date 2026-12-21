@@ -11,6 +11,71 @@ import { focus } from "../../render/weather";
 import { sign } from "../archipelago/terrain";
 import { boulder } from "../../render/stone";
 
+// Crossed cutouts keep a broken, branching silhouette beyond the detailed tree pool.
+function firHorizon() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 768;
+  const c = canvas.getContext("2d")!,
+    random = sequence(4821);
+  c.lineCap = "round";
+  function stroke(
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    w: number,
+    col: string,
+  ) {
+    c.beginPath();
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.moveTo(x, y);
+    c.lineTo(u, v);
+    c.stroke();
+  }
+  stroke(192, 768, 192, 101, 16, "#453927");
+  for (let j = 0; j < 270; j++) {
+    const t = j / 270,
+      y = 631 - t * 600,
+      s = j % 2 ? 1 : -1;
+    const length = (0.21 + 0.79 * random()) * (14 + 163 * (1 - t) ** 0.78);
+    const rise = (random() * 0.44 + 0.16) * length;
+    const tint = ["#294231", "#2c503b", "#416547", "#213d34", "#476b4c"][j % 5];
+    stroke(192, y, 192 + s * length, y + rise, 4, tint);
+    for (let i = 0; i < 30; i++) {
+      const u = i / 30,
+        x = 192 + s * length * u,
+        h = y + u * rise;
+      const a = 4 + random() * 21 * (1 - u * 0.48);
+      stroke(
+        x,
+        h,
+        x + s * a * 0.5,
+        h + (i % 3 ? 1 : -1) * a,
+        2 + random() * 4,
+        tint,
+      );
+    }
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 2;
+  const planes = [0, 1, 2].map((i) =>
+    new T.PlaneGeometry(5.7, 11.6)
+      .translate(0, 5.62, 0)
+      .rotateY((i * Math.PI) / 3),
+  );
+  return {
+    geometry: mergeGeometries(planes),
+    material: new T.MeshLambertMaterial({
+      map,
+      side: T.DoubleSide,
+      alphaTest: 0.31,
+    }),
+  };
+}
+
 function silhouette(kind: Species) {
   const pieces: T.BufferGeometry[] = [];
   const spire = kind === "fir" || kind === "snow";
@@ -65,9 +130,16 @@ export function backcountry(scene: T.Scene) {
   const batches = (["fir", "snow", "maple", "broadleaf"] as const).map(
     (kind) => {
       const sites = trees.filter((t) => t.kind === kind);
+      const horizon =
+        kind === "fir"
+          ? firHorizon()
+          : {
+              geometry: silhouette(kind),
+              material: new T.MeshLambertMaterial({ vertexColors: true }),
+            };
       const distant = new T.InstancedMesh(
-        silhouette(kind),
-        new T.MeshLambertMaterial({ vertexColors: true }),
+        horizon.geometry,
+        horizon.material,
         sites.length,
       );
       distant.frustumCulled = false;

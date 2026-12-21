@@ -1,5 +1,8 @@
 import * as T from "three";
 import { ball, group, line, shape, type Paint } from "../core/shapes";
+import { groom } from "../characters/groom";
+import { whiskers, scales, plumage, gorget } from "./creatureDetail";
+import { texture } from "../render/grain";
 import { coat } from "../characters/coat";
 import { metal, hide } from "../items/materials";
 import type { Trial } from "./royalRoad";
@@ -18,6 +21,8 @@ function crown(g: T.Group, y: number, r: number) {
   const c = group(g, 0, y);
   shape(c, new T.CylinderGeometry(r, r * 0.9, 0.23, 24), gold);
   ring(c, r, -0.11, gold, 0.04);
+  ring(c, r, 0.103, gold, 0.018);
+  ring(c, r * 0.99, -0.067, metal(0x86461a), 0.012);
   for (let i = 0; i < 8; i++) {
     const k = group(c);
     k.rotation.y = (i * Math.PI) / 4;
@@ -44,7 +49,13 @@ function eyes(
   for (const s of [-1, 1]) {
     const e = group(g, s * x, y, z);
     e.scale.setScalar(scale);
+    if (ink !== 0xe49326) {
+      e.scale.y *= 0.67;
+      e.rotation.z = s * 0.32;
+      ball(e, dark, 0, 0.149, 0.058, 0.27, 0.076, 0.088).rotation.z = s * 0.18;
+    }
     ball(e, dark, 0, 0, 0, 0.174, 0.153, 0.089);
+    ball(e, 0xffe1a2, 0, -0.012, 0.044, 0.143, 0.127, 0.061);
     ball(e, ink, 0, -0.01, 0.052, 0.132, 0.117, 0.077);
     ball(e, dark, 0, 0, 0.123, 0.064, 0.103, 0.034);
     ball(e, 0xffffff, -0.037, 0.053, 0.156, 0.027);
@@ -53,6 +64,7 @@ function eyes(
 }
 export function monarch(g: T.Group) {
   // The owl's mantle and folded wings frame the royal star.
+  plumage(g);
   const down = coat(0x97603c),
     ivory = coat(cream);
   for (const s of [-1, 1]) {
@@ -72,7 +84,7 @@ export function monarch(g: T.Group) {
     );
   shape(g, new T.OctahedronGeometry(0.21), gold, 0, 1.13, 0.69);
   const head = group(g, 0, 2.04);
-  ball(head, down, 0, 0, 0, 0.93, 0.78, 0.75);
+  groom(ball(head, down, 0, 0, 0, 0.93, 0.78, 0.75), 9600, 0.054, false);
   for (const s of [-1, 1]) {
     shape(
       head,
@@ -118,13 +130,12 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
   const head = group(body);
   const limbs: T.Group[] = [];
   const tails: T.Group[] = [];
+  let paper: T.MeshStandardMaterial | undefined;
   if (kind === "lamp") {
     head.position.y = 1.38;
-    const paper = new T.MeshStandardMaterial({
-      color: 0xff6528,
-      emissive: 0xff3606,
-      emissiveIntensity: 0.72,
-    });
+    paper = texture(0xe36b36, 0.84, 0.62, 1.4);
+    paper.emissive.setHex(0xff3606);
+    paper.emissiveIntensity = 0.52;
     ball(head, paper, 0, 0, 0, 0.74, 0.83, 0.74);
     for (let i = -4; i <= 4; i++)
       ring(
@@ -166,7 +177,7 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
       );
     }
   } else if (kind === "cobra") {
-    const jade = metal(0x319882, 0.19);
+    const jade = scales();
     for (let i = 0; i < 3; i++)
       ring(body, 0.86 - i * 0.16, 0.2 + 0.24 * i, jade, 0.235);
     line(
@@ -191,7 +202,7 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
       );
     head.position.set(0, 2.21, 0.22);
     for (const s of [-1, 1]) {
-      ball(head, jade, s * 0.46, -0.25, -0.25, 0.492, 0.89, 0.18).rotation.z =
+      ball(head, jade, s * 0.46, -0.25, -0.25, 0.654, 1.03, 0.21).rotation.z =
         -s * 0.46;
       for (let i = 0; i < 3; i++)
         ball(
@@ -217,6 +228,18 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
         -0.38,
         0.792,
       ).rotation.x = Math.PI;
+    for (const s of [-1, 1]) {
+      ball(head, dark, s * 0.153, -0.042, 0.86, 0.04, 0.019, 0.022).rotation.z =
+        s * 0.41;
+      line(
+        head,
+        silk,
+        0.012,
+        [0, -0.25, 0.912],
+        [0, -0.36, 0.994],
+        [s * 0.068, -0.422, 1.086],
+      );
+    }
     crown(head, 0.42, 0.33);
   } else {
     const fox = kind === "fox",
@@ -267,6 +290,8 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
       );
       ball(arm, fur, s * 0.16, -0.558, 0.43, 0.294, 0.278, 0.273);
       if (!fox) {
+        for (let j = -1; j <= 1; j++)
+          ball(arm, gold, j * 0.146, 0.071, 0.378 - j * j * 0.032, 0.033);
         ball(arm, gold, 0, 0.01, 0, 0.38, 0.22, 0.39);
         ball(arm, armor, 0, 0.093, 0, 0.38, 0.22, 0.39);
         for (let i = -1; i <= 1; i++)
@@ -304,7 +329,39 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
           0.475,
         ).rotation.z = -a;
       }
-    ball(head, fox ? pale : fur, 0, 0, 0.093, 0.924, 0.788, 0.748);
+    if (!fox) gorget(body);
+    whiskers(head, -0.237, 0.91);
+    groom(
+      ball(head, fox ? pale : fur, 0, 0, 0.093, 0.924, 0.788, 0.748),
+      12900,
+      0.055,
+      false,
+    );
+    if (lion)
+      for (let i = 0; i < 21; i++) {
+        const a = (i * 2 * Math.PI) / 21;
+        const lock = shape(
+          head,
+          new T.ConeGeometry(0.28, 1.04 + 0.24 * Math.sin(7 * a), 9),
+          i % 3 ? mane : coat(0xb55b2c),
+          Math.sin(a) * 0.943,
+          Math.cos(a) * 0.855,
+          0.184,
+        );
+        lock.rotation.z = -a + 0.27 + 0.19 * Math.sin(5 * a);
+        const tuft = ball(
+          head,
+          mane,
+          Math.sin(a) * 0.86,
+          Math.cos(a) * 0.87 - 0.15,
+          0.283,
+          0.222,
+          0.49,
+          0.188,
+        );
+        tuft.rotation.z = -a + 0.33;
+        lock.scale.z = 0.74;
+      }
     for (const s of [-1, 1]) {
       if (fox) {
         for (const k of [1, 0.63])
@@ -336,12 +393,34 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
       if (!fox)
         shape(
           head,
-          new T.ConeGeometry(0.066, 0.225, 9),
+          new T.ConeGeometry(0.082, 0.347, 9),
           cream,
           s * 0.25,
-          -0.447,
-          0.795,
+          -0.477,
+          0.859,
         ).rotation.x = Math.PI;
+    }
+    ball(head, dark, 0, -0.368, 0.714, 0.354, 0.172, 0.096);
+    for (const s of [-1, 1]) {
+      ball(
+        head,
+        fox ? silk : mane,
+        s * 0.402,
+        0.222,
+        0.762,
+        0.321,
+        0.086,
+        0.097,
+      ).rotation.z = s * 0.431;
+      for (let i = 0; i < 3; i++)
+        ball(
+          head,
+          stripe,
+          s * (0.168 + i * 0.058),
+          -0.222 + 0.025 * i,
+          0.94 - 0.016 * i,
+          0.017,
+        );
     }
     if (kind === "tiger")
       for (let i = 0; i < 3; i++)
@@ -363,6 +442,8 @@ export function trialModel(body: T.Group, kind: Trial["kind"]) {
     if (fox) head.scale.setScalar(0.94);
   }
   return (time: number, moving: boolean, wind: number, strike: number) => {
+    if (paper)
+      paper.emissiveIntensity = 0.52 + 0.11 * Math.sin(time * 13) + 0.6 * wind;
     head.rotation.z = 0.05 * Math.sin(2.9 * time);
     head.rotation.x = 0.13 * wind - 0.19 * strike;
     limbs.forEach(

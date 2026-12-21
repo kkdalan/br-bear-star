@@ -1,6 +1,7 @@
 import { cottages, shops } from "../regions/honey-bay/plan";
 import { containsShop } from "../buildings/dimensions";
 import { regions } from "../regions";
+import { woodlandPacks } from "../habitats";
 import { coastAt, roadAt } from "./field";
 import { clearings, landmass, bounds } from "./plan";
 import { surfaceHeight, snowCover } from "./relief";
@@ -100,6 +101,41 @@ for (let j = bounds.north; j < bounds.south; j += 6)
       trees.push({ x, y, z, kind, r: 0.42 * size, size });
   }
 
+// Keep the extra canopy in the shared map and collision catalogue. A separate
+// seed leaves every other district and the original woodland unchanged.
+const forestRand = sequence(6032);
+const nearby = [...trees, ...stones, ...fixtures].filter(
+  (t) => Math.abs(t.x + 12) < 40 && t.z < -100 && t.z > -225,
+);
+for (let i = 0; i < 1500; i++) {
+  const x = -36 + forestRand() * 50,
+    z = -112 - forestRand() * 104;
+  if (
+    coastAt(x, z) < 3 ||
+    roadAt(x, z) < 3.45 ||
+    woodlandPacks.some((pack) =>
+      pack.sites.some(([a, b]) => Math.hypot(x - a, z - b) < 3),
+    ) ||
+    Math.hypot(x + 5, z + 153) < 24 ||
+    Math.hypot(x + 16, z + 117) < 5 ||
+    Math.hypot(x + 8, z + 220) < 13 ||
+    Math.hypot(x + 21, z + 153) < 7 ||
+    fixtures.some((f) => Math.hypot(f.x - x, f.z - z) < 4) ||
+    nearby.some((t) => Math.hypot(t.x - x, t.z - z) < 3.95)
+  )
+    continue;
+  const size = 1.24 + forestRand() * 0.74;
+  const tree: Tree = {
+    x,
+    z,
+    y: surfaceHeight(x, z),
+    kind: forestRand() < (z < -181 ? 0.56 : 0.31) ? "fir" : "broadleaf",
+    r: 0.42 * size,
+    size,
+  };
+  trees.push(tree);
+  nearby.push(tree);
+}
 // Leave a clear view of the cabin from the path in front of each porch.
 for (const group of [trees, stones]) {
   for (let i = group.length - 1; i >= 0; i--) {

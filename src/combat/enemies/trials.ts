@@ -70,7 +70,7 @@ function challenger(spec: Trial): EnemySpawn {
       const enabled = () => chapter.step === spec.step;
       function reset() {
         hp = spec.hp;
-        wait = 1.65;
+        wait = 1.29;
         reward = charging = effect = frozen = 0;
         root.visible = zone.visible = false;
         p.copy(home);
@@ -154,7 +154,10 @@ function challenger(spec: Trial): EnemySpawn {
           if (walking) {
             const dest = p
               .clone()
-              .lerp(a.pos, Math.min(1, (dt * (kind === "fox" ? 4 : 2.8)) / d));
+              .lerp(
+                a.pos,
+                Math.min(1, (dt * (kind === "fox" ? 5.15 : 3.7)) / d),
+              );
             if (safe(dest.x, dest.z, others))
               p.set(dest.x, heightAt(dest.x, dest.z), dest.z);
           }
@@ -182,7 +185,7 @@ function challenger(spec: Trial): EnemySpawn {
                 p.set(next.x, heightAt(next.x, next.z), next.z);
             }
             if (!charging) {
-              wait = kind === "fox" ? 1.05 : 1.52;
+              wait = kind === "fox" ? 0.81 : 1.12;
               effect = 0.51;
               audio.swing(1, 2);
               if (canContact(a, target, reach, 2) && clearLane(from, a.pos)) {

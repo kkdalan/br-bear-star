@@ -133,6 +133,9 @@ export function activeObstacles() {
       ? sealedBounds
       : vineBounds;
 }
+export function inPalace(x: number, z: number) {
+  return x > 76.6 && x < 96 && Math.abs(z + 255) < 10;
+}
 export function heightAt(x: number, z: number, onCloud = false) {
   if (activeLayer === "underwater") return seafloor(x, z + inlet);
   if (activeLayer !== "surface") {
@@ -144,6 +147,7 @@ export function heightAt(x: number, z: number, onCloud = false) {
     const localZ = z - pines.z;
     return bankHeight(localZ, elevation(pines, x - pines.x, localZ));
   }
+  if (inPalace(x, z)) return 31.12;
   const bridge = bridgeAt(x, z);
   return bridge
     ? deckHeight(bridge, x, z)

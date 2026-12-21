@@ -98,6 +98,34 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
           }
           base+=vec3(.12,.104,.089)*smoothstep(.57,.85,billow(p*vec2(.61,2.4)+elapsed*.013))*day;
         }
+        // Snow line beyond the eastern pass. Directional sampling keeps the
+        // skyline continuous when the player pans across the castle.
+        float range=(1.-smoothstep(46.,122.,distance(cameraPosition.xz,vec2(73.,-255.))))*
+          (1.-smoothstep(53.,106.,cameraPosition.y))*smoothstep(-.58,.43,d.x);
+        if(range>.001 && d.y>0. && d.y<.56){
+          vec2 dir=normalize(d.xz);
+          for(int ridge=0;ridge<2;ridge++){
+            float nearBand=float(ridge);
+            vec2 v=dir*2.5+vec2(12.,19.)*nearBand;
+            float crest=.099+.32*billow(v)+.038*(billow(6.*v)-.5)-nearBand*.093;
+            float below=crest-h;
+            float mask=smoothstep(-.001,.002,below)*smoothstep(0.,.105,h);
+            if(mask>.0){
+              vec2 rock=vec2(atan(dir.y,dir.x),h)*38.+nearBand*27.;
+              rock.x+=rock.y*.53+.78*billow(rock*.65);
+              float cracks=billow(rock*vec2(2.2,.91));
+              float scree=billow(rock*5.9);
+              float light=clamp(.41+1.95*(cracks-.5)+.72*(scree-.5)+.14*sunDirection.x,0.,1.);
+              float snow=smoothstep(.195,.252,h+cracks*.123+.112*scree-.112-nearBand*.06);
+              vec3 stone=mix(vec3(.066,.083,.126),vec3(.34,.30,.284),light);
+              vec3 ice=mix(vec3(.393,.498,.651),vec3(1.,.87,.691),light);
+              vec3 peak=mix(stone,ice,snow)*mix(vec3(.067,.095,.165),vec3(1.),day);
+              float haze=1.-smoothstep(.048,.232,h+.12*(billow(rock*vec2(.16,1.1)+elapsed*.006)-.52));
+              peak=mix(peak,horizonColor,.26+.62*haze-.084*nearBand);
+              base=mix(base,peak,range*mask);
+            }
+          }
+        }
         gl_FragColor=vec4(base,1.);
         #include <colorspace_fragment>
       }`,

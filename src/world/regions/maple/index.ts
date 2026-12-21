@@ -17,16 +17,23 @@ export const maple: Region = {
   rail: 0xb24226,
   structures: [{ x: 2, z: -10, r: 2.68, kind: "temple", build: shrine }],
   decorate: gates,
-  blockers: [-1, 1].flatMap((side) =>
-    [-6, -3].map((z) => ({ x: 2 + side * 2.2, z, r: 0.27 })),
-  ),
+  blockers: [-1, 1].flatMap((side) => [
+    ...[-6, -3].map((z) => ({ x: 2 + side * 2.2, z, r: 0.27 })),
+    ...Array.from({ length: 20 }, (_, i) => ({
+      x: 2 + side * (1.14 + 2.22 * (i % 5)),
+      z: -8.24 - 2.42 * Math.floor(i / 5),
+      r: 1.29,
+    })).filter((p) => Math.abs(p.x - 2) > 3 || p.z < -9),
+  ]),
   palette: ["#ad9e57", "#89994a", "#e4c697"],
   forest: {
     trees: "maple",
     count: 34,
     seed: 2835,
     exclude: (x, z) =>
-      Math.abs(z) < 3.8 || (x > 3 && x < 21 && z > 0 && z < 23),
+      (Math.abs(x - 2) < 11.5 && z < -4 && z > -19) ||
+      Math.abs(z) < 3.8 ||
+      (x > 3 && x < 21 && z > 0 && z < 23),
   },
   notebook: { draw, color: "#d1aa77", anchor: [2, -5] },
   tracks: [

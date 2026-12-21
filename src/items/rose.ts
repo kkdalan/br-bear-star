@@ -1,5 +1,12 @@
 import * as T from "three";
-import { ball, group, shape } from "../core/shapes";
+import { group, shape } from "../core/shapes";
+import { petal } from "./vine";
+import { hide } from "./materials";
+
+// The guardian, bridge and whip share one species, with curled petals in a spiral.
+const sample = petal();
+const leaves = hide(0x3e6b37);
+leaves.side = T.DoubleSide;
 export function rose(
   p: T.Object3D,
   x: number,
@@ -9,24 +16,24 @@ export function rose(
 ) {
   const g = group(p, x, y, z);
   g.scale.setScalar(size);
-  for (let i = 0; i < 11; i++) {
-    const a = i * 2.4,
-      r = 0.64 - 0.052 * i;
-    const petal = ball(
-      g,
-      [0xa81545, 0xe33258, 0xff6479][Math.floor(i / 4)],
-      Math.cos(a) * r,
-      Math.sin(a) * r,
-      i * 0.045,
-      0.48,
-      0.37,
-      0.25,
-    );
-    petal.rotation.z = a + 1;
+  const bloom = new T.InstancedMesh(sample.geometry, sample.material, 24);
+  const pose = new T.Object3D();
+  for (let i = 0; i < bloom.count; i++) {
+    const t = i / 24,
+      a = i * 2.4,
+      r = 0.61 * (1 - t);
+    pose.position.set(-Math.sin(a) * r, Math.cos(a) * r, t * 0.46);
+    pose.rotation.set(0.41 + t * 0.94, 0.28, a, "ZXY");
+    pose.scale.setScalar(0.56 - 0.29 * t);
+    pose.updateMatrix();
+    bloom.setMatrixAt(i, pose.matrix);
   }
-  ball(g, 0xffbf57, 0, 0, 0.58, 0.14);
-  for (const s of [-1, 1])
-    ball(g, 0x498647, s * 0.83, -0.57, -0.15, 0.7, 0.26, 0.14).rotation.z =
-      s * 0.6;
+  bloom.castShadow = bloom.receiveShadow = true;
+  g.add(bloom);
+  for (const side of [-1, 1]) {
+    const leaf = shape(g, sample.geometry, leaves, side * 0.84, -0.53, -0.17);
+    leaf.scale.set(0.34, 0.76, 0.42);
+    leaf.rotation.z = -side * 2.08;
+  }
   return g;
 }

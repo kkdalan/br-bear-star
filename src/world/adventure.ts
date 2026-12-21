@@ -1,4 +1,5 @@
 import { checkVisit, quests, trackedStage } from "./quests";
+import { royalVisit } from "./regions/crown/visit";
 import { royalSites } from "./royalSites";
 import type { GameClock } from "../environment/clock";
 import type { Orbit } from "../camera/orbit";
@@ -32,6 +33,7 @@ export function adventure(
   orbit: Orbit,
   press: () => void,
 ) {
+  const palace = royalVisit(scene, actors, active, save, notify, clock, orbit);
   const art = trailArt(scene);
   const note = document.createElement("div");
   note.className = "chapter-toast";
@@ -104,6 +106,7 @@ export function adventure(
     orbit.zoom = 0.76;
   }
   function interact() {
+    if (!bow && palace.interact()) return true;
     if (!nearAction()) return false;
     const a = active();
     a.ground();
@@ -263,9 +266,11 @@ export function adventure(
       return chapter.step === 15;
     },
     get busy() {
-      return !!bow || chapter.step === 15 || chapter.step === 18;
+      return palace.busy || !!bow || chapter.step === 15 || chapter.step === 18;
     },
+    camera: palace.camera,
     pose() {
+      palace.pose();
       if (bow > 0) {
         const angle = Math.sin((bow * Math.PI) / 2.3);
         for (const a of actors) {
@@ -308,6 +313,7 @@ export function adventure(
         { x, z } = hero.pos;
       const surface = hero.layer === "surface" && !hero.onCloud;
       const visible = playing && surface;
+      palace.tick(visible ? dt : 0);
       if (visible) chapter.collapse = Math.max(0, chapter.collapse - dt);
       if (visible) {
         const before = elapsed;
@@ -347,9 +353,10 @@ export function adventure(
               : "小兔子「靠近我，別分開！」";
         if (caption.textContent !== line) caption.textContent = line;
       }
-      prompt.hidden = !visible || !nearAction();
+      const hint = bow ? "" : palace.hint();
+      prompt.hidden = !visible || (!hint && !nearAction());
       if (!prompt.hidden) {
-        const label = "F 鍵　" + actions[chapter.step];
+        const label = "F 鍵　" + (hint || actions[chapter.step]);
         if (prompt.textContent !== label) prompt.textContent = label;
       }
       if (visible) {
