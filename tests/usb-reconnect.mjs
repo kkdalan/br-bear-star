@@ -4,7 +4,9 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
   // Isolate synthetic input from any real controller connected to the Mac.
-  await page.route("**/__dual-sense", (route) => route.fulfill({ status: 204 }));
+  await page.route("**/__dual-sense", (route) =>
+    route.fulfill({ status: 204 }),
+  );
   await page.addInitScript(() => {
     const hid = new EventTarget(),
       pad = new EventTarget();
@@ -40,11 +42,23 @@ try {
     };
     pad.signal = (type) =>
       hid.dispatchEvent(Object.assign(new Event(type), { device: pad }));
+    let sequence = 0;
     setInterval(() => {
       if (!pad.opened) return;
-      const data = new DataView(
-        new Uint8Array([128, 128, 128, 128, 0, 0, 0, 8, 1, 0]).buffer,
-      );
+      const data = new DataView(new ArrayBuffer(63));
+      if (!pad.frozen) sequence++;
+      new Uint8Array(data.buffer).set([
+        128,
+        128,
+        128,
+        128,
+        0,
+        0,
+        sequence,
+        8,
+        1,
+        0,
+      ]);
       pad.dispatchEvent(
         Object.assign(new Event("inputreport"), { reportId: 1, data }),
       );
@@ -68,6 +82,10 @@ try {
   await page.click(".pad-usb");
   await online();
   assert.equal(await page.evaluate(() => prompts), 1);
+  await page.evaluate(() => (usb.frozen = true));
+  await page.waitForSelector(".pad-usb:visible");
+  await page.evaluate(() => (usb.frozen = false));
+  await online();
   await page.reload();
   await check();
   await online();

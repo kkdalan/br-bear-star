@@ -25,6 +25,8 @@ export function padFocused() {
 }
 function syncPadWindow() {
   connectedPad = undefined;
+  inputSource = "";
+  inputConfirmed = false;
   if (padFocused()) {
     window.addEventListener("gamepadconnected", onConnect);
     window.addEventListener("gamepaddisconnected", onDisconnect);
@@ -38,8 +40,23 @@ function syncPadWindow() {
 window.addEventListener("focus", syncPadWindow);
 window.addEventListener("blur", syncPadWindow);
 document.addEventListener("visibilitychange", syncPadWindow);
+let inputSource = "";
+export let inputConfirmed = false;
 syncPadWindow();
 export function readPad() {
+  const p = samplePad();
+  const source = p ? p.index + ":" + p.id : "";
+  if (source !== inputSource) {
+    inputConfirmed = false;
+    inputSource = source;
+  }
+  if (p && !inputConfirmed)
+    inputConfirmed =
+      p.buttons.some((b) => b.pressed || b.value > 0.15) ||
+      p.axes.some((v) => Math.abs(v) > 0.25);
+  return p;
+}
+function samplePad() {
   padError = "";
   if (!padFocused()) return undefined;
   const wired = usbPad() ?? macPad();

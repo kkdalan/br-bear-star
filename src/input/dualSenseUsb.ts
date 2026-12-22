@@ -26,7 +26,11 @@ export function usbPad() {
     ? latest
     : undefined;
 }
-export function decodeUSB(data: DataView): Gamepad {
+export function decodeUSB(
+  data: DataView,
+  id = "DualSense USB",
+  index = 100,
+): Gamepad {
   const byte = (i: number) => data.getUint8(i);
   const face = byte(7),
     hat = face & 15,
@@ -39,8 +43,8 @@ export function decodeUSB(data: DataView): Gamepad {
   });
   const bit = (bits: number, n: number) => button((bits >> n) & 1);
   return {
-    id: "DualSense USB",
-    index: 100,
+    id,
+    index,
     hapticActuators: [],
     connected: true,
     mapping: "standard",
@@ -70,13 +74,27 @@ export function decodeUSB(data: DataView): Gamepad {
     ],
   } as unknown as Gamepad;
 }
+let sequence = -1,
+  samples = 0,
+  lastSample = 0;
 function receive(e: Event) {
   const { reportId, data } = e as Event & { reportId: number; data: DataView };
-  if (reportId !== 1 || data.byteLength < 10) {
+  if (reportId !== 1 || data.byteLength !== 63 || (data.getUint8(7) & 15) > 8) {
     usbMessage = "請使用 USB 傳輸線連接 DualSense。";
     return;
   }
   if (document.hidden || !document.hasFocus()) return;
+  const now = performance.now(),
+    next = data.getUint8(6);
+  if (now - lastSample > 250) {
+    samples = 0;
+    sequence = -1;
+    latest = undefined;
+  }
+  if (next === sequence) return;
+  sequence = next;
+  lastSample = now;
+  if (++samples < 3) return;
   latest = decodeUSB(data);
   usbMessage = "";
 }
@@ -86,6 +104,8 @@ let generation = 0;
 const active = () => !document.hidden && document.hasFocus();
 function release() {
   generation++;
+  samples = 0;
+  sequence = -1;
   const old = device;
   device = latest = undefined;
   if (!old) return;

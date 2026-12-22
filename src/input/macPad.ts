@@ -1,3 +1,4 @@
+import { decodeUSB } from "./dualSenseUsb";
 // Local launcher only. Regular Vite, static and offline builds use browser input.
 let stream: EventSource | undefined;
 let current: Gamepad | undefined;
@@ -16,22 +17,21 @@ function sync() {
   };
   source.onmessage = ({ data }) => {
     if (source !== stream) return;
-    const values: number[] | null = JSON.parse(data);
-    if (!values || values.length !== 22) {
+    const values: unknown = JSON.parse(data);
+    if (
+      !Array.isArray(values) ||
+      values.length !== 10 ||
+      !values.every((v) => Number.isInteger(v) && v >= 0 && v <= 255) ||
+      (values[7] & 15) > 8
+    ) {
       current = undefined;
       return;
     }
-    current = {
-      id: "DualSense · macOS",
-      index: 101,
-      mapping: "standard",
-      connected: true,
-      timestamp: performance.now(),
-      axes: values.slice(0, 4),
-      buttons: values
-        .slice(4)
-        .map((value) => ({ value, pressed: value > 0.5, touched: value > 0 })),
-    } as unknown as Gamepad;
+    current = decodeUSB(
+      new DataView(Uint8Array.from(values).buffer),
+      "DualSense USB · macOS",
+      101,
+    );
   };
 }
 if (
@@ -47,7 +47,7 @@ if (
   sync();
 }
 export function macPad() {
-  return current && performance.now() - current.timestamp < 750
+  return current && performance.now() - current.timestamp < 450
     ? current
     : undefined;
 }

@@ -4,7 +4,7 @@ import {
   pending,
   supportsUSB,
 } from "../input/dualSenseUsb";
-import { padError, padFocused } from "../input/pad";
+import { inputConfirmed, padError, padFocused } from "../input/pad";
 const labels = [
   "✕",
   "○",
@@ -100,14 +100,16 @@ export function padTest(host: HTMLElement) {
           ? "等待連線"
           : p.mapping !== "standard"
             ? "非標準配置"
-            : "已連線";
+            : inputConfirmed
+              ? "已連線"
+              : "等待操作";
     usb.hidden = !supportsUSB || state === "已連線";
     usb.disabled = pending;
     const id = state + (p?.id ?? padError) + usbMessage;
     if (last !== id) {
       last = id;
       status.textContent = state;
-      live.hidden = state !== "已連線";
+      live.hidden = state !== "已連線" && state !== "等待操作";
       const name = p
         ? p.id.replace(/\s*\(STANDARD GAMEPAD\)/gi, "").trim()
         : "";
