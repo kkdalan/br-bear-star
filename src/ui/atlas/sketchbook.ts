@@ -7,9 +7,12 @@ import {
   type Point,
   type Region,
 } from "../../world/archipelago/regions";
+import { trees as wildTrees } from "../../world/geography/groves";
 import { woodland, sequence } from "../../world/archipelago/sites";
 import { oceanChart } from "./ocean";
-import { paintSurface } from "./landscape";
+import { paintSurface, surfaceLandmarks } from "./landscape";
+import { inkReady, stamps } from "./stamps";
+import OverviewWorker from "./overview.worker?worker&inline";
 
 export type Page = Region | undefined;
 // Leave room for the coast, pencil labels and the page heading as the world grows.
@@ -64,6 +67,59 @@ const cache = new Map<
   Page,
   { art: string; draft: string; landmarks: Landmark[] }
 >();
+// Send only plain chart geometry. The full region objects reference scene
+// builders and texture loaders that require the main window.
+export function surfaceData(page?: Page) {
+  return {
+    regions: regions.map(({ id, x, z, r, notebook }) => ({
+      x,
+      z,
+      r,
+      color: notebook.color,
+      paths: [...tracks[id], ...(notebook.paths ?? [])],
+    })),
+    bridges: bridges.map(({ x, z, u, v, length }) => ({ x, z, u, v, length })),
+    wildTrees,
+    woodland: page ? woodland : [],
+  };
+}
+
+// Paint just the static overview in parallel with the 3D scene. If workers
+// are unavailable or the map opens first, drawings() still works synchronously.
+export async function prepareOverview() {
+  if (
+    typeof OffscreenCanvas === "undefined" ||
+    typeof createImageBitmap === "undefined"
+  )
+    return;
+  let worker: Worker | undefined;
+  try {
+    await inkReady;
+    const bitmap = await createImageBitmap(stamps);
+    worker = new OverviewWorker();
+    worker.onerror = () => worker?.terminate();
+    worker.onmessage = ({
+      data,
+    }: MessageEvent<{ art: string; draft: string } | null>) => {
+      worker?.terminate();
+      if (!data || cache.has(undefined)) return;
+      // Warm the browser's image cache before the SVG first becomes visible.
+      for (const src of [data.art, data.draft]) {
+        const image = new Image();
+        image.src = src;
+        void image.decode().catch(() => undefined);
+      }
+      cache.set(undefined, {
+        ...data,
+        landmarks: surfaceLandmarks(undefined, survey, stamps, regions),
+      });
+    };
+    worker.postMessage({ bitmap, geometry: surfaceData() }, [bitmap]);
+  } catch {
+    worker?.terminate();
+  }
+}
+
 // Crayon strokes use a stable seed so turning the page never moves a coast or tree.
 export function drawings(page: Page) {
   const old = cache.get(page);
@@ -74,7 +130,13 @@ export function drawings(page: Page) {
     return result;
   }
   if (!page || page.layer === "surface") {
-    const result = paintSurface(page, sheet(page));
+    const result = paintSurface(
+      page,
+      sheet(page),
+      stamps,
+      surfaceData(page),
+      regions,
+    );
     cache.set(page, result);
     return result;
   }

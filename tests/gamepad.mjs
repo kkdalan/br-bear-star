@@ -134,10 +134,50 @@ try {
   await p.waitForSelector('#tab-quests[aria-selected="true"]');
   await tap(4);
   await p.waitForSelector('#tab-characters[aria-selected="true"]');
+  const checkMapSticks = async () => {
+    const move = (axes) =>
+      p.evaluate(async (axes) => {
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve));
+        pad.axes = axes;
+        await frame();
+        await frame();
+        pad.axes = [0, 0, 0, 0];
+        const m = document
+          .querySelector("#paper-view")
+          .transform.baseVal.consolidate().matrix;
+        return [m.a, m.e, m.f];
+      }, axes);
+    const initial = await move([0, 0, 0, 0]);
+    assert.deepEqual(await move([0.05, 0, 0, -0.1]), initial);
+    const [scale, x, y] = await move([0, 0, 0, -1]);
+    assert(scale > initial[0]);
+    const [same, left, up] = await move([1, 1, 0, 0]);
+    assert.equal(same, scale);
+    assert(left < x && up < y);
+    const smaller = await move([0, 0, 0, 1]);
+    assert(smaller[0] < scale);
+    assert.deepEqual(await move([0, 0, 0, 0]), smaller);
+    await tap(15);
+    assert.equal(await p.locator("#map-title").textContent(), "蜜灣小鎮");
+    assert.deepEqual(await move([0, 0, 0, 1]), [1, 0, 0]);
+    assert(await p.getByRole("button", { name: "縮小地圖" }).isDisabled());
+    await tap(14);
+    assert.equal(await p.locator("#map-title").textContent(), "世界全圖");
+  };
+  await tap(4);
+  await tap(4);
+  await p.waitForSelector('#tab-map[aria-selected="true"]');
+  await checkMapSticks();
+  await tap(5);
+  await p.waitForSelector('#tab-settings[aria-selected="true"]');
+  await tap(5);
+  await p.waitForSelector('#tab-characters[aria-selected="true"]');
   await tap(1);
   await p.waitForSelector("#game-menu[open]", { state: "detached" });
   await tap(17);
   await p.waitForSelector("#island-map[open]");
+  await checkMapSticks();
   await tap(1);
   await p.waitForSelector("#island-map[open]", { state: "detached" });
   console.log("menu, tabs and map passed");

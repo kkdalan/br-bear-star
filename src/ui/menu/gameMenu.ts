@@ -419,7 +419,10 @@ export function gameMenu(game: GameActions) {
       page === "travel"
         ? icon("pin") + "只有目前操控的夥伴會出發"
         : page === "map"
-          ? icon("pin") + "第一次到訪新地區，就會添一頁地圖"
+          ? hints([
+              ["左搖桿", "平移"],
+              ["右搖桿 ↑ ↓", "放大／縮小"],
+            ])
           : page === "settings"
             ? categories[cursor][2] === "sound"
               ? hints([

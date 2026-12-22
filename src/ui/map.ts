@@ -95,7 +95,7 @@ export function islandMap(
   const pages = (): Page[] => [undefined, ...journal.pages];
   const names = () => pages().map((p) => p?.name ?? "世界全圖");
   let zoom = 1;
-  const resetView = browse(
+  const view = browse(
     chart,
     svg,
     (next) => {
@@ -319,7 +319,7 @@ export function islandMap(
           : landmass(hero.x, hero.z) === "main"
             ? 3.15
             : 4.25;
-    resetView(anchor, nearby, focusHere);
+    view.reset(anchor, nearby, focusHere);
   }
   const [previous, next] = panel.querySelectorAll<HTMLButtonElement>(
     ".leaf-controls button",
@@ -361,7 +361,8 @@ export function islandMap(
         : offshore(active)
           ? "水下"
           : (current?.name ?? district(points[active].x, points[active].z)));
-    turn(quick ? initial(current) : 0, quick);
+    // The menu selects and draws its first page when it focuses the list.
+    if (quick) turn(initial(current), true);
   }
   function initial(current: ReturnType<typeof walkerRegion>) {
     // The world chart marks the legend only. Use the actual reef sheet when ashore.
@@ -377,6 +378,10 @@ export function islandMap(
   return {
     names,
     turn,
+    get moveView() {
+      // The same chart lives either in the quick map or in the open menu.
+      return panel.open || chart.parentElement !== panel ? view.move : undefined;
+    },
     get open() {
       return panel.open;
     },

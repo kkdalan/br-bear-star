@@ -20,7 +20,7 @@ export function browse(
   const W = 1536,
     H = 1024,
     center: Point = [W / 2, H / 2],
-    min = 0.65,
+    min = 1,
     max = 16;
   let scale = 1,
     x = 0,
@@ -29,13 +29,9 @@ export function browse(
     nearby = 3;
   let drag: Point | undefined;
   function render() {
-    if (scale <= 1) {
-      x = W * (1 - scale) / 2;
-      y = H * (1 - scale) / 2;
-    } else {
-      x = MathUtils.clamp(x, W * (1 - scale), 0);
-      y = MathUtils.clamp(y, H * (1 - scale), 0);
-    }
+    // At full-page scale both offsets clamp to zero, keeping the paper edge to edge.
+    x = MathUtils.clamp(x, W * (1 - scale), 0);
+    y = MathUtils.clamp(y, H * (1 - scale), 0);
     measure((W / 2 - x) / scale, (H / 2 - y) / scale, scale);
     plane.setAttribute(
       "transform",
@@ -114,14 +110,30 @@ export function browse(
     drag = undefined;
     render();
   };
-  return (
+  function reset(
     position: Point | undefined,
     closeUp: number,
     openNearby: boolean,
-  ) => {
+  ) {
     anchor = position ?? center;
     nearby = MathUtils.clamp(closeUp, min, max);
     locate.hidden = !position;
     focus(openNearby && position ? nearby : 1);
-  };
+  }
+  function move(
+    dt: number,
+    horizontal: number,
+    vertical: number,
+    zoomAxis: number,
+  ) {
+    if (drag) return;
+    if (zoomAxis) zoom(scale * Math.exp(-zoomAxis * dt * 1.65), center);
+    if (scale <= 1 || (!horizontal && !vertical)) return;
+    // Pan at a constant speed on the paper, independent of magnification.
+    const travel = dt * H;
+    x -= horizontal * travel;
+    y -= vertical * travel;
+    render();
+  }
+  return { reset, move };
 }

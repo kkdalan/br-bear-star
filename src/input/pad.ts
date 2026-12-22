@@ -115,6 +115,7 @@ export function pollPad(
   scope: ReturnType<typeof rifleScope>,
   orbit: { yaw: number; pitch: number },
   action: (key: string) => void,
+  moveMap?: (dt: number, x: number, y: number, zoom: number) => void,
 ) {
   const swimming = actor.afloat || !!actor.magic;
   const focused = p?.mapping === "standard" && padFocused();
@@ -131,7 +132,13 @@ export function pollPad(
   buttons = current;
   index = p?.index ?? -1;
   const pressed = (i: number) => current.has(i) && (!same || !previous.has(i));
-  padNavigation(focused && blocked ? p : undefined, pressed);
+  const menuPad = focused && blocked ? p : undefined;
+  if (menuPad && moveMap) {
+    const [x, y] = stick(menuPad, 0);
+    const [, zoom] = stick(menuPad, 2);
+    moveMap(dt, x, y, zoom);
+  }
+  padNavigation(menuPad, pressed, !!moveMap);
   if (!valid || !p) {
     clearPad();
     return;

@@ -107,6 +107,7 @@ function navigate(code: string) {
 export function padNavigation(
   p: Gamepad | undefined,
   pressed: (i: number) => boolean,
+  browsingMap: boolean,
 ) {
   if (!p) {
     direction = -1;
@@ -114,7 +115,7 @@ export function padNavigation(
   }
   const [x = 0, y = 0] = p.axes;
   let next = arrows.findIndex((_, i) => p.buttons[i + 12]?.pressed);
-  if (next < 0 && Math.max(Math.abs(x), Math.abs(y)) > 0.55)
+  if (!browsingMap && next < 0 && Math.max(Math.abs(x), Math.abs(y)) > 0.55)
     next = Math.abs(x) > Math.abs(y) ? (x < 0 ? 2 : 3) : y < 0 ? 0 : 1;
   const now = performance.now(),
     changed = next !== direction;

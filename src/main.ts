@@ -61,10 +61,12 @@ import { shortcutPanel } from "./ui/shortcuts";
 import { starReveal } from "./render/constellations";
 import { mirrorLayer } from "./render/lookingGlass";
 import { lens } from "./render/lens";
-import { inkReady } from "./ui/atlas/landscape";
+import { inkReady } from "./ui/atlas/stamps";
+import { prepareOverview } from "./ui/atlas/sketchbook";
 import { mapsReady } from "./render/surfaces";
 import { seconds, paws, focus, viewpoint } from "./render/weather";
 audio.listen();
+void prepareOverview();
 await boot.modulesReady();
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
@@ -619,6 +621,7 @@ function frame(now: number) {
     scope,
     orbit,
     action,
+    map.moveView,
   );
   if (!title.open) {
     const guardian = enemy.pack.find(

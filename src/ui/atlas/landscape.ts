@@ -3,7 +3,6 @@ import { heads } from "../../world/regions/lagoon/shoals";
 import { tideway } from "../../world/regions/lagoon/channels";
 import { reefs } from "../../world/geography/seaMarks";
 import { seaCourses } from "../../world/geography/seaCourse";
-import artURL from "./vignettes.png";
 import {
   roads,
   seaRoutes,
@@ -12,22 +11,14 @@ import {
   peaks,
   centres,
 } from "../../world/geography/plan";
-import { trees as wildTrees } from "../../world/geography/groves";
 import { coastAt } from "../../world/geography/field";
-import { sequence, woodland } from "../../world/archipelago/sites";
-import {
-  regions,
-  home,
-  bridges,
-  tracks,
-} from "../../world/archipelago/regions";
+import { sequence } from "../../core/sequence";
 import { cottages, trees, shops } from "../../world/regions/honey-bay/plan";
 import type { Point, Region } from "../../world/regions/types";
-import type { Landmark, Page, sheet } from "./sketchbook";
+import type { Landmark, Page, sheet, surfaceData } from "./sketchbook";
 
-const stamps = new Image();
-stamps.src = artURL;
-export const inkReady = stamps.decode().catch(() => undefined);
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Stamps = HTMLImageElement | ImageBitmap;
 const artIndex: Record<string, number> = {
   cape: 2,
   home: 3,
@@ -51,13 +42,14 @@ function pageCanvas(w = W, h = H) {
 // Transparent pen-and-wash miniatures. Ink them as one unit at the footprint
 // of the landmark, independent of the soft pencil mask covering the ground.
 export function vignette(
-  c: CanvasRenderingContext2D,
+  c: Pen,
+  stamps: Stamps,
   index: number,
   x: number,
   y: number,
   w: number,
 ) {
-  if (!stamps.naturalWidth) return;
+  if (!stamps.width) return;
   const col = index % 4,
     row = Math.floor(index / 4);
   const l = [0, 408, 766, 1138],
@@ -76,7 +68,7 @@ export function vignette(
     w * 0.88,
   );
 }
-export function wash(c: CanvasRenderingContext2D) {
+export function wash(c: Pen) {
   const rng = sequence(7734);
   const lattice = Float32Array.from({ length: 256 * 256 }, () => rng() - 0.5);
   function value(x: number, y: number) {
@@ -110,12 +102,16 @@ export function wash(c: CanvasRenderingContext2D) {
     }
   c.putImageData(paper, 0, 0);
 }
-export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
-  // Keep coast strokes and road stippling crisp in the nearby view.
-  const density = page ? 1 : 2;
-  const canvas = pageCanvas(W * density, H * density),
-    c = canvas.getContext("2d")!,
-    rand = sequence(130421);
+export function drawSurface(
+  c: Pen,
+  stamps: Stamps,
+  page: Page,
+  view: ReturnType<typeof sheet>,
+  { regions, bridges, wildTrees, woodland }: ReturnType<typeof surfaceData>,
+) {
+  const canvas = c.canvas,
+    density = canvas.width / W;
+  const rand = sequence(130421);
   const { scale, paper } = view;
   const xy = (x: number, z: number): Point => paper(x, z).toArray() as Point;
   const sight = (x: number, z: number, b = 80) => {
@@ -137,7 +133,10 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
   c.lineCap = c.lineJoin = "round";
   if (density === 1) wash(c);
   else {
-    const background = pageCanvas();
+    const background =
+      typeof document === "undefined"
+        ? new OffscreenCanvas(W, H)
+        : pageCanvas();
     wash(background.getContext("2d")!);
     c.scale(density, density);
     c.drawImage(background, 0, 0);
@@ -233,7 +232,7 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
     );
   for (const r of regions) {
     const [a, b] = xy(r.x, r.z);
-    clouds(a, b, r.r * scale * 2.3, r.notebook.color + "a3");
+    clouds(a, b, r.r * scale * 2.3, r.color + "a3");
   }
   for (const [x, z, h, r] of peaks) {
     if (!sight(x, z, 150)) continue;
@@ -340,7 +339,7 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
     ]) {
       if (sight(t.x, t.z)) pine(...xy(t.x, t.z), 22 + rand() * 23, t.z < -170);
     }
-    if (page === home)
+    if (page.id === "home")
       for (const shop of shops) {
         const [x, y] = xy(shop.x, shop.z);
         line(
@@ -384,7 +383,7 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
   for (const path of roads) trail(path.map((a) => xy(...a)));
   for (const r of regions) {
     if (!sight(r.x, r.z, r.r * scale)) continue;
-    for (const path of [...tracks[r.id], ...(r.notebook.paths ?? [])])
+    for (const path of r.paths)
       trail(path.map(([x, z]) => xy(r.x + x, r.z + z)));
   }
   const [lx, ly] = xy(centres.lagoon[0], centres.lagoon[1] - 7);
@@ -520,8 +519,8 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
     c.restore();
   }
   if (!page) {
-    vignette(c, 0, 180, 240, 174);
-    vignette(c, 1, 176, 824, 148);
+    vignette(c, stamps, 0, 180, 240, 174);
+    vignette(c, stamps, 1, 176, 824, 148);
     c.textAlign = "center";
     c.font = '500 22px "PingFang TC", sans-serif';
     c.fillStyle = "#414d4e";
@@ -574,7 +573,10 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
       c.fillRect(3, -4, 2, 2);
       c.restore();
     }
-  const art = canvas.toDataURL("image/webp", 0.93);
+}
+
+export function graphiteLayer(c: Pen) {
+  const canvas = c.canvas;
   // Unexplored paper retains the graphite relief. Only footsteps restore colour.
   const graphite = c.getImageData(0, 0, canvas.width, canvas.height),
     p = graphite.data;
@@ -586,7 +588,32 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
     p[i + 2] = level - 7;
   }
   c.putImageData(graphite, 0, 0);
+}
+
+export function paintSurface(
+  page: Page,
+  view: ReturnType<typeof sheet>,
+  stamps: Stamps,
+  data: ReturnType<typeof surfaceData>,
+  lands: Region[],
+) {
+  const density = page ? 1 : 2;
+  const canvas = pageCanvas(W * density, H * density);
+  const c = canvas.getContext("2d")!;
+  drawSurface(c, stamps, page, view, data);
+  const art = canvas.toDataURL("image/webp", 0.93);
+  graphiteLayer(c);
   const draft = canvas.toDataURL("image/webp", 0.92);
+  return { art, draft, landmarks: surfaceLandmarks(page, view, stamps, lands) };
+}
+
+export function surfaceLandmarks(
+  page: Page,
+  view: ReturnType<typeof sheet>,
+  stamps: Stamps,
+  regions: Region[],
+) {
+  const xy = (x: number, z: number) => view.paper(x, z).toArray();
   const landmarks: Landmark[] = [];
   if (!page) {
     const [x, y] = xy(...centres.shoals);
@@ -606,7 +633,7 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
       [dx, dz] = r.notebook.reveal ?? r.notebook.anchor;
     const [x, y] = xy(r.x + a, r.z + b);
     const w = page
-      ? page === home || page.id === "shoals"
+      ? page.id === "home" || page.id === "shoals"
         ? 119
         : 194
       : ((
@@ -623,7 +650,7 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
           } as Record<string, number>
         )[r.id] ?? 71);
     const icon = pageCanvas(384, 338);
-    vignette(icon.getContext("2d")!, index, 192, 169, 380);
+    vignette(icon.getContext("2d")!, stamps, index, 192, 169, 380);
     landmarks.push({
       x: x - w / 2,
       y: y - w * 0.72,
@@ -633,5 +660,5 @@ export function paintSurface(page: Page, view: ReturnType<typeof sheet>) {
       href: icon.toDataURL(),
     });
   }
-  return { art, draft, landmarks };
+  return landmarks;
 }

@@ -13,6 +13,7 @@ import {
   inner,
 } from "../../world/regions/reef/streets";
 import type { Point } from "../../world/regions/types";
+import { stamps } from "./stamps";
 import { wash, vignette } from "./landscape";
 import { palaceMark, rayFish, coral, nautilus } from "./seaInk";
 import type { sheet } from "./sketchbook";
@@ -244,7 +245,7 @@ export function oceanChart(view: ReturnType<typeof sheet>) {
   }
   nautilus(c, 1349, 784, 0.83);
   nautilus(c, 229, 711, 0.6);
-  vignette(c, 1, 186, 795, 164);
+  vignette(c, stamps, 1, 186, 795, 164);
   // The carved S curve is deliberately readable even in pencil.
   const dive = trench.map((a) => xy(...a));
   line(dive, "#f3d7ab64", 61);

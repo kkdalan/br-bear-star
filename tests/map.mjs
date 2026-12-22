@@ -114,10 +114,11 @@ export async function checkIslandMap(page) {
   assert.deepEqual(await view(), [1, 0, 0]);
   const minus = panel.getByRole("button", { name: "縮小地圖" });
   const plus = panel.getByRole("button", { name: "放大地圖" });
+  assert(await minus.isDisabled());
+  await plus.click();
   await minus.click();
-  const [small, offsetX, offsetY] = await view();
-  assert(Math.abs(small - 0.65) < 1e-5 && (await minus.isDisabled()));
-  assert(Math.abs(offsetX - 268.8) < 0.01 && Math.abs(offsetY - 179.2) < 0.01);
+  assert.deepEqual(await view(), [1, 0, 0]);
+  assert(await minus.isDisabled());
   for (let i = 0; i < 10 && (await plus.isEnabled()); i++) await plus.click();
   assert.equal((await view())[0], 16);
   assert(await plus.isDisabled());
