@@ -21,6 +21,7 @@ export const categories = [
   ["mouse", "滾輪縮放", "speed"],
   ["menu", "畫面按鈕", "hud"],
   ["sound", "聲音控制", "sound"],
+  ["exit", "回到主畫面", "exit"],
 ] as const;
 const modes = ["自動", "顯示", "隱藏"];
 function readMode() {
@@ -32,7 +33,47 @@ function readMode() {
   }
 }
 
-export function menuSettings(resize: () => void, refreshKeys: () => void) {
+export function menuSettings(
+  resize: () => void,
+  refreshKeys: () => void,
+  save: () => boolean,
+) {
+  const exit = document.createElement("dialog");
+  exit.id = "return-title";
+  exit.setAttribute("aria-labelledby", "return-heading");
+  exit.setAttribute("aria-describedby", "return-note");
+  exit.innerHTML = `<section>
+    <h2 id="return-heading">要回到主畫面嗎？</h2>
+    <p id="return-note" role="status"></p>
+    <div><button id="return-confirm" type="button" autofocus>確認</button>
+    <button type="button">取消</button></div>
+  </section>`;
+  document.body.append(exit);
+  const [yes, no] = exit.querySelectorAll("button");
+  const note = exit.querySelector("p")!;
+  function askExit() {
+    note.textContent = "將儲存目前的遊戲進度，回到主畫面。";
+    exit.showModal();
+  }
+  no.onclick = () => exit.close();
+  yes.onclick = () => {
+    if (!save()) {
+      note.textContent = "無法儲存進度，請確認瀏覽器允許儲存資料後再試。";
+      no.focus();
+      return;
+    }
+    yes.disabled = true;
+    location.reload();
+  };
+  exit.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      e.preventDefault();
+      (e.code === "ArrowLeft" ? yes : no).focus();
+    }
+    if (e.repeat && (e.code === "Enter" || e.code === "Space"))
+      e.preventDefault();
+  };
   let sound: ReturnType<typeof soundLevels> | undefined;
   let mode = readMode();
   const applyMode = () =>
@@ -40,7 +81,7 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
   applyMode();
 
   function group(
-    key: Exclude<(typeof categories)[number][2], "guide" | "sound">,
+    key: Exclude<(typeof categories)[number][2], "guide" | "sound" | "exit">,
   ) {
     if (key === "layout")
       return {
@@ -94,6 +135,15 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
     host.scrollTop = 0;
     host.innerHTML = "<h2>" + icon(glyph) + label + "</h2>";
     sound = undefined;
+    if (key === "exit") {
+      host.insertAdjacentHTML(
+        "beforeend",
+        `<p>下次選擇「繼續遊戲」，就能從這裡接著冒險。</p>
+        <button type="button" class="menu-cta">儲存並回到主畫面${icon("exit")}</button>`,
+      );
+      host.querySelector("button")!.onclick = askExit;
+      return;
+    }
     if (key === "sound") {
       sound = soundLevels(host, true);
       return;
@@ -141,7 +191,7 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
   }
   function change(host: HTMLElement, index: number, dir: number) {
     const key = categories[index][2];
-    if (key === "guide") return;
+    if (key === "guide" || key === "exit") return;
     if (key === "sound") return sound?.change(dir);
     const { value, labels, choose } = group(key);
     choose((value + dir + labels.length) % labels.length);
@@ -150,7 +200,11 @@ export function menuSettings(resize: () => void, refreshKeys: () => void) {
   return {
     render,
     change,
+    get confirming() {
+      return exit.open;
+    },
     confirm(host: HTMLElement, index: number) {
+      if (categories[index][2] === "exit") return askExit();
       change(host, index, sound ? 0 : 1);
     },
   };

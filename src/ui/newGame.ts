@@ -30,7 +30,12 @@ export function newGameSequence(
   const shade = document.createElement("div");
   shade.className = "story-shade";
   const skip = document.createElement("button");
-  skip.textContent = "略過  ›";
+  skip.type = "button";
+  skip.title = "按 Options 或 Esc 鍵略過動畫";
+  skip.innerHTML = `略過<svg viewBox="0 0 18 26" aria-label="Options" role="img">
+    <rect x="1" y="1" width="16" height="24" rx="8" fill="currentColor"/>
+    <path d="M5.5 9.5h7M5.5 13h7M5.5 16.5h7" fill="none" stroke="#4b3a2a" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
   skip.className = "story-skip";
   skip.hidden = true;
   root.append(picker, shade, skip);

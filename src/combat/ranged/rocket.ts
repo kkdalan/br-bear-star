@@ -8,7 +8,7 @@ export const rocket = {
   pack: 2,
   price: 160,
   range: 13,
-  sp: 12,
+  sp: 8,
   damage: 90,
   speed: 14,
   radius: 0.26,

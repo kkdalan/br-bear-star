@@ -115,7 +115,11 @@ export function pollPad(
   scope: ReturnType<typeof rifleScope>,
   orbit: { yaw: number; pitch: number },
   action: (key: string) => void,
-  moveMap?: (dt: number, x: number, y: number, zoom: number) => void,
+  map?: {
+    move(dt: number, x: number, y: number, zoom: number): void;
+    select(): void;
+  },
+  dining?: (p: Gamepad, pressed: (i: number) => boolean, dt: number) => void,
 ) {
   const swimming = actor.afloat || !!actor.magic;
   const focused = p?.mapping === "standard" && padFocused();
@@ -133,12 +137,18 @@ export function pollPad(
   index = p?.index ?? -1;
   const pressed = (i: number) => current.has(i) && (!same || !previous.has(i));
   const menuPad = focused && blocked ? p : undefined;
-  if (menuPad && moveMap) {
+  if (menuPad && dining) {
+    dining(menuPad, pressed, dt);
+    clearPad();
+    return;
+  }
+  if (menuPad && map) {
     const [x, y] = stick(menuPad, 0);
     const [, zoom] = stick(menuPad, 2);
-    moveMap(dt, x, y, zoom);
+    map.move(dt, x, y, zoom);
+    if (pressed(0) && !pressed(1) && !pressed(9)) map.select();
   }
-  padNavigation(menuPad, pressed, !!moveMap);
+  padNavigation(menuPad, pressed, !!map);
   if (!valid || !p) {
     clearPad();
     return;
@@ -202,6 +212,8 @@ export function pollPad(
   ];
   for (const n of current) {
     if (!enabled) break;
+    // Square is processed before L1. A simultaneous guard must not cancel the attack.
+    if (n === 4 && pressed(2) && actor.combat.busy) continue;
     if (commands[n] && pressed(n)) action(commands[n]);
   }
 }

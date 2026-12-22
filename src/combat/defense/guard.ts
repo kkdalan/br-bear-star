@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from "three";
 import type { Actor } from "../../characters/controller";
 
+export const guardSpeed = (walk: number) => walk * 0.45;
 const parryWindow = 0.3;
 const down = new Vector3(0, -1, 0);
 const up = new Vector3(0, 1, 0);
@@ -30,7 +31,7 @@ export function guard() {
       a.combat.cancel();
       a.sitting = false;
       a.wave = 0;
-      a.velocity.setScalar(0);
+      a.velocity.clampLength(0, guardSpeed(a.abilities.walk));
       riposte = 0;
       held = true;
       tapped = false;
@@ -96,12 +97,24 @@ export function guard() {
       f.body.rotation.z -= lead * 0.16 * swipe;
       f.body.position.y -= weight * 0.055;
       f.head.rotation.x += weight * 0.085;
-      f.legs[0].position.z += weight * 0.093;
-      f.legs[1].position.z -= weight * 0.093;
+      // Keep the upper body facing the threat. Redirect the existing step in
+      // local space so a retreat reverses the stride and a sidestep shuffles.
+      const speed = a.velocity.length();
+      const heading = Math.atan2(a.velocity.x, a.velocity.z) - f.root.rotation.y;
+      const forward = Math.cos(heading);
+      const lateral = Math.sin(heading);
       for (let i = 0; i < 2; i++) {
         const k = i * 2 - 1,
           arm = f.arms[i],
           armed = sword?.parent === arm;
+        const leg = f.legs[i];
+        leg.position.z -= k * weight * 0.093;
+        if (held && speed > 0.05) {
+          const swing = leg.rotation.x;
+          leg.rotation.x = MathUtils.lerp(swing, swing * forward, weight);
+          leg.position.x +=
+            weight * (k * Math.abs(lateral) * 0.055 - swing * lateral * 0.18);
+        }
         const reach = new Vector3(
           -k * (armed ? 0.19 : 0.48) + k * swipe * (k === lead ? 1.43 : 1.05),
           (armed ? -0.14 : i ? 0.21 : 0.07) + swipe * 0.25,

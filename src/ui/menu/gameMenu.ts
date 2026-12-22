@@ -17,6 +17,7 @@ import type { WebGLRenderer } from "three";
 import type { Actor } from "../../characters/controller";
 import { cast } from "../../characters/roster";
 import { choices, type SnackKind } from "../../food/menu";
+import { routeHint } from "../atlas/navigation";
 import type { islandMap } from "../map";
 import { foodPreviews, modelPreviews } from "../foodPreviews";
 import {
@@ -41,7 +42,7 @@ const photos = import.meta.glob<string>("./postcards/*.jpg", {
   import: "default",
 });
 interface GameActions {
-  save: () => void;
+  save: () => boolean;
   placeDoor: () => void;
   travel: (index: number) => void;
   teleport: (stop: PortalStop) => void;
@@ -124,7 +125,7 @@ export function gameMenu(game: GameActions) {
   const stage = find(".showcase");
   const profile = find(".profile");
   const text = find(".profile-text");
-  const settings = menuSettings(game.resize, game.refreshKeys);
+  const settings = menuSettings(game.resize, game.refreshKeys, game.save);
   const models = game.actors.map((a) => displayRig(a.model));
   let viewer: ReturnType<typeof showcase> | undefined;
   let detachMap: (() => void) | undefined;
@@ -429,9 +430,14 @@ export function gameMenu(game: GameActions) {
                   ["Enter", "切換項目"],
                   ["← →", "調整音量"],
                 ])
-              : categories[cursor][2] !== "guide"
-                ? hints([["← →", "調整設定"]])
-                : icon("keys") + "目前的操作方式"
+              : categories[cursor][2] === "exit"
+                ? hints([
+                    ["✕ / Enter", "確認"],
+                    ["○", "取消"],
+                  ])
+                : categories[cursor][2] !== "guide"
+                  ? hints([["← →", "調整設定"]])
+                  : icon("keys") + "目前的操作方式"
             : icon("mouse") + "拖曳旋轉　滾輪縮放" + hints([["C", "回正"]]);
     find(".menu-hints > div").innerHTML =
       page === "bag"
@@ -441,7 +447,8 @@ export function gameMenu(game: GameActions) {
     keys.push(["↑ ↓", "選擇"]);
     if (page === "bag" || page === "travel") keys.push(["Enter", "確認"]);
     keys.push(["Tab", "返回"]);
-    find(".menu-hints > div:last-child").innerHTML = hints(keys);
+    find(".menu-hints > div:last-child").innerHTML =
+      (page === "map" ? routeHint : "") + hints(keys);
   }
   function changeTab(index: number, initial = false) {
     const next = (index + pages.length) % pages.length;
@@ -538,7 +545,12 @@ export function gameMenu(game: GameActions) {
     rows.forEach((btn, i) => {
       btn.onclick = () => {
         if (i !== cursor) focus(i);
-        else if (page === "bag" || page === "travel") confirm();
+        else if (
+          page === "bag" ||
+          page === "travel" ||
+          (page === "settings" && categories[i][2] === "exit")
+        )
+          confirm();
       };
       const item = bag[i];
       if (page !== "bag") return;
@@ -631,6 +643,7 @@ export function gameMenu(game: GameActions) {
   find(".pose-reset").onclick = () => viewer?.reset();
   dialog.oncancel = (e) => e.preventDefault();
   function navigate(e: KeyboardEvent) {
+    if (settings.confirming) return;
     e.stopPropagation();
     if (e.metaKey || e.altKey || e.ctrlKey) return;
     const key = e.code;

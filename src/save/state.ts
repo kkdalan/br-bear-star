@@ -1,3 +1,8 @@
+import {
+  galleryFree,
+  upperY,
+  walkGallery,
+} from "../world/regions/crown/upperFloor";
 import { quests, restoreQuests, type QuestSave } from "../world/quests";
 import { behindVines } from "../world/thicket";
 import {
@@ -44,6 +49,7 @@ type Save = {
   swimHeight?: Record<string, number>;
   waterReturns?: Record<string, Actor["waterReturn"]>;
   cloudWalkers?: string[];
+  palaceGuests?: string[];
   otherPages?: OtherPages;
 };
 // An elevated save may lie over open water. Restore it on the bank only
@@ -150,6 +156,9 @@ export function save(
         continents: 1,
         longTrails: true,
         windingTrail: true,
+        palaceGuests: actors
+          .filter((a) => a.upstairs)
+          .map((a) => a.model.spec.id),
         cloudWalkers: actors
           .filter((a) => a.onCloud)
           .map((a) => a.model.spec.id),
@@ -172,8 +181,10 @@ export function save(
         watchPinned: clock.pinned,
       }),
     );
+    return true;
   } catch {
-    /* The game remains playable without storage. */
+    // Keep playing when storage is unavailable, but never exit on a failed save.
+    return false;
   }
 }
 export function restore(
@@ -213,7 +224,18 @@ export function restore(
       model.wardrobe.set(data?.outfits?.[model.spec.id] ?? {});
       actor.layer = spot?.layer ?? "surface";
       actor.onCloud = spot?.onCloud ?? false;
-      const walkway = actor.onCloud ? bankContains : undefined;
+      actor.upstairs = !!(
+        spot &&
+        actor.layer === "surface" &&
+        Array.isArray(data?.palaceGuests) &&
+        data.palaceGuests.includes(model.spec.id) &&
+        galleryFree(spot.point[0], spot.point[1], 0.035)
+      );
+      const walkway = actor.upstairs
+        ? galleryFree
+        : actor.onCloud
+          ? bankContains
+          : undefined;
       const placed = groups[actor.layer];
       useLayer(actor.layer);
       if (spot) {
@@ -245,6 +267,7 @@ export function restore(
             );
         }
       }
+      if (actor.upstairs) walkGallery(pos, new Vector3(), placed);
       move(pos, new Vector3(), placed, walkway);
       if (!free(pos.x, pos.z, placed, walkway)) {
         // Multiple plushes or scenery may surround a requested spawn point.
@@ -259,7 +282,7 @@ export function restore(
           }
         }
       }
-      pos.y = heightAt(pos.x, pos.z, actor.onCloud);
+      pos.y = actor.upstairs ? upperY : heightAt(pos.x, pos.z, actor.onCloud);
       if (actor.afloat) {
         const pair = data?.waterReturns?.[model.spec.id];
         if (

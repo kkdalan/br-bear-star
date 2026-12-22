@@ -1,6 +1,7 @@
 import { padAxis, padHeld, clearPad } from "./pad";
 import type { Abilities } from "../characters/abilities";
 import { commandFor, currentLayout } from "./layout";
+import { guardSpeed } from "../combat/defense/guard";
 import { arrowPace } from "../config/settings";
 import { MathUtils, Vector3 } from "three";
 
@@ -208,7 +209,7 @@ export function setup(
   return clearInput;
 }
 
-export function input(yaw: number, abilities: Abilities) {
+export function input(yaw: number, abilities: Abilities, guarding = false) {
   const now = performance.now();
   const [forward, left, backward, right] = directions.map(([arrow, letter]) => {
     const down =
@@ -223,7 +224,9 @@ export function input(yaw: number, abilities: Abilities) {
   const dir = new Vector3(right - left, 0, backward - forward)
     .add(axis)
     .add(padAxis)
-    .clampLength(0, 1);
+    .clampLength(0, 1)
+    .applyAxisAngle(up, yaw);
+  if (guarding) return dir.multiplyScalar(guardSpeed(abilities.walk));
   const running =
     keys.has("ShiftLeft") ||
     keys.has("ShiftRight") ||
@@ -234,7 +237,5 @@ export function input(yaw: number, abilities: Abilities) {
   const pace = running
     ? 1
     : MathUtils.smoothstep(seconds, arrowPace.walkUntil, arrowPace.runAt);
-  return dir
-    .applyAxisAngle(up, yaw)
-    .multiplyScalar(MathUtils.lerp(abilities.walk, abilities.run, pace));
+  return dir.multiplyScalar(MathUtils.lerp(abilities.walk, abilities.run, pace));
 }

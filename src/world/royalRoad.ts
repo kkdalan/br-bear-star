@@ -13,7 +13,7 @@ export const trials = [
     hp: 140,
     power: 15,
     wind: 0.85,
-    reach: 1.8,
+    reach: 2.07,
     at: court,
     pay: 120,
   },
@@ -25,7 +25,7 @@ export const trials = [
     hp: 175,
     power: 22,
     wind: 1.25,
-    reach: 3.35,
+    reach: 3.85,
     at: court,
     pay: 150,
   },
@@ -37,7 +37,7 @@ export const trials = [
     hp: 195,
     power: 17,
     wind: 0.92,
-    reach: 1.85,
+    reach: 2.13,
     at: court,
     pay: 180,
   },
@@ -49,7 +49,7 @@ export const trials = [
     hp: 92,
     power: 14,
     wind: 1.05,
-    reach: 1.65,
+    reach: 1.9,
     at: yard,
     pay: 85,
   },
@@ -61,7 +61,7 @@ export const trials = [
     hp: 145,
     power: 18,
     wind: 0.68,
-    reach: 1.6,
+    reach: 1.84,
     at: { x: 177, z: -97.7 },
     pay: 130,
   },
@@ -77,7 +77,7 @@ export const nextStages = [
   {
     title: "第一試・虎步",
     ...court,
-    goal: "迎戰左護法虎王。等牠壓低身子，再從警示圈側面閃開。",
+    goal: "迎戰左護法虎王。等牠壓低身子，再朝側面閃開。",
     text: "「想當勇者的，往前一步。」小熊剛跨出去，左右兩邊也各響了一聲腳步。虎王壓低肩膀：「先讓我看看你們的腳步。」",
   },
   {
@@ -89,7 +89,7 @@ export const nextStages = [
   {
     title: "第三試・蛇影",
     ...court,
-    goal: "迎戰御前守衛蛇王。留意腳下的毒霧，閃開後趁隙反擊。",
+    goal: "迎戰御前守衛蛇王。留意蛇王蓄力吐霧的動作，閃開後趁隙反擊。",
     text: "獅吼的回音還沒散，蛇王已沿著石縫游到腳邊。「只盯著我的眼睛，可看不見毒霧。」",
   },
   {
@@ -119,13 +119,13 @@ export const nextStages = [
   {
     title: "提燈裡的眼睛",
     ...yard,
-    goal: "擊退紙燈鬼。燈籠一亮就離開腳下的鬼火圈。",
+    goal: "擊退紙燈鬼。燈籠一亮就移開，避開落下的鬼火。",
     text: "紙窗映出一雙巨眼，簷下的燈籠竟自己飛過了石階。小熊握緊武器，擋在門前。",
   },
   {
     title: "面具下的狐影",
     ...trials[4].at,
-    goal: "擊退楓面狐。腳下出現紅圈時，朝側邊閃避牠的突襲。",
+    goal: "擊退楓面狐。看見牠準備撲擊時，朝側邊閃避牠的突襲。",
     text: "紙燈熄滅，石階上卻多出一張白狐面具。小貓看見紙窗上多了三條火紅的尾巴。",
   },
   {

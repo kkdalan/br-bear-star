@@ -7,7 +7,7 @@ export const pistol = {
   pack: 12,
   price: 60,
   range: 10,
-  sp: 3,
+  sp: 2,
   damage: 16,
   speed: 78,
   radius: 0.085,

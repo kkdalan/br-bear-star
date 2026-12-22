@@ -44,14 +44,22 @@ function moveFocus(
 }
 
 function navigate(code: string) {
-  const panel = document.querySelector<HTMLDialogElement>("dialog[open]");
   const focus = document.activeElement;
+  const panel =
+    focus?.closest<HTMLDialogElement>("dialog[open]") ??
+    document.querySelector<HTMLDialogElement>("dialog[open]");
   const accept = code === "Enter",
     back = code === "Escape" || code === "Tab";
   const arrow = arrows.indexOf(code);
   const step = arrow % 2 === 0 ? -1 : 1;
   if (!panel) {
     if (!document.getElementById("welcome")) return;
+    if (code === "Tab") {
+      document
+        .querySelector<HTMLButtonElement>("#welcome .story-skip:not([hidden])")
+        ?.click();
+      return;
+    }
     const form = document.querySelector<HTMLFormElement>(
       ".name-prompt:not([hidden])",
     );
@@ -99,7 +107,11 @@ function navigate(code: string) {
   if (arrow < 0) return;
   if (panel.id === "br-shop" && panel.dataset.shop === "weapon")
     send(panel, code);
-  else if (panel.id === "shortcuts" || panel.id === "br-shop")
+  else if (
+    panel.id === "shortcuts" ||
+    panel.id === "br-shop" ||
+    panel.id === "return-title"
+  )
     moveFocus(panel, step, arrow >= 2);
   else send(panel, code);
 }
@@ -124,7 +136,7 @@ export function padNavigation(
     ? "Tab"
     : pressed(1)
       ? "Escape"
-      : pressed(0)
+      : pressed(0) && !browsingMap
         ? "Enter"
         : pressed(4)
           ? "KeyQ"

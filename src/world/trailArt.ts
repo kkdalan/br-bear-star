@@ -12,7 +12,13 @@ import * as T from "three";
 import { group, shape, ball, line } from "../core/shapes";
 import { rose } from "../items/rose";
 import { heightAt } from "./layout";
-import { chapter, finished, guardian, targetSite } from "./chapter";
+import {
+  chapter,
+  finished,
+  firingLineZ,
+  guardian,
+  targetSite,
+} from "./chapter";
 const wood = 0x794231,
   trim = 0xffdfa0,
   teal = 0x247273,
@@ -174,7 +180,7 @@ function school(g: T.Group) {
   ball(g, gold, 0, 7.66, 0, 0.15);
   label(g, "蜜灣學校", 3.22, 3.12, 2.9);
 }
-export function trailArt(scene: T.Scene) {
+export function trailArt(scene: T.Scene, scenery: T.Object3D[]) {
   const understorey = forestFloor(scene);
   const sites: T.Group[] = [];
   function site(name: string, x: number, z: number, atlas?: string) {
@@ -187,7 +193,7 @@ export function trailArt(scene: T.Scene) {
   }
   school(site("蜜灣學校", 5, -16.5, "school"));
   for (const x of [3.5, 4, 4.5, 5, 5.5, 6, 6.5])
-    block(site("射擊線", x, -5.5), trim, 0, 0.035, 0, 0.37, 0.07, 0.105);
+    block(site("射擊線", x, firingLineZ), trim, 0, 0.035, 0, 0.37, 0.07, 0.105);
   const target = site("三門課・練習靶", targetSite.x, targetSite.z, "target");
   block(target, wood, 0, 0.69, 0, 0.19, 1.5, 0.23);
   block(target, wood, 0, 0.09, 0, 1.4, 0.18, 0.68);
@@ -307,7 +313,10 @@ export function trailArt(scene: T.Scene) {
   chokePoint(gate);
   const vines = thornWall(scene);
   undergrowth(site("神木林下", -8, -220));
-  const tree = elderTree(site("千年神木", guardian.x, guardian.z, "elder"));
+  const tree = elderTree(
+    site("千年神木", guardian.x, guardian.z, "elder"),
+    scenery,
+  );
   const bridge = site("薔薇古橋", -8.4, -230, "bridge");
   for (let j = 0; j <= 16; j++) {
     const z = -224 - j * 0.75,

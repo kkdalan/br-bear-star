@@ -98,14 +98,49 @@
     drop-shadow(-2px 0 0 #fffaf0) drop-shadow(1px 4px 2px #60483344);
 }
 .map-hint {
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  justify-items: center;
   align-items: center;
   gap: 4px;
   font-size: clamp(12px, 3.5vw, 16px);
   padding: 5px 0 9px;
 }
-.map-hint svg {
+.route-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.route-hint .menu-icon {
+  width: 1.4em;
+  height: 1.4em;
+  color: #f27610;
+}
+.route-hint kbd,
+#game-menu .menu-hints .route-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  padding: 0;
+  border-radius: 50%;
+  background: #664c3a;
+  color: #fff9ef;
+  box-shadow: none;
+  font: bold 1em/1 sans-serif;
+}
+.traveller {
+  min-width: 0;
+  padding-left: 6px;
+}
+.traveller span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.traveller svg {
+  flex-shrink: 0;
   width: clamp(23px, 3.8dvh, 32px);
   aspect-ratio: 1;
 }
@@ -154,6 +189,20 @@
 }
 [data-place].unvisited text {
   fill: #8c8880;
+}
+@media (max-width: 700px), (max-height: 540px) {
+  #island-map {
+    width: min(96vw, calc(142dvh - 115px));
+  }
+  .map-hint {
+    grid-template-columns: minmax(0, 1fr) auto;
+    font-size: 13px;
+    padding-right: 6px;
+  }
+  .map-hint .route-hint {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 510px), (max-height: 500px) {
   .traveller,
@@ -229,4 +278,36 @@
 #map-close {
   background: #fff7e4bf;
   border-radius: 50%;
+}
+
+.island-drawing [data-at],
+#map-goal {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+#map-pins [data-pin],
+.island-drawing .map-heading,
+.island-drawing #map-scale {
+  pointer-events: visiblePainted;
+  cursor: default;
+}
+#map-goal {
+  color: #f27610;
+  filter: drop-shadow(0 1px 1px #6c321f80);
+}
+.map-message:not(:empty) {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  background: #fff8e9f5;
+  border-radius: 2em;
+  box-shadow: 0 3px 10px #55321836;
+  color: #774124;
+  padding: 0.55em 1.1em;
+  font-weight: 700;
+  font-size: clamp(12px, 1.8vw, 17px);
+  pointer-events: none;
 }

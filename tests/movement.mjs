@@ -145,8 +145,10 @@ export async function checkMovement(page) {
   await place(-1, 0);
   await clickAt(2.9, -3);
   await page.keyboard.press("Escape");
-  assert.equal(await target(), undefined);
+  assert(await target());
   assert(await page.locator("#island-map").isVisible());
+  await page.locator("#map-goal").click();
+  assert.equal(await target(), undefined);
   await page.keyboard.press("Escape");
   assert(await page.locator("#island-map").isHidden());
   await idle();

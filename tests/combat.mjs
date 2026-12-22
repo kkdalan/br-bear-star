@@ -191,19 +191,19 @@ try {
     game.actors.map((hero) => {
       const { combat, vitals } = hero;
       combat.cancel();
-      vitals.restore({ sp: 15 });
+      vitals.restore({ sp: 9 });
       for (let i = 0; i < 4; i++) combat.press();
       const queued = vitals.sp;
       combat.update(1 / 60, () => false);
       combat.cancel();
       const interrupted = vitals.sp;
-      vitals.restore({ sp: 15 });
+      vitals.restore({ sp: 9 });
       for (let i = 0; i < 4; i++) combat.press();
       for (let i = 0; i < 180; i++) combat.update(1 / 60, () => false);
       return [queued, interrupted, vitals.sp, combat.press()];
     }),
   );
-  for (const cost of costs) assert.deepEqual(cost, [15, 10, 0, "tired"]);
+  for (const cost of costs) assert.deepEqual(cost, [9, 6, 0, "tired"]);
   assert.deepEqual(errors, []);
   console.log(
     "PASS: poison resistance, grass ambush, knockdown and " +

@@ -61,7 +61,7 @@ function rhythm(kind: ReturnType<typeof mealMotion>, portions: number) {
   return { frame, marks, satisfiedAt, last };
 }
 
-function cutlery(dish: Group, spoon: boolean) {
+export function cutlery(dish: Group, spoon: boolean) {
   const tool = group(dish);
   tool.name = spoon ? "spoon" : "fork";
   line(

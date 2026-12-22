@@ -1,6 +1,7 @@
 import { flightLearned } from "./characters/abilities";
 import { trialSpawns } from "./combat/enemies/trials";
 import { adventure } from "./world/adventure";
+import { positionHealthBars } from "./combat/enemies/healthBar";
 import { forestSpawns } from "./combat/enemies/woodland";
 import { defaultSpawns } from "./combat/enemies/spawn";
 import { rifleScope } from "./combat/ranged/aiming";
@@ -253,7 +254,7 @@ const travel = travelManager(
   (gate) => audio.journey(gate),
 );
 function saveTrip() {
-  if (!title.open && !travel.ferry) save(actors, active, journal, clock);
+  return !title.open && !travel.ferry && save(actors, active, journal, clock);
 }
 window.addEventListener("pagehide", saveTrip);
 document.addEventListener("visibilitychange", () => {
@@ -286,7 +287,7 @@ function selectActor(index: number) {
   }
   select(active);
 }
-const map = islandMap(scene, () => action("Escape"), journal, actors);
+const map = islandMap(scene, () => action("Escape"), journal, actors, walk);
 function stopInput() {
   scope.close();
   cancelPointer();
@@ -338,7 +339,6 @@ function action(k: string) {
     if (map.open) {
       map.close();
     } else {
-      walk.cancel();
       stopInput();
       map.show(
         actors.map((actor) => actor.mapPosition),
@@ -574,6 +574,7 @@ function landscape(camera = orbit.camera) {
 const expose = lens(renderer);
 const sea = scene.getObjectByName("tidal-water")!;
 function draw(camera: T.PerspectiveCamera) {
+  positionHealthBars(enemy.pack, camera);
   if (sea.parent === scene) sea.userData.mirror(renderer, scene, camera);
   expose(
     scene,
@@ -621,7 +622,8 @@ function frame(now: number) {
     scope,
     orbit,
     action,
-    map.moveView,
+    map.controls,
+    story.diningPad,
   );
   if (!title.open) {
     const guardian = enemy.pack.find(
@@ -706,7 +708,7 @@ function frame(now: number) {
     ? new T.Vector3(0, 0, travel.cloudDirection * hero.abilities.walk)
     : travel.busy
       ? new T.Vector3()
-      : input(orbit.yaw, hero.abilities);
+      : input(orbit.yaw, hero.abilities, hero.guard.held);
   if (scope.canStrafe) dir.clampLength(0, hero.abilities.walk * 0.65);
   else if (dir.lengthSq() > 0.001) scope.close();
   walk.steer(hero, dir, time, orbit.camera, clock.isDawn);
@@ -716,7 +718,6 @@ function frame(now: number) {
     hero.sleeping ||
     (hero.combat.busy && !hero.airborne) ||
     hero.dodge.busy ||
-    hero.guard.held ||
     enemy.locked
   ) {
     walk.cancel();
@@ -724,6 +725,8 @@ function frame(now: number) {
     hero.velocity.setScalar(0);
   }
   if (!travel.busy && !hero.magic) dir.clampLength(0, hero.abilities.run);
+  if (walk.target && !travel.busy && !scope.active && dir.lengthSq() > 0.001)
+    orbit.followRoute(dir, dt);
   if (!travel.busy) rescue.remember(hero);
   const wasFlying = !!hero.magic;
   const startX = hero.pos.x,

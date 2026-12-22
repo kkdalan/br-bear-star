@@ -1,3 +1,5 @@
+import type { AutoWalk } from "../interaction/walk";
+import { mapNavigation, routeHint } from "./atlas/navigation";
 import { browse } from "./atlas/browse";
 import { fieldInk } from "./atlas/fieldInk";
 import type { Object3D, Vector3 } from "three";
@@ -46,6 +48,7 @@ export function islandMap(
   toggle: () => void,
   journal: Journal,
   actors: Actor[],
+  walk: AutoWalk,
 ) {
   const button = document.querySelector<HTMLButtonElement>("#map-button")!;
   button.innerHTML = mapIcon + "<span>地圖</span><kbd>Esc</kbd>";
@@ -62,6 +65,12 @@ export function islandMap(
         <g pointer-events="none"><g id="map-thicket"></g><g id="map-objects"></g></g>
         <g id="map-captions"></g>
         <g id="map-pins" pointer-events="none"></g>
+        <g id="map-goal" style="display:none"></g>
+        </g>
+        <g id="map-aim" transform="translate(768 512)" pointer-events="none" style="display:none">
+          <circle r="15" fill="none" stroke="#fff8e8" stroke-width="7"/>
+          <circle r="15" fill="none" stroke="#bc5516" stroke-width="3"/>
+          <circle r="4" fill="#ff8117" stroke="#fff8e8" stroke-width="2"/>
         </g>
         <g id="map-scale" transform="translate(1353 936)"></g>
         <g class="map-heading" transform="translate(39 77) rotate(-4)" pointer-events="none">
@@ -73,6 +82,7 @@ export function islandMap(
     </section>
     <div class="map-hint">
      <span class="traveller"><svg viewBox="0 0 40 40" aria-hidden="true"></svg><span></span></span>
+     ${routeHint}
      <div class="leaf-controls"><button aria-label="上一張地圖">‹</button><span aria-live="polite"></span><button aria-label="下一張地圖">›</button></div>
     </div>`;
   document.body.append(panel);
@@ -95,9 +105,16 @@ export function islandMap(
   const pages = (): Page[] => [undefined, ...journal.pages];
   const names = () => pages().map((p) => p?.name ?? "世界全圖");
   let zoom = 1;
+  let embedded = false;
+  const navigation = mapNavigation(chart, walk, actors, () => ({
+    page: pages()[index],
+    hero: actors[active],
+    scale: (2.1 * size) / zoom,
+  }));
   const view = browse(
     chart,
     svg,
+    navigation.pick,
     (next) => {
       zoom = next;
       const page = pages()[index];
@@ -126,6 +143,7 @@ export function islandMap(
     return actors[i].submerged && !inReef(p.x, p.z);
   }
   function layout() {
+    navigation.draw();
     const page = pages()[index];
     const layer = page?.layer ?? "surface",
       exploration = journal.books[layer];
@@ -171,6 +189,7 @@ export function islandMap(
       page === home
         ? places.map((p, i) => ({
             name: p.name,
+            at: [p.x, p.z],
             x: projection.paper(p.x, p.z).x,
             y: projection.paper(p.x, p.z).y + 52,
             known: exploration.ink(p.x, p.z) > 0,
@@ -182,6 +201,7 @@ export function islandMap(
                 p = projection.paper(u, v);
               return {
                 name,
+                at: [u, v],
                 x:
                   p.x +
                   (layer === "underwater"
@@ -209,6 +229,7 @@ export function islandMap(
                 const pos = projection.paper(r.x, r.z);
                 return {
                   name: r.name,
+                  at: [r.x, r.z],
                   x: pos.x + (offsets[r.id]?.[0] ?? 50) * spread,
                   y: pos.y + (offsets[r.id]?.[1] ?? 30) * spread,
                   known: exploration.pages.has(r),
@@ -232,7 +253,8 @@ export function islandMap(
     const cap = svg.querySelector("#map-captions")!;
     cap.innerHTML = captions.map((p, i) => label(i, p.name)).join("");
     cap.querySelectorAll<SVGGElement>("[data-place]").forEach((tag, i) => {
-      const { x, y, known } = captions[i];
+      const { x, y, known, at } = captions[i];
+      tag.dataset.at = at.join(",");
       const shift =
         [0, 45, -45, 82, -82, 118, -118].find(
           (dy) =>
@@ -294,6 +316,7 @@ export function islandMap(
     bar.innerHTML = `<path d="M0 -12v12h${length}v-12" stroke="#876d56" stroke-width="5" fill="none"/><text x="${length / 2}" y="-19" font-size="24" text-anchor="middle">${area}${metres} m</text>`;
   }
   function turn(to: number, focusHere = false) {
+    navigation.clear();
     const book = pages();
     index = (to + book.length) % book.length;
     const page = book[index];
@@ -347,7 +370,7 @@ export function islandMap(
     panel.setAttribute("aria-label", bookName);
     svg.setAttribute("aria-label", bookName);
     svg.querySelector("#map-owner")!.textContent = bookName;
-    panel.querySelector(".map-hint svg")!.innerHTML = cast[active].portrait;
+    panel.querySelector(".traveller svg")!.innerHTML = cast[active].portrait;
     const current = walkerRegion(
       actors[active].layer,
       points[active].x,
@@ -378,14 +401,15 @@ export function islandMap(
   return {
     names,
     turn,
-    get moveView() {
+    get controls() {
       // The same chart lives either in the quick map or in the open menu.
-      return panel.open || chart.parentElement !== panel ? view.move : undefined;
+      return panel.open || embedded ? view : undefined;
     },
     get open() {
       return panel.open;
     },
     close() {
+      navigation.clear();
       panel.close();
     },
     show(points: Vector3[], active: number) {
@@ -394,9 +418,12 @@ export function islandMap(
       panel.focus();
     },
     embed(host: HTMLElement, points: Vector3[], active: number) {
+      embedded = true;
       draw(points, active, false);
       host.append(chart);
       return () => {
+        navigation.clear();
+        embedded = false;
         panel.prepend(chart);
       };
     },

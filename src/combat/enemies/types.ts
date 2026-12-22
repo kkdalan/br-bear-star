@@ -5,8 +5,15 @@ import type { ProjectileContact } from "../core/types";
 
 export interface Enemy {
   readonly root: T.Object3D;
+  readonly healthBar?: {
+    group: T.Group;
+    height: number;
+    width: number;
+    enabled: boolean;
+  };
   readonly trialStep?: number;
   readonly guardian?: boolean;
+  readonly engageRange?: number;
   readonly maxHP?: number;
   readonly home: T.Vector3;
   readonly hp: number;

@@ -11,6 +11,10 @@ import { view, worldScale } from "../config/settings";
 import { cottages, town, heightAt } from "../world/layout";
 import { pines } from "../world/regions";
 
+import { woodlandPacks } from "../world/habitats";
+const spiritSites = woodlandPacks.flatMap((pack) =>
+  pack.kind === "wood" ? pack.sites : [],
+);
 const skylines = [town, ...cottages];
 export class Orbit {
   camera = new T.PerspectiveCamera(31, 1, 0.05, 440);
@@ -67,6 +71,13 @@ export class Orbit {
   }
   scale(f: number) {
     this.zoom = T.MathUtils.clamp(this.zoom * f, view.minZoom, view.maxZoom);
+  }
+  followRoute(direction: T.Vector3, dt: number) {
+    // The orbit offset points back from the hero. Take the short turn across ±π.
+    const delta = Math.atan2(-direction.x, -direction.z) - this.yaw;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+    this.yaw += T.MathUtils.damp(0, turn, 7, dt);
+    this.pitch = T.MathUtils.damp(this.pitch, 0.24, 5, dt);
   }
   private launch?: {
     view: T.Spherical;
@@ -152,6 +163,20 @@ export class Orbit {
             )) *
           (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.8))
         : 0;
+    const grove =
+      activeLayer === "surface" && chapter.step >= 5 && !flying && !onCloud
+        ? (1 -
+            T.MathUtils.smoothstep(
+              spiritSites.reduce(
+                (nearest, [x, z]) =>
+                  Math.min(nearest, Math.hypot(target.x - x, target.z - z)),
+                Infinity,
+              ),
+              7,
+              12,
+            )) *
+          (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.8))
+        : 0;
     const site =
       chapter.step >= 8 && chapter.step <= 13
         ? court
@@ -170,7 +195,10 @@ export class Orbit {
           (1 - T.MathUtils.smoothstep(this.zoom, 1, 1.8))
         : 0;
     const focusHeight =
-      view.focusHeight + (sitting ? 0 : 0.34 * portrait) + arena * 4.9 + lift;
+      view.focusHeight +
+      (sitting ? 0 : 0.34 * portrait) +
+      Math.max(arena * 4.9, grove * 2.54) +
+      lift;
     const skyline =
       activeLayer !== "surface"
         ? 0
@@ -298,7 +326,9 @@ export class Orbit {
     const fit =
       this.groupWidth /
       (2 * cam.aspect * Math.tan(T.MathUtils.degToRad(cam.fov / 2)));
-    const dist = Math.max(view.distance + arena * 20, fit) / this.zoom;
+    const dist =
+      Math.max(view.distance + Math.max(arena * 20, grove * 10.3), fit) /
+      this.zoom;
     this.distance = T.MathUtils.damp(this.distance, dist, 9, dt);
     cam.position.copy(this.center).addScaledVector(offset, this.distance);
     // Keep the line of sight clear when looking uphill from the foot of the slope.

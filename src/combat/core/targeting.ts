@@ -60,7 +60,7 @@ export function targeting(pack: readonly Enemy[]) {
         target.home.distanceToSquared(a.pos) >
           (target.trialStep
             ? 13
-            : Math.max(leash, target.guardian ? 11 : 8.5)) **
+            : Math.max(leash, target.guardian ? 16 : 8.5)) **
             2)
     )
       target = undefined;
@@ -68,16 +68,21 @@ export function targeting(pack: readonly Enemy[]) {
       return;
     if (target?.locked || target?.guardian || target?.trialStep) return;
     // Keep an existing duel until a named encounter takes priority.
-    let best = target ? 0 : 5.2 ** 2;
+    let best = target ? 0 : Infinity;
     for (const m of pack) {
       if (!m.targetable) continue;
-      const d = dist(a, m);
+      // Branches and roots follow the terrain, even on steep grades.
+      const d = m.engageRange
+        ? (a.pos.x - m.root.position.x) ** 2 +
+          (a.pos.z - m.root.position.z) ** 2
+        : dist(a, m);
+      const reach = m.engageRange ?? (m.trialStep ? 11.5 : 5.2);
+      if (d >= reach ** 2) continue;
       if (m.guardian || m.trialStep) {
-        if (d < (m.guardian ? 9.5 : 11.5) ** 2) {
-          target = m;
-          return;
-        }
-      } else if (d < best) {
+        target = m;
+        return;
+      }
+      if (d < best) {
         best = d;
         target = m;
       }

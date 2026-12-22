@@ -7,7 +7,7 @@ export const rifle = {
   pack: 18,
   price: 120,
   range: 16,
-  sp: 7,
+  sp: 5,
   damage: 13,
   speed: 115,
   radius: 0.085,

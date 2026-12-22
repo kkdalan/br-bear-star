@@ -57,10 +57,7 @@ export async function checkJourneys(browser, url) {
     assert(await full.isEnabled());
     await full.click();
     assert.equal(await page.locator("#map-title").textContent(), title);
-    await page
-      .locator("#map-captions [data-place]")
-      .first()
-      .click({ force: true });
+    await page.locator("#map-pins [data-pin]").first().click({ force: true });
     assert.deepEqual(await here(), old);
     assert.equal(await page.evaluate(() => game.walk.target), undefined);
     await key("Escape");

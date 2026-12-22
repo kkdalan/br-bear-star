@@ -27,6 +27,7 @@ export const paths = {
   map: '<path d="M2 6l6.6-3 6.8 3L22 3v15l-6.6 3-6.8-3L2 21zM8.6 3v15m6.8-12v15"/>',
   settings:
     '<path d="m10 2-.6 2.6-2.1 1.2L4.8 5 2 9.4l2.1 1.9v2L2 15.1l2.7 4 2.5-.7 2.2 1.3.6 2.3h4l.6-2.3 2.2-1.3 2.5.7 2.7-4-2.1-1.8v-2L22 9.4 19.2 5l-2.5.8-2.1-1.2L14 2z"/><circle cx="12" cy="12" r="3.5"/>',
+  exit: '<path d="M11 3H4v18h7M9 12h12m-5-5 5 5-5 5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16" stroke-width="2.4"/>',
   heart:

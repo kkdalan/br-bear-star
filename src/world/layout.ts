@@ -1,7 +1,8 @@
+import { palaceFloor } from "./regions/crown/upperFloor";
 import { stairHeight } from "./regions/crown/stairs";
 import { king } from "./royalRoad";
 import { briars } from "./thicket";
-import { chapter, guardian, passageBlocked } from "./chapter";
+import { chapter, guardian, passageBlocked, targetSite } from "./chapter";
 import { neighbourhood } from "../physics/neighbourhood";
 import { trees as wildTrees, stones, fixtures } from "./geography/groves";
 import { inlet, seafloor } from "./regions/reef/profile";
@@ -56,6 +57,9 @@ export const obstacles = [
   ...[-18, -16.5, -15].flatMap((z) =>
     Array.from({ length: 5 }, (_, i) => ({ x: 1.5 + i * 1.75, z, r: 1.27 })),
   ),
+  // A single footprint prevents sliding sideways on overlapping colliders.
+  // Offset slightly behind the bullseye so old saves at its centre resolve in front.
+  { x: targetSite.x, z: targetSite.z - 0.1, r: 0.81 },
   { x: 2, z: -11.6, r: 0.88 },
   { x: 8, z: -11.6, r: 0.88 },
   { x: -21, z: -153, r: 1.54 },
@@ -147,7 +151,7 @@ export function heightAt(x: number, z: number, onCloud = false) {
     const localZ = z - pines.z;
     return bankHeight(localZ, elevation(pines, x - pines.x, localZ));
   }
-  if (inPalace(x, z)) return 31.12;
+  if (inPalace(x, z)) return palaceFloor(x, z);
   const bridge = bridgeAt(x, z);
   return bridge
     ? deckHeight(bridge, x, z)

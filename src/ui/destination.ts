@@ -36,11 +36,11 @@ export function destination(scene: T.Scene) {
   ctx.bezierCurveTo(111, 77, 71, 116, 64, 116);
   ctx.fill();
   ctx.shadowColor = "transparent";
-  ctx.fillStyle = "#f6b345";
+  ctx.fillStyle = "#fff4d9";
   ctx.beginPath();
   ctx.arc(64, 53, 39, 0, 2 * Math.PI);
   ctx.fill();
-  ctx.fillStyle = "#663e27";
+  ctx.fillStyle = "#ef7417";
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(64 + s * 21, 48, 5.5, 8, s * 0.42, 0, 2 * Math.PI);

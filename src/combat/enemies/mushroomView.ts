@@ -27,14 +27,10 @@ type Frame = {
   landing: number;
   arc: number;
 };
-export function mushroomView(
-  scene: T.Scene,
-  camera: T.Camera,
-  practice: boolean,
-  full: number,
-) {
+export function mushroomView(scene: T.Scene, practice: boolean, full: number) {
   const art = toadstool(scene),
     { root, bounce, hat, boots, shadow, bar, meter, bits, fabric } = art;
+  const healthBar = { group: meter, height: 2.24, width: 1.23, enabled: false };
   const normalTint = fabric.emissive.clone(),
     frostTint = new T.Color(0x9bd2dd);
 
@@ -114,9 +110,8 @@ export function mushroomView(
     shadow.scale
       .set(0.65, 0.014, 0.51)
       .multiplyScalar(gone / (1 + 0.54 * leap));
-    meter.visible = !practice && (awake || hp < full) && hp > 0;
-    meter.position.y = 2.24 + leap;
-    meter.quaternion.copy(root.quaternion).invert().multiply(camera.quaternion);
+    healthBar.enabled = !practice && (awake || hp < full);
+    healthBar.height = 2.24 + leap;
     bar.scale.x = hp / full;
     bar.position.x = -0.59 * (1 - bar.scale.x);
     bits.forEach((b, i) => {
@@ -146,5 +141,5 @@ export function mushroomView(
       b.rotation.z = 12 * v;
     });
   }
-  return { root, bounce, draw };
+  return { root, bounce, draw, healthBar };
 }

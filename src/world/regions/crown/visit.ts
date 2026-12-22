@@ -2,13 +2,22 @@ import * as T from "three";
 import type { Actor } from "../../../characters/controller";
 import type { Orbit } from "../../../camera/orbit";
 import type { GameClock } from "../../../environment/clock";
-import { tableSetting } from "../../../animation/dining";
-import { mealMotion, type Dish } from "../../../food/plates";
+import { buffet } from "./service";
+import {
+  firstStep,
+  tableX,
+  hallWall,
+  beds,
+  rooms,
+  roomAt,
+  upperY,
+} from "./upperFloor";
+import { galleryView } from "./gallery";
 import { poseQuilt } from "../../../animation/sleep";
-import { byBed, bedZ } from "../../buildings/bed";
+import { byBed, bedX, bedZ } from "../../buildings/bed";
 import { chapter } from "../../chapter";
 import { heightAt, inPalace } from "../../layout";
-import { beds, banquet } from "./banquet";
+import { banquet } from "./banquet";
 
 export function royalVisit(
   scene: T.Scene,
@@ -21,19 +30,21 @@ export function royalVisit(
 ) {
   let hall: ReturnType<typeof banquet> | undefined,
     exterior: T.Object3D | undefined;
-  let dance = 0,
-    night = 0,
-    meal: T.Group | undefined;
-  const dishes = new Map<Dish, ReturnType<typeof tableSetting>>();
+  const service = buffet(scene, orbit, notify);
+  let night = 0;
   const inside = () =>
     active().layer === "surface" &&
     !active().onCloud &&
-    inPalace(active().pos.x, active().pos.z);
+    (active().upstairs || inPalace(active().pos.x, active().pos.z));
   function bedIndex() {
     const { x, z } = active().pos;
-    return beds.findIndex(
-      (site) => byBed(site, x, z) && !actors.some((a) => a.bed === site),
-    );
+    if (!active().upstairs) return -1;
+    const i = roomAt(x, z + 255);
+    return i >= 0 &&
+      byBed(beds[i], x, z) &&
+      !actors.some((a) => a.bed === beds[i])
+      ? i
+      : -1;
   }
   function hint() {
     const a = active(),
@@ -46,20 +57,14 @@ export function royalVisit(
       a.onCloud ||
       a.combat.busy ||
       a.eating.kind ||
-      dance ||
-      meal
+      service.meal
     )
       return "";
     if (!inside()) return Math.hypot(x - 75, z + 255) < 1.95 ? "進入王宮" : "";
     if (a.sleeping) return a.entry?.waking ? "" : "起床";
-    if (x < 79.6 && Math.abs(z + 255) < 2.05) return "回到庭院";
+    if (x < 79.2 && Math.abs(z + 255) < 1.65) return "回到庭院";
     if (bedIndex() >= 0) return "留宿至清晨";
-    if (x > 80 && x < 88.9) {
-      if (Math.abs(z + 255) > 1.38 && Math.abs(z + 255) < 6.96)
-        return "享用王室晚宴";
-      if (Math.hypot(x - 84.4, z + 255) < 1.35) return "跳一支舞";
-    }
-    return "";
+    return a.upstairs ? "" : service.hint(a);
   }
   function move(a: Actor, x: number, z: number, yaw: number) {
     a.ground();
@@ -83,13 +88,13 @@ export function royalVisit(
           friend.afloat ||
           (enter
             ? friend.pos.distanceTo(origin) > 15
-            : !inPalace(friend.pos.x, friend.pos.z)))
+            : !friend.upstairs && !inPalace(friend.pos.x, friend.pos.z)))
       )
         continue;
       move(
         friend,
-        enter && friend !== a ? 79 : x,
-        -255 + (friend === a ? 0 : ++i === 1 ? -2.39 : 2.39),
+        enter && friend !== a ? 80.6 : x,
+        -255 + (friend === a ? 0 : ++i === 1 ? -1.91 : 1.91),
         enter ? Math.PI / 2 : -Math.PI / 2,
       );
     }
@@ -98,7 +103,7 @@ export function royalVisit(
     orbit.pitch = 0.095;
     orbit.zoom = 1;
     if (enter)
-      notify("星冠大廳　兩側長桌可入席，金星是舞池，穿過拱門就是客房。");
+      notify("星冠大廳　到兩旁長桌取餐，在桌中央入席。沿紅毯上樓可留宿。");
     save();
   }
   function interact() {
@@ -106,7 +111,7 @@ export function royalVisit(
     if (!action) return false;
     const a = active(),
       { x, z } = a.pos;
-    if (!inside() || x < 79.6) {
+    if (!inside() || action === "回到庭院") {
       visit(!inside());
       return true;
     }
@@ -116,25 +121,17 @@ export function royalVisit(
       night = 0;
       return true;
     }
-    if (Math.abs(z + 255) <= 1.38) {
-      move(a, 84.4, -255, 0);
-      dance = 4.8;
+    if (service.take(a)) return true;
+    if (!service.hasFood(a)) {
+      notify("走到想吃的菜前，按 F 鍵或 △ 取餐。");
       return true;
     }
     const side = Math.sign(z + 255),
       yaw = side > 0 ? 0 : Math.PI;
-    const dish: Dish = side > 0 ? "chicken" : "curry";
-    const table = dishes.get(dish) ?? tableSetting(dish);
-    dishes.set(dish, table);
-    move(a, 84.4, -255 + side * 2.04, yaw);
+    move(a, tableX, -255 + side * 2.04, yaw);
     a.sitting = true;
     clock.restore(19 * 60, clock.pinned);
-    meal = table.root;
-    scene.add(meal);
-    meal.position.set(84.4, 31.12, -255 + side * 3.09);
-    meal.rotation.y = yaw;
-    a.diningEnergy = 100;
-    a.eating.start(mealMotion(dish), yaw, table);
+    service.seat(a, side);
     return true;
   }
   function tick(dt: number) {
@@ -145,7 +142,10 @@ export function royalVisit(
     exterior ??= scene.getObjectByName("royal-hall");
     if (exterior) exterior.visible = !here;
     hall.room.visible = here;
+    if (service.update(a, here, dt)) save();
     if (!here) return;
+    hall.tick(dt, a.pos);
+
     hall.covers.forEach((cover, i) =>
       poseQuilt(cover, actors.find((p) => p.bed === beds[i])?.entry),
     );
@@ -156,30 +156,11 @@ export function royalVisit(
       save();
       notify("晨鐘響了。窗外的王城剛醒來。");
     }
-    dance = Math.max(0, dance - dt);
-    if (meal && !a.eating.kind) {
-      meal.removeFromParent();
-      meal = undefined;
-      a.diningEnergy = undefined;
-      a.sitting = false;
-      a.model.body.position.z = 0;
-      save();
-    }
   }
   function pose() {
     const a = active(),
       f = a.model;
-    if (dance) {
-      const beat = (4.8 - dance) * Math.PI * 2.5;
-      f.root.rotation.y = beat / 3;
-      f.body.rotation.z += Math.sin(beat) * 0.126;
-      f.body.position.y += 0.147 * Math.sin(beat) ** 2;
-      f.legs.forEach(
-        (leg, i) => (leg.rotation.x += Math.sin(beat + i * Math.PI) * 0.41),
-      );
-      a.wave = 0.45;
-    }
-    if (meal) {
+    if (service.meal) {
       f.body.position.y += 0.67 / f.root.scale.y;
       f.body.position.z = 1.05 / f.root.scale.z;
       a.shadow.visible = false;
@@ -196,29 +177,39 @@ export function royalVisit(
     const cam = orbit.camera,
       a = active(),
       p = a.pos.clone();
-    p.y += a.pos.x < 89 ? 1.95 : 1.37;
-    cam.zoom = meal ? 0.67 : a.bed ? 0.55 : 0.418;
-    cam.updateProjectionMatrix();
-    if (meal) {
-      const sign = Math.sign(meal.position.z + 255);
-      cam.position.set(86.95, 34.12, meal.position.z + sign * 1.86);
-      cam.lookAt(84.4, 32.65, meal.position.z + sign * 0.37);
+    if (service.meal) return service.meal.camera();
+    if (a.bed?.kind === "guest") {
+      const bed = a.bed;
+      p.set(bed.x + bedX, upperY + 1.07, bed.z + bedZ);
+      const i = beds.indexOf(bed);
+      const { nx, nz } = rooms[i];
+      cam.position.set(
+        p.x - 1.65 * nz - 2.15 * nx,
+        p.y + 1.88,
+        p.z + (nx ? -1.37 * nx : 2.43),
+      );
+      cam.zoom = 0.414;
+      cam.updateProjectionMatrix();
+      cam.lookAt(p);
       return;
     }
-    if (a.bed?.kind === "guest") {
-      p.x = 93;
-      p.z = a.bed.z + bedZ;
-      p.y = 32.26;
-    }
+    if (a.upstairs) return galleryView(orbit, p);
+    p.y += 1.59;
+    cam.zoom = 0.418;
+    cam.updateProjectionMatrix();
     const dir = new T.Vector3(
       Math.sin(orbit.yaw),
       Math.tan(T.MathUtils.clamp(orbit.pitch, -0.35, 1.05)),
       Math.cos(orbit.yaw),
     );
     let d = 5.6 / orbit.zoom;
+    const lo = {
+      x: 77.12,
+      y: 31.55,
+      z: -264.33,
+    };
+    const hi = { x: 99.25, y: 39.5, z: -245.67 };
     for (const axis of ["x", "y", "z"] as const) {
-      const lo = { x: 77.12, y: 31.32, z: -264.33 },
-        hi = { x: 95.1, y: a.bed ? 34.29 : 39.5, z: -245.67 };
       if (dir[axis])
         d = Math.min(
           d,
@@ -226,28 +217,44 @@ export function royalVisit(
         );
     }
     if (dir.x) {
-      const t = (90 - p.x) / dir.x;
+      const t = (hallWall - p.x) / dir.x;
       if (t > 0 && Math.abs(p.z + 255 + t * dir.z) > 1.8)
         d = Math.min(d, t - 0.43);
     }
-    cam.position.copy(p).addScaledVector(dir, Math.max(0.27, d));
-    if (d < 3.05) {
-      p.y -= 0.78;
-      cam.zoom = 0.34;
-      cam.updateProjectionMatrix();
+    // The lens must stay between the stair walls, even when looking down
+    // across the landing or backing around a corner from the banquet hall.
+    if (dir.z && Math.abs(p.z + 255) < 1.76) {
+      const t = (Math.sign(dir.z) * 1.76 - (p.z + 255)) / dir.z;
+      if (p.x + t * dir.x > hallWall - 0.28) d = Math.min(d, t);
     }
-    if (d < 3.05)
-      cam.position.y = Math.max(cam.position.y, Math.min(34.15, p.y + 1.57));
+    cam.position.copy(p).addScaledVector(dir, Math.max(0.27, d));
+    if (d < 2.85) {
+      p.y -= 0.54;
+      cam.zoom = 0.305;
+      cam.updateProjectionMatrix();
+      cam.position.y = Math.max(cam.position.y, p.y + 1.97);
+    }
+    if (
+      cam.position.x > firstStep - 0.15 &&
+      Math.abs(cam.position.z + 255) < 1.88
+    )
+      cam.position.y = Math.max(
+        cam.position.y,
+        heightAt(cam.position.x, cam.position.z) + 0.62,
+      );
     cam.lookAt(p);
   }
   return {
+    get diningPad() {
+      return service.meal?.pad;
+    },
     interact,
     hint,
     tick,
     pose,
     camera,
     get busy() {
-      return !!meal || dance > 0;
+      return !!service.meal;
     },
   };
 }

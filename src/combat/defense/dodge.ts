@@ -1,3 +1,4 @@
+import { galleryFree, upperY } from "../../world/regions/crown/upperFloor";
 import { MathUtils, Vector3 } from "three";
 import { foot } from "../../characters/feet";
 import type { Actor } from "../../characters/controller";
@@ -94,8 +95,8 @@ export function dodge() {
       for (let i = 0; i < n; i++) {
         const x = a.pos.x + (dir.x * distance) / n,
           z = a.pos.z + (dir.z * distance) / n;
-        if (!free(x, z, others)) break;
-        const y = heightAt(x, z);
+        if (!free(x, z, others, a.upstairs ? galleryFree : undefined)) break;
+        const y = a.upstairs ? upperY : heightAt(x, z);
         if (y < seaLevel - 0.4 || Math.abs(y - a.pos.y) > 0.18) break;
         a.pos.set(x, y, z);
       }

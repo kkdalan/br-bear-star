@@ -1,17 +1,21 @@
+import { treeIris, treeEye } from "./treeEye";
 import * as T from "three";
 import { ball, group, line, shape } from "../core/shapes";
 import { sequence } from "../core/sequence";
 import { lichens } from "./creatureDetail";
 import { rose } from "../items/rose";
-import { sprays } from "./botany/canopy";
+import { boughs, leafClusters } from "./botany/gnarled";
+import type { Point } from "../core/shapes";
 import { bark } from "./forestDetail";
 import { chapter, guardian, faceFallSeconds, faceFallTime } from "./chapter";
 import { heightAt } from "./layout";
 import { audio } from "../audio/gameAudio";
 
+export const roseSocket = (side: number): Point => [side * 3.13, 2.64, 2.78];
+
 // The bark plates fill the opening in the trunk. Their shared cut edges meet
 // at the mouth. On defeat each facial feature travels with its own plate.
-export function elderTree(tree: T.Group) {
+export function elderTree(tree: T.Group, scenery: T.Object3D[]) {
   const rand = sequence(691);
   const dark = 0x321c19,
     amber = 0xe7ae63;
@@ -84,58 +88,119 @@ export function elderTree(tree: T.Group) {
         [s * (4.55 + i * 0.45), 8 + i * 0.24, 1.57],
       );
     }
-    for (let j = 0; j < 3; j++) {
-      const arm = group(tree, s * 3.28, 5 + j * 0.86, -0.56);
-      line(
-        arm,
-        bark,
-        0.53,
-        [0, 0, 0],
-        [s * 1.55, -0.16, 0],
-        [s * (2.6 + j * 0.63), 0.6, 0.56],
-        [s * (3 + j * 0.49), 2.45, 0.28],
+  }
+  // Fused leaders rise out of the arch. Keep the lower fork clear of the tunnel.
+  const crown = group(tree);
+  crown.name = "神木樹冠";
+  // Only cut away the high crown when it intersects the camera sightline.
+  crown.userData.occluder = {
+    sightline: true,
+    volumes: [
+      new T.Box3(
+        new T.Vector3(-19, 10.5, -19),
+        new T.Vector3(19, 29, 19),
+      ).translate(tree.position),
+    ],
+  };
+  scenery.push(crown);
+  const limbs = boughs(crown, bark, rand);
+  const tips: Point[] = [],
+    fringe: Point[] = [];
+  limbs.grow(
+    3.1,
+    0.32,
+    [0, 7, 0],
+    [-0.55, 10, -0.2],
+    [0.72, 15, -1],
+    [-0.41, 20, 0],
+    [1.1, 25, 1],
+  );
+  for (let i = 0; i < 32; i++) {
+    const a = i * 2.4 + rand() * 0.36,
+      spread = i < 16 ? 16 + rand() * 4 : 5 + rand() * 9;
+    const h = i < 16 ? 13 + rand() * 5 : 18 + rand() * 6;
+    const point = (r: number, y: number, offset = 0): Point => [
+      Math.cos(a) * r - Math.sin(a) * offset,
+      y,
+      Math.sin(a) * r + Math.cos(a) * offset,
+    ];
+    const bend = rand() * 4 - 2;
+    const base = point(1.25, i < 16 ? 7 + rand() * 2 : 12 + rand() * 4);
+    const elbow = point(spread * 0.55, h - 3.5, bend);
+    const wrist = point(spread * 0.81, h - 1.7, bend * 0.3);
+    const end = point(spread, h, rand() * 2);
+    limbs.grow(
+      i < 16 ? 1.19 : 0.86,
+      0.08,
+      base,
+      point(3.5, base[1] + 1.85, -bend * 0.47),
+      elbow,
+      wrist,
+      end,
+    );
+    tips.push(end, wrist);
+    for (const side of [-1, 1]) {
+      const fork = side === 1 ? elbow : wrist;
+      const branch = point(
+        spread * (side === 1 ? 0.71 : 0.94),
+        h + rand() * 3,
+        side * (2 + rand() * 3),
       );
-      for (let k = 0; k < 3; k++)
-        line(
-          arm,
-          wood,
-          0.16,
-          [s * (2.6 + j * 0.63), 0.6, 0.54],
-          [s * (3.3 + k * 0.46), 1.42, 0.49],
-          [s * (3.51 + k * 0.7), 2.35 + 0.7 * rand(), 1.23],
-        );
+      limbs.grow(
+        0.38,
+        0.025,
+        fork,
+        point(spread * (side === 1 ? 0.6 : 0.88), h - 1.35, side * 1.95),
+        branch,
+      );
+      tips.push(branch);
     }
   }
-  const leaves = sprays(tree, 1080),
-    dummy = new T.Object3D();
-  for (let i = 0; i < leaves.count; i++) {
-    const a = i * 2.4,
-      r = Math.sqrt(rand());
-    dummy.position.set(
-      Math.cos(a) * r * 7.64,
-      8.2 + rand() * 2.36 - r * r * 1.35,
-      Math.sin(a) * r * 4.21,
-    );
-    dummy.rotation.set(rand() * 2 - 1, a, rand() * 3 - 1.5);
-    dummy.scale.setScalar(1.7 + rand() * 1.6);
-    dummy.updateMatrix();
-    leaves.setMatrixAt(i, dummy.matrix);
-    leaves.setColorAt(
-      i,
-      new T.Color().setHSL(0.19 + rand() * 0.08, 0.46, 0.61 + rand() * 0.34),
-    );
+  limbs.finish();
+  const lower = boughs(tree, bark, rand);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const x = s * (6.6 + rand() * 5.6),
+        z = rand() * 9 - 4;
+      const joint: Point = [s * (5 + rand() * 2), 5.7 + rand() * 2, z * 0.52];
+      const fork: Point = [x, 8.1 + rand() * 2, z];
+      lower.grow(
+        0.88,
+        0.13,
+        [s * 3.18, 4.6 + rand() * 2, 0],
+        joint,
+        [x * 0.92, joint[1] + 0.64, z * 0.88],
+        fork,
+        [x * 1.19, 12, z - 1],
+      );
+      const end: Point = [x * 1.34, 7.8 + rand() * 3, z + 1.7];
+      lower.grow(0.34, 0.02, fork, [x * 1.2, 8.4, z + 0.85], end);
+      fringe.push(fork, end, [x * 0.57, 9 + rand(), z]);
+    }
   }
-  for (let i = 0; i < 21; i++) {
-    const a = i * 2.4;
-    line(
-      tree,
-      bark,
-      0.21,
-      [Math.cos(a) * 2.6, 6, 0.4],
-      [Math.cos(a) * 4, 7.64, Math.sin(a) * 2],
-      [Math.cos(a) * 7, 8.2 + rand(), Math.sin(a) * 3.71],
-    );
+  lower.finish();
+  leafClusters(crown, rand, tips, 5300, 4.2);
+  leafClusters(tree, rand, fringe, 1350, 2.5);
+  const roots = boughs(tree, bark, rand);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const x = s * (3.05 + rand() * 1.26),
+        z = rand() * 1.6;
+      roots.grow(
+        0.06,
+        0.62,
+        [s * (3.2 + rand() * 4), -0.25, 3.3 + rand() * 1.5],
+        [x, 0.54, 2.62],
+        [x + s * 0.46, 2.21, 2.09],
+        [x, 4.29, 1.92],
+        [s * 3.31, 6.5, z],
+        [s * (2 + rand() * 4), 8.5, z],
+      );
+    }
+    lichens(tree, s * 3.42, 1.2 + rand(), 2.58, 0.93);
+    lichens(tree, s * 3.12, 4.1 + rand(), 2.51, 0.69);
   }
+  roots.finish();
   for (let i = 0; i < 29; i++) {
     const p = lip.getPoint(i / 28);
     const tooth = shape(
@@ -188,115 +253,141 @@ export function elderTree(tree: T.Group) {
     );
     plates.push(tile);
   }
-  const eyes = new T.MeshBasicMaterial({ color: 0xf44521 });
+  const eyes = treeIris();
   const features: T.Group[] = [];
   for (const s of [-1, 1]) {
-    for (let j = 0; j < 6; j++) {
-      const x = s * (2.94 + 0.35 * Math.sin(j * 3)),
-        y = 1.16 + j * 1.06;
-      lichens(tree, x, y, 2.27, 0.75);
-      const shelf = ball(tree, wood, x, y, 2.31, 0.46, 0.107, 0.3);
-      shelf.rotation.z = s * 0.14;
-      ball(tree, 0xcdad83, x, y - 0.054, 2.32, 0.43, 0.072, 0.29).rotation.z =
-        s * 0.14;
-    }
-    const eye = group(face, 1.14 * s, 3.77, 2.38);
+    const eye = group(face, s * 1.06, s === 1 ? 3.86 : 3.79, 2.45);
     features.push(eye);
-    eye.rotation.z = 0.418 * s;
-    ball(eye, dark, 0, 0, 0, 0.86, 0.62, 0.31);
-    ball(eye, eyes, 0, 0, 0.24, 0.734, 0.265, 0.24);
-    for (let i = 0; i < 3; i++) {
-      const y = 0.38 + i * 0.09;
-      line(
-        eye,
-        wood,
-        0.113,
-        [-0.88 * s, y - 0.32, 0.38],
-        [0.11 * s, y, 0.45],
-        [1.32 * s, y + 0.18 * i, 0.14],
-      );
-      line(
-        eye,
-        eyes,
-        0.019,
-        [0.48 * s, -0.19, 0.314],
-        [0.69 * s, -0.45, 0.192],
-        [0.94 * s, -0.51, 0.176],
-        [1.11 * s, -0.84, 0.076],
-      );
-    }
-    ball(eye, 0xff9d19, 0, 0, 0.462, 0.122, 0.22, 0.03);
-    for (let j = -2; j <= 2; j++) {
-      line(
-        eye,
-        wood,
-        0.044,
-        [0.71 * s, 0.31 + j * 0.093, 0.14],
-        [1.16 * s, 0.28 + j * 0.174, 0.117],
-        [1.37 * s, 0.36 + j * 0.24, 0.024],
-      );
-    }
-    ball(eye, 0x31121b, 0, 0, 0.483, 0.064, 0.241, 0.031);
-    ball(eye, 0xffebad, -0.15, 0.19, 0.46, 0.075);
-    line(
-      eye,
-      wood,
-      0.22,
-      [-0.99 * s, 0.29, 0.33],
-      [0.13 * s, 0.53, 0.28],
-      [1.17 * s, 0.32, 0.15],
+    eye.rotation.z = s * (s === 1 ? 0.18 : 0.26);
+    treeEye(eye, s, wood, rand, eyes);
+  }
+  const mask = group(face);
+  features.push(mask);
+  const grain = boughs(mask, bark, rand);
+  grain.grow(
+    0.31,
+    0.04,
+    [0.32, 5.76, 2.25],
+    [-0.17, 4.71, 2.63],
+    [0, 3.58, 2.86],
+    [-0.06, 2.98, 3.38],
+    [0.06, 2.72, 3.17],
+  );
+  for (const s of [-1, 1]) {
+    grain.grow(
+      0.26,
+      0.016,
+      [0, 3.24, 2.89],
+      [0.37 * s, 2.89, 3.12],
+      [1.13 * s, 2.68, 2.83],
+      [1.91 * s, 2.81, 2.44],
     );
-    line(
-      eye,
-      wood,
-      0.12,
-      [-0.82 * s, -0.1, 0.19],
-      [0.12 * s, -0.58, 0.15],
-      [1 * s, -0.32, 0.11],
+    for (let i = 0; i < 5; i++) {
+      grain.grow(
+        0.18,
+        0.012,
+        [s * (0.19 + i * 0.19), 3.89 + i * 0.24, 2.65],
+        [s * (0.71 + i * 0.21), 4.36 + i * 0.22, 2.81],
+        [s * (1.66 + i * 0.12), 4.81 + i * 0.13, 2.59],
+        [s * (2.63 + rand()), 5.9 + rand() * 1.68, 2.39],
+      );
+      grain.grow(
+        0.17,
+        0.013,
+        [s * (2.17 + rand() * 0.16), 3.92 - i * 0.18, 2.37],
+        [s * (1.91 + rand() * 0.26), 3.12 - i * 0.21, 2.64],
+        [s * (1.38 + i * 0.13), 2.51 - i * 0.22, 2.71],
+        [s * (1.43 + i * 0.24), 1.1 - i * 0.12, 2.49],
+      );
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = s * (i + 0.28) * 0.246;
+      grain.grow(
+        0.18,
+        0.009,
+        [x, 1.44, 2.4],
+        [x * 0.88, 1.16, 2.61],
+        [x * 1.1, 0.98, 2.69],
+        [x * 0.84, 0.19 + 0.52 * rand(), 2.85],
+      );
+    }
+  }
+  // Broken flutes from the forehead to the arch break up the seal's straight rim.
+  for (let i = -9; i <= 9; i++) {
+    const x = i * 0.23;
+    const y = 5.96 - 0.29 * x * x;
+    grain.grow(
+      0.09 + rand() * 0.11,
+      0.01,
+      [x, 4.56 - 0.15 * Math.abs(x), 2.38],
+      [x * 0.89, y - 0.68, 2.48],
+      [x + 0.15 * Math.sin(i), y + 0.24, 2.56],
+      [x * 1.36 + rand() * 0.42, y + rand() * 2 + 1, 2.2],
     );
   }
+  grain.finish();
   const mouth = group(face, 0, 1.9, 2.45);
   features.push(mouth);
   ball(mouth, dark, 0, 0, 0.03, 1.49, 0.61, 0.16);
-  for (let i = -4; i <= 4; i++) {
-    let x = i * 0.297,
-      y = -0.452 + 0.021 * i * i;
-    shape(
-      mouth,
-      new T.ConeGeometry(0.139, 0.24 + 0.16 * Math.cos(i * 4), 7),
-      0x96613c,
-      x,
-      y,
-      0.197,
-    ).rotation.z = 0.19 * Math.sin(i);
-    line(
-      mouth,
-      eyes,
-      0.024,
-      [x, y, 0.148],
-      [x + 0.14, y - 0.26, 0.173],
-      [x + 0.05, y - 0.46, 0.135],
-    );
+  const fangs = boughs(mouth, bark, rand);
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const gap = 0.56 + j * 0.102;
+      fangs.grow(
+        0.15,
+        0.033,
+        [-1.62, 0.05, 0.03],
+        [-0.93, side * gap * 0.73, 0.17],
+        [0.1, side * gap, 0.21],
+        [1.04, side * gap * 0.61, 0.17],
+        [1.61, 0.09, 0.01],
+      );
+    }
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 0.292 + rand() * 0.075,
+        base = side * (0.62 - 0.018 * i * i);
+      const length =
+        (0.18 + rand() * 0.22 + (Math.abs(i) === 3 ? 0.16 : 0)) *
+        (side > 0 ? 1.15 : 0.79);
+      fangs.grow(
+        0.114 + rand() * 0.072,
+        0.003,
+        [x, base, 0.13],
+        [x * 0.97, base - side * 0.09, 0.27],
+        [x * 0.93, base - side * length * 0.62, 0.312],
+        [x * 0.91 + 0.14 * rand() - 0.07, base - side * length, 0.25],
+      );
+    }
   }
-  for (const s of [-1, 1])
-    line(
-      mouth,
-      wood,
-      0.13,
-      [-1.47, 0, 0.12],
-      [0, s * 0.57, 0.1],
-      [1.47, 0, 0.12],
+  fangs.finish();
+  const bloom = group(tree);
+  for (const s of [-1, 1]) {
+    const [x, y, z] = roseSocket(s);
+    rose(bloom, x, y, z, 0.53);
+    const vine = boughs(
+      bloom,
+      new T.MeshStandardMaterial({ color: 0x416128 }),
+      rand,
     );
-  for (let i = -3; i <= 3; i++)
-    shape(
-      mouth,
-      new T.ConeGeometry(0.172, 0.42 + 0.29 * Math.sin(i * 2.4), 7),
-      0xc88a54,
-      i * 0.29,
-      0.28 - 0.015 * i * i,
-      0.219,
-    ).rotation.z = Math.PI + 0.17 * Math.cos(i * 3);
-  const bloom = rose(tree, 0, 6.45, 2.79, 0.64);
+    vine.grow(
+      0.13,
+      0.02,
+      [x, y, z],
+      [s * 3.63, 3.3, 2.78],
+      [s * 3.25, 4.69, 2.59],
+      [s * 3.89, 5.62, 2.22],
+      [s * 3.5, 6.81, 2.34],
+    );
+    vine.finish();
+    rose(bloom, s * 3.47, 3.94, 2.77, 0.29);
+    rose(bloom, s * 3.84, 5.43, 2.42, 0.38);
+  }
+  const crownMoss: Point[] = [];
+  for (let i = 0; i < 14; i++) {
+    const x = (rand() - 0.5) * 11.4;
+    crownMoss.push([x, 7.9 + rand() * 1.62, 2.58 + rand()]);
+  }
+  leafClusters(tree, rand, crownMoss, 560, 1.69);
   const pieces = [...plates, ...features].map((g, i) => ({
     g,
     origin: g.position.clone(),
@@ -310,12 +401,12 @@ export function elderTree(tree: T.Group) {
     if (last === 6 && chapter.step === 7) audio.strike(2, 3);
     last = chapter.step;
     const t = faceFallTime();
-    eyes.color.setHex(chapter.step === 6 ? 0xff240c : 0x513b2a);
+    eyes.color.setHex(chapter.step === 6 ? 0xffffff : 0x749280);
     face.visible = t < faceFallSeconds;
     seam.visible = t > 0 && t < 0.45;
     tunnel.visible = t > 0.45;
     bloom.visible = t < 1.55;
-    bloom.rotation.z = 0.13 * Math.sin(time * 2);
+
     if (t > 0 && t < faceFallSeconds) {
       const u = T.MathUtils.smoothstep(t, 0, 0.45);
       mouth.scale.set(1 + u * 0.63, 1 + u * 1.65, 1);

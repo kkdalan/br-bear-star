@@ -1,3 +1,16 @@
+import {
+  floorY,
+  rise,
+  landing,
+  firstStep,
+  hallWall,
+  tableX,
+  tableWidth,
+  upperHeight,
+} from "./upperFloor";
+import { galleries } from "./gallery";
+import { serving, stations } from "../../../food/feast";
+import { atmosphere } from "../../../food/finish";
 import * as T from "three";
 import {
   Bricks,
@@ -7,18 +20,12 @@ import {
   sides,
   lantern,
 } from "../../buildings/kit";
-import { quilt, bedX, bedZ } from "../../buildings/bed";
 import { group } from "../../../core/shapes";
 import { lancetWindow } from "./palace";
 
 const wine = 0x8c1835,
   navy = 0x20223d,
   pearl = 0xfce5c1;
-export const beds = [-6, 0, 6].map((z) => ({
-  kind: "guest" as const,
-  x: 93 - bedX,
-  z: z - 255 - bedZ,
-}));
 function courtier(b: Bricks, i: number) {
   const velvet = [0x28645b, wine, 0x503967, 0x243758, 0xc6893a][i % 5],
     skin = [0xd59371, 0xffce9d, 0x9d6140][i % 3],
@@ -70,9 +77,12 @@ function chandelier(b: Bricks) {
   }
 }
 export function banquet(scene: T.Scene) {
-  const room = group(scene, 86, 31.12, -255),
+  const room = group(scene, 86, floorY, -255),
     b = new Bricks();
   room.name = "star-banquet";
+  const steam: ReturnType<typeof atmosphere>[] = [];
+  const guests: Array<(time: number, hero: T.Vector3, dt: number) => void> = [];
+  let elapsed = 0;
   const light = new T.HemisphereLight(0xffefd9, 0xc4927e, 1.09);
   room.add(light);
   for (let i = -9; i <= 9; i++)
@@ -87,22 +97,37 @@ export function banquet(scene: T.Scene) {
         0.996,
       );
   b.box(wine, -0.24, 0.011, 0, 19, 0.023, 3.6);
-  b.box(navy, 0, 9.21, 0, 20, 0.35, 20);
+  // Stop the lower roof at the landing and close the step up to the gallery.
+  const roofLength = landing - 76;
+  b.box(navy, roofLength / 2 - 10, 9.21, 0, roofLength, 0.35, 20);
+  const lintelTop = rise + upperHeight + 0.08;
+  b.box(
+    walnut,
+    landing - 86,
+    (lintelTop + 8.9) / 2,
+    0,
+    0.24,
+    lintelTop - 8.9,
+    4.35,
+  );
+  b.box(brass, landing - 86, 8.98, 0, 0.26, 0.055, 4.28);
   for (let j = -4; j <= 4; j++) {
     b.box(walnut, j * 2, 8.9, 0, 0.24, 0.44, 20);
-    b.box(brass, 0, 8.91, j * 2, 20, 0.266, 0.141);
+    b.box(brass, roofLength / 2 - 10, 8.91, j * 2, roofLength, 0.266, 0.141);
   }
   for (const s of sides) {
     b.box(brass, -0.24, 0.027, s * 1.68, 19, 0.014, 0.083);
-    for (const wall of [
+    for (const [wi, wall] of [
       b.at(0, 0, s * 9.92, s === 1 ? Math.PI : 0),
       b.at(s * 9.65, 0, 0, (-s * Math.PI) / 2),
-    ]) {
+    ].entries()) {
+      if (wi === 1 && s === 1) continue;
       wall.box(0xcba67a, 0, 4.37, 0, 20, 9.36, 0.42);
       wall.box(walnut, 0, 0.94, 0.22, 20, 1.88, 0.14);
       for (const h of [0.25, 1.82, 6.69, 7.12, 8.58])
         wall.box(brass, 0, h, 0.28, 20, 0.115, 0.28);
       for (let i = -2; i <= 2; i++) {
+        if (wi === 0 && i === -s * 2) continue;
         const bay = wall.at(i * 3.8, 0, 0.31);
         lancetWindow(bay.at(0, 2.1, 0).stretch(1.43, 1.09, 1));
         bay.hoop(brass, 0, 7.825, 0, 0.54);
@@ -116,94 +141,163 @@ export function banquet(scene: T.Scene) {
           bay.post(brass, x, h, 0, 0.378, 0.235);
       }
     }
-    const table = b.at(-1.6, 0, s * 4.2);
-    table.box(walnut, 0, 1, 0, 7.45, 0.187, 1.54);
-    table.box(pearl, 0, 1.105, 0, 7.52, 0.035, 1.57);
-    table.box(wine, 0, 1.13, 0, 7.54, 0.02, 0.392);
-    for (const side of sides) {
-      for (let i = -2; i <= 2; i++) {
-        const x = i * 1.44;
-        if (i) {
-          table.post(brass, x, 1.14, side * 0.51, 0.234, 0.018);
-          table.post(milk, x, 1.16, side * 0.51, 0.21, 0.031);
-          table.dome(0xd88831, x, 1.231, side * 0.51, 0.147, 0.079, 0.103);
-          table.post(brass, x + 0.39, 1.234, side * 0.45, 0.023, 0.216);
-          table.dome(brass, x + 0.39, 1.349, side * 0.45, 0.083, 0.105, 0.083);
-        }
-        table.box(wine, x, 0.625, side * 1.11, 0.72, 0.128, 0.66);
-        for (const k of sides)
-          table.post(walnut, x + k * 0.261, 0.294, side * 1.11, 0.064, 0.598);
-        if (side === s) {
-          table.box(walnut, x, 1, side * 1.413, 0.74, 1.01, 0.132);
-          table.box(wine, x, 1.132, side * 1.35, 0.63, 0.72, 0.12);
-        }
-      }
-      table.post(walnut, side * 3.39, 0.49, 0, 0.155, 1);
-      for (let i = 0; i < 2; i++) {
-        const x = side * (0.77 + i * 1.54);
-        table.post(brass, x, 1.303, 0, 0.077, 0.368);
-        table.post(milk, x, 1.663, 0, 0.049, 0.382);
-        table.part(lantern, 0xffbd55, x, 1.923, 0, 0.033, 0.127, 0.033);
-      }
-    }
-    for (let i = 0; i < 5; i++)
-      for (const k of sides)
-        courtier(
-          b.at(
-            -7 + i * 2.08,
-            0,
-            s * (7.77 + k * 0.562),
-            k * s > 0 ? Math.PI : 0,
-          ),
-          i * 2 + (k + 1) / 2 + (s + 1) * 5,
+    const table = b.at(tableX - 86, 0, s * 4.2);
+    table.box(walnut, 0, 1, 0, tableWidth - 0.06, 0.19, 1.91);
+    table.box(pearl, 0, 1.106, 0, tableWidth - 0.02, 0.044, 1.94);
+    table.box(wine, 0, 1.132, 0, tableWidth, 0.018, 1.51);
+    table.box(wine, 0, 0.625, -s * 1.11, 0.82, 0.128, 0.62);
+    for (const k of sides) {
+      table.box(brass, 0, 1.144, k * 0.712, tableWidth, 0.006, 0.024);
+      for (const j of sides)
+        table.post(walnut, k * 0.28, 0.3, -s * 1.11 + j * 0.22, 0.064, 0.598);
+      table.post(walnut, k * 4.21, 0.49, 0, 0.155, 1);
+      for (const x of [1.62, 2.53, 3.56, 4.51]) {
+        table.post(brass, x * k, 1.29, s * 0.59, 0.053, 0.29);
+        table.post(milk, x * k, 1.536, s * 0.59, 0.041, 0.25);
+        table.part(
+          lantern,
+          0xffb333,
+          x * k,
+          1.718,
+          s * 0.59,
+          0.031,
+          0.069,
+          0.031,
         );
-    chandelier(b.at(-1.6, 5.52, s * 3.3));
-    const lamp = new T.PointLight(0xffc176, 29, 10);
-    lamp.position.set(-1.6, 4.89, s * 3.3);
-    room.add(lamp);
-    b.box(walnut, 4, 3.67, s * 6, 0.28, 7.46, 8);
-    b.box(wine, 4, 7.5, s * 5, 0.36, 3.1, 10);
-    for (let i = 0; i < 6; i++) {
-      const z = s * (2.2 + i * 1.47);
-      b.post(pearl, 3.78, 3.5, z, 0.177, 7);
-      for (const h of [0.27, 6.87]) b.post(brass, 3.78, h, z, 0.239, 0.24);
+      }
+      // Gold edged chargers and folded linen at the place of honour.
+      table.box(milk, k * 1.29, 1.15, -s * 0.14, 0.29, 0.037, 0.56);
+      table.box(brass, k * 1.29, 1.18, -s * 0.14, 0.31, 0.016, 0.082);
     }
-    b.box(walnut, 7, 0.812, s * 3, 3.97, 1.6, 0.14);
-    b.box(brass, 7, 1.641, s * 3, 4, 0.087, 0.16);
-  }
-  // Gold star set into the ballroom carpet.
-  for (let i = 0; i < 12; i++)
-    b.at(-1.6, 0.044, 0, (i * Math.PI) / 6).box(
-      brass,
-      0,
-      0,
-      0.82,
-      0.062,
-      0.016,
-      1.29,
+    for (const { kind, side, dx } of stations) {
+      if (side !== s) continue;
+      const plate = serving(kind);
+      plate.scale.setScalar(1.3);
+      plate.rotation.y = s > 0 ? Math.PI : 0;
+      plate.position.set(tableX - 86 + dx, 1.144, s * 3.93);
+      room.add(plate);
+      if (kind === "pot") steam.push(atmosphere(plate, "hot", 0.43));
+      // Matching small portions behind the main platter.
+      const second = serving(kind);
+      second.position.set(tableX - 86 + dx, 1.144, s * 4.75);
+      second.scale.setScalar(0.94);
+      room.add(second);
+    }
+    for (let i = 0; i < 10; i++) {
+      const g = group(room),
+        clothes = new Bricks();
+      courtier(clothes, i + (s + 1) * 5);
+      clothes.finish(g);
+      const feet = sides.map((k) => {
+        const foot = group(g, k * 0.13, 0.33, 0),
+          shoe = new Bricks();
+        shoe.dome(0x301f21, 0, -0.262, 0.066, 0.102, 0.08, 0.171);
+        shoe.finish(foot);
+        return foot;
+      });
+      // Staggered oval promenades beyond the buffet leave the main aisle clear.
+      let angle = (i * Math.PI) / 5;
+      guests.push((t, hero, dt) => {
+        const stride = 0.72 + 0.28 * Math.sin(t * 0.72 + s);
+        angle += stride * 0.29 * dt;
+        const x = -1.85 + 5.22 * Math.cos(angle),
+          z = s * (7.64 + 0.97 * Math.sin(angle));
+        const step = Math.sin(t * 5.6 + i) * stride;
+        g.position.set(x, 0.034 * Math.abs(step), z);
+        g.rotation.y = Math.atan2(
+          -5.22 * Math.sin(angle),
+          s * 1.05 * Math.cos(angle),
+        );
+        feet[0].rotation.x = step * 0.55;
+        feet[1].rotation.x = -step * 0.55;
+        g.visible = Math.hypot(x + 86 - hero.x, z - 255 - hero.z) > 1.14;
+      });
+    }
+    chandelier(b.at(tableX - 86, 5.52, s * 3.3));
+    const lamp = new T.PointLight(0xffc176, 29, 10);
+    lamp.position.set(tableX - 86, 4.89, s * 3.3);
+    room.add(lamp);
+    // The guest wing replaces the back wall above the stairs.
+    const back = b.at(hallWall - 90, 0, 0);
+    back.box(walnut, 4, 4.52, s * 5.93, 0.23, 9.1, 7.75);
+    const span = landing - hallWall;
+    back.box(walnut, 4 + span / 2, 4.52, s * 2.08, span + 0.2, 9.1, 0.21);
+    // Close the underside of the landing and the void behind each side wall.
+    b.box(
+      walnut,
+      (hallWall + 97) / 2 - 86,
+      rise / 2 - 0.04,
+      s * 5.91,
+      97 - hallWall,
+      rise,
+      7.76,
     );
+    b.box(
+      walnut,
+      landing - 86 + 0.77,
+      (rise - 0.2) / 2,
+      1.05 * s,
+      1.6,
+      rise - 0.2,
+      2.12,
+    );
+    for (const z of [2.22, 4.04, 5.86, 7.68, 9.5]) {
+      back.post(pearl, 3.78, 4, z * s, 0.179, 8);
+      for (const h of [0.38, 1.25, 6.31, 7.52])
+        back.post(brass, 3.78, h, z * s, 0.25, 0.171);
+      if (z < 9.1) {
+        back.box(wine, 3.81, 4.87, (z + 0.91) * s, 0.155, 4.08, 1.13);
+        back
+          .at(3.71, 4.91, (z + 0.91) * s, 0, 0, 0.785)
+          .box(brass, 0, 0, 0, 0.1, 0.58, 0.58);
+        back.box(brass, 3.73, 3, (z + 0.91) * s, 0.117, 0.08, 1.14);
+      }
+    }
+    // Brass banister follows the stair pitch without a lip at the top.
+    const run = landing - firstStep;
+    for (let j = 0; j <= 10; j++) {
+      const h = (rise * j) / 10;
+      b.post(
+        brass,
+        firstStep - 86 + (run * j) / 10,
+        h + 0.44,
+        1.65 * s,
+        0.051,
+        1.1,
+      );
+    }
+    b.at(
+      firstStep - 86 + run / 2,
+      rise / 2 + 0.99,
+      s * 1.65,
+      0,
+      Math.atan2(rise, run),
+    ).box(walnut, 0, 0, 0, Math.hypot(rise, run) + 0.22, 0.129, 0.145);
+  }
+  const depth = (landing - firstStep) / 24;
+  for (let j = 0; j < 24; j++) {
+    const h = (rise * (j + 1)) / 24;
+    const stair = b.at(firstStep - 86 + depth * (j + 0.5), 0, 0);
+    stair.box(pearl, 0, h / 2, 0, depth + 0.008, h, 4.17);
+    stair.box(wine, 0, h - 0.066, 0, depth + 0.024, 0.164, 2.41);
+    for (const s of sides)
+      stair.box(brass, 0, h + 0.019, s * 1.14, depth + 0.025, 0.012, 0.052);
+  }
   const door = b.at(-9.22, 0, 0, Math.PI / 2);
   door.box(walnut, 0, 2.28, 0, 3.55, 4.56, 0.29);
   for (const s of sides) {
     door.box(brass, s * 1.58, 2.25, 0.17, 0.102, 4.5, 0.09);
     door.dome(brass, s * 0.24, 1.57, 0.24, 0.116);
   }
-  const covers = beds.map((site, i) => {
-    const bed = b.at(7, 0, site.z + bedZ + 255);
-    bed.box(walnut, 0, 0.32, 0, 2.18, 0.35, 3.22);
-    bed.box(milk, 0, 0.59, 0, 2.1, 0.29, 3.12);
-    bed.dome(milk, 0, 0.85, -1.13, 0.84, 0.19, 0.42);
-    bed.box(wine, 0, 1, -1.61, 2.21, 1.93, 0.129);
-    bed.box(wine, 0, 3.42, 0, 2.53, 0.19, 3.61);
-    for (const s of sides)
-      for (const k of sides) {
-        bed.post(walnut, s * 1.12, 1.74, k * 1.67, 0.064, 3.5);
-        bed.dome(brass, s * 1.12, 3.59, k * 1.67, 0.107);
-      }
-    const cover = quilt(bed, room, (["bear", "cat", "dog"] as const)[i]);
-    cover.name = "guest-cover-" + i;
-    return cover;
-  });
+  const covers = galleries(room);
   b.finish(room);
-  return { room, covers };
+  return {
+    room,
+    covers,
+    tick(dt: number, hero: T.Vector3) {
+      elapsed += dt;
+      for (const walk of guests) walk(elapsed, hero, dt);
+      for (const fx of steam) fx.tick(elapsed);
+    },
+  };
 }

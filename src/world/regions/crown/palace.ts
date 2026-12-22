@@ -1,4 +1,5 @@
 import * as T from "three";
+import { skyline } from "./turrets";
 import { fountainWater } from "./fountain";
 import { group } from "../../../core/shapes";
 import {
@@ -345,6 +346,7 @@ export function palace(
     };
     return g;
   }
+  skyline(scene, crown, heightAt);
   part("royal-hall", 5.7, 0, hall);
   part("star-gate", -9, 0, (b) => gate(b.stretch(1.18, 1.18, 1)));
   for (const s of sides)

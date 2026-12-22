@@ -3,7 +3,7 @@ import { seconds } from "../../../render/weather";
 import { shape } from "../../../core/shapes";
 import { metal } from "../../../items/materials";
 
-export function fountainWater(g: T.Group) {
+export function flowingWater() {
   const water = new T.MeshStandardMaterial({
     color: 0xa9e2e4,
     emissive: 0x234652,
@@ -18,18 +18,25 @@ export function fountainWater(g: T.Group) {
       "varying float along;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nalong=uv.x;",
+        "#include <begin_vertex>\nalong=uv.x;\n#ifdef USE_INSTANCING\nalong+=float(gl_InstanceID)*.137;\n#endif",
       );
     s.fragmentShader =
       "uniform float flow;varying float along;\n" +
       s.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
- float glint=.5+.5*sin(95.*along-flow*16.+sin(31.*along-flow*12.));
- outgoingLight+=vec3(.48,.69,.74)*pow(glint,7.);
+ float wave=along-.24*flow;
+ float glint=.5+.5*sin(41.*wave+2.*sin(24.*wave)+.65*sin(113.*wave));
+ float rim=1.-abs(dot(normalize(vViewPosition),normal));
+ outgoingLight+=vec3(.47,.65,.69)*(.26*pow(glint,6.)+.75*rim*rim);
  #include <opaque_fragment>`,
       );
   };
+  return water;
+}
+
+export function fountainWater(g: T.Group) {
+  const water = flowingWater();
   const curve = new T.CatmullRomCurve3(
     Array.from({ length: 20 }, (_, i) => {
       const t = i / 19;

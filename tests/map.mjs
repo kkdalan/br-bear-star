@@ -134,8 +134,11 @@ export async function checkIslandMap(page) {
   const [meadow, beach] = await explorationAlpha(page);
   assert.equal(meadow, 255);
   assert.equal(beach, 0);
-  await clickDrawing(page, 1390, 300); // The sailboat is offshore.
-  assert(await panel.isVisible());
+  await clickDrawing(page, 1390, 300);
+  const paw = panel.locator("#map-goal");
+  assert(await paw.isVisible());
+  await paw.click();
+  assert.equal(await page.evaluate(() => game.walk.target), undefined);
   const frozen = await positions();
   const viewport = page.viewportSize();
   for (const [width, height] of [
@@ -168,11 +171,13 @@ export async function checkIslandMap(page) {
   assert.equal(await panel.locator("[data-pin]").count(), 3);
   assert.equal(await panel.locator("[data-place]").count(), 4);
   assert.equal(await panel.locator(".island-drawing [role=button]").count(), 0);
-  await clickDrawing(page, 1074, 474);
   await panel.locator('[data-place="0"]').click();
+  assert.deepEqual(
+    await page.evaluate(() => game.walk.target?.toArray()),
+    [-4.6, 0, -20.8],
+  );
+  await paw.click();
   await panel.locator('[data-pin="1"]').click({ force: true });
-  await key("Enter");
-  await key("Space");
   assert(await panel.isVisible());
   assert.equal(await page.evaluate(() => game.walk.target), undefined);
   await key("2");
@@ -191,7 +196,7 @@ export async function checkIslandMap(page) {
   assert.deepEqual(await positions(), frozen);
   await key("1");
   console.log(
-    "PASS: quick map stays open on land, label and avatar clicks, no route on close",
+    "PASS: quick map targets the real landmark, paw cancels, avatar does not move",
   );
 
   for (const [name, from, x, y, z] of [

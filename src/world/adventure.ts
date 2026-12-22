@@ -34,7 +34,8 @@ export function adventure(
   press: () => void,
 ) {
   const palace = royalVisit(scene, actors, active, save, notify, clock, orbit);
-  const art = trailArt(scene);
+  const scenery: T.Object3D[] = [];
+  const art = trailArt(scene, scenery);
   const note = document.createElement("div");
   note.className = "chapter-toast";
   note.hidden = true;
@@ -261,12 +262,15 @@ export function adventure(
   document.body.append(tracker);
   return {
     interact,
-    scenery: royal.scenery,
+    scenery: [...royal.scenery, ...scenery],
     get lodging() {
       return chapter.step === 15;
     },
     get busy() {
       return palace.busy || !!bow || chapter.step === 15 || chapter.step === 18;
+    },
+    get diningPad() {
+      return palace.diningPad;
     },
     camera: palace.camera,
     pose() {
@@ -356,7 +360,8 @@ export function adventure(
       const hint = bow ? "" : palace.hint();
       prompt.hidden = !visible || (!hint && !nearAction());
       if (!prompt.hidden) {
-        const label = "F 鍵　" + (hint || actions[chapter.step]);
+        const label =
+          (hint ? "F 鍵 ／ △　" : "F 鍵　") + (hint || actions[chapter.step]);
         if (prompt.textContent !== label) prompt.textContent = label;
       }
       if (visible) {
@@ -411,6 +416,7 @@ export function adventure(
         if (bossLabel.textContent !== label) bossLabel.textContent = label;
       }
       tracker.hidden =
+        palace.busy ||
         !visible ||
         (finished() && !quests.tracked) ||
         bow > 0 ||

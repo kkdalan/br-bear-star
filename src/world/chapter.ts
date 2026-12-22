@@ -3,6 +3,12 @@ import { nextStages, trials } from "./royalRoad";
 export const chapter = { step: 0, collapse: 0, crossed: false };
 export const lessons = ["劍術", "遠程攻擊", "魔法"];
 export const targetSite = { x: 5, z: -10.8 };
+export const firingLineZ = -5.5;
+// The board faces south. Leave room for the sword or stand back on the firing line.
+export function practiceSpot() {
+  const ranged = chapter.step === 2 || chapter.step === 3;
+  return [targetSite.x, ranged ? firingLineZ : targetSite.z + 1.7];
+}
 export const guardian = { x: -8, z: -220 };
 export const stages = [
   {
@@ -50,8 +56,8 @@ export const stages = [
   {
     title: "神木的心",
     ...guardian,
-    goal: "沿湖畔北路穿過狼群和枯木精。荊棘封住了山路，擊敗千年神木妖才能通往王城。紅圈亮起時離開攻擊範圍。",
-    text: "營地裡，水壺剛冒出白煙。小狗把地圖攤在木箱上：「橋就在這棵樹後面。」紙上畫著一朵薔薇。霧裡，兩點橘紅的光忽然睜開了。",
+    goal: "沿湖畔北路穿過狼群和枯木精。荊棘封住了山路，擊敗千年神木妖才能通往王城。留意樹幹上的薔薇鞭，向兩側閃開沿地面蔓延的尖根。",
+    text: "營地裡，水壺剛冒出白煙。小狗把地圖攤在木箱上：「橋就在這棵樹後面。」紙上畫著一朵薔薇。霧裡，粗裂的樹皮緩緩張開，露出一雙幽綠的眼睛。",
   },
   {
     title: "開花的路",

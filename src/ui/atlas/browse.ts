@@ -1,10 +1,11 @@
 import { MathUtils } from "three";
 import type { Point } from "../../world/regions/types";
 
-// The paper has an independent camera. No chart gesture can queue a walk.
+// Pointer gestures and the controller share one paper-space camera.
 export function browse(
   chart: HTMLElement,
   svg: SVGSVGElement,
+  pick: (point: Point, element: Element) => void,
   layout: (zoom: number) => void,
   measure: (u: number, v: number, zoom: number) => void,
 ) {
@@ -27,7 +28,10 @@ export function browse(
     y = 0,
     anchor: Point = center,
     nearby = 3;
-  let drag: Point | undefined;
+  const aim = svg.querySelector<SVGGElement>("#map-aim")!;
+  let drag:
+    | { id: number; start: PointerEvent; offset: Point; moved: boolean }
+    | undefined;
   function render() {
     // At full-page scale both offsets clamp to zero, keeping the paper edge to edge.
     x = MathUtils.clamp(x, W * (1 - scale), 0);
@@ -40,13 +44,18 @@ export function browse(
     minus.disabled = scale <= min;
     home.disabled = scale === 1;
     plus.disabled = scale >= max;
-    svg.style.cursor = drag ? "grabbing" : scale > 1 ? "grab" : "";
+    svg.style.cursor = drag?.moved
+      ? "grabbing"
+      : scale > 1
+        ? "grab"
+        : "pointer";
   }
   function focus(v: number) {
     scale = v;
     x = W / 2 - anchor[0] * scale;
     y = H / 2 - anchor[1] * scale;
     drag = undefined;
+    aim.style.display = "none";
     render();
     layout(scale);
   }
@@ -75,6 +84,7 @@ export function browse(
       e.preventDefault();
       e.stopPropagation();
       if (drag) return;
+      aim.style.display = "none";
       const unit =
         e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? svg.clientHeight : 1;
       if (
@@ -92,21 +102,39 @@ export function browse(
     },
     { passive: false },
   );
+  // Capture preserves drags off the page, so retain the original landmark
+  // and distinguish a tap from a drag even if the pointer comes back.
   svg.onpointerdown = (e) => {
-    if (scale <= 1 || !e.isPrimary || e.button !== 0) return;
-    const p = point(e);
-    drag = [p[0] - x, p[1] - y];
+    aim.style.display = "none";
+    if (!e.isPrimary || e.button !== 0) {
+      drag = undefined;
+      return;
+    }
+    const [u, v] = point(e);
+    drag = { id: e.pointerId, start: e, offset: [u - x, v - y], moved: false };
     svg.setPointerCapture(e.pointerId);
-    render();
   };
+  function moved(e: PointerEvent, start: PointerEvent) {
+    return Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6;
+  }
   svg.onpointermove = (e) => {
-    if (!drag || !svg.hasPointerCapture(e.pointerId)) return;
-    const p = point(e);
-    x = p[0] - drag[0];
-    y = p[1] - drag[1];
+    if (!drag || drag.id !== e.pointerId) return;
+    drag.moved ||= moved(e, drag.start);
+    if (!drag.moved || scale <= 1) return;
+    const [u, v] = point(e);
+    x = u - drag.offset[0];
+    y = v - drag.offset[1];
     render();
   };
-  svg.onlostpointercapture = () => {
+  svg.onpointerup = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const gesture = drag;
+    drag = undefined;
+    if (gesture.moved || moved(e, gesture.start)) return;
+    const [u, v] = point(gesture.start);
+    pick([(u - x) / scale, (v - y) / scale], gesture.start.target as Element);
+  };
+  svg.onlostpointercapture = svg.onpointercancel = () => {
     drag = undefined;
     render();
   };
@@ -126,7 +154,8 @@ export function browse(
     vertical: number,
     zoomAxis: number,
   ) {
-    if (drag) return;
+    if (drag || (!horizontal && !vertical && !zoomAxis)) return;
+    aim.style.display = "";
     if (zoomAxis) zoom(scale * Math.exp(-zoomAxis * dt * 1.65), center);
     if (scale <= 1 || (!horizontal && !vertical)) return;
     // Pan at a constant speed on the paper, independent of magnification.
@@ -135,5 +164,15 @@ export function browse(
     y -= vertical * travel;
     render();
   }
-  return { reset, move };
+  function select() {
+    if (drag) return;
+    const { left, top, width, height } = svg.getBoundingClientRect();
+    const element = document.elementFromPoint(
+      left + width / 2,
+      top + height / 2,
+    );
+    aim.style.display = "none";
+    pick([(center[0] - x) / scale, (center[1] - y) / scale], element ?? svg);
+  }
+  return { reset, move, select };
 }

@@ -390,14 +390,17 @@ export async function checkMenu(page) {
   await menu.locator(".menu-row").nth(1).click();
   assert.equal(await menu.locator("#map-title").textContent(), "蜜灣小鎮");
   await menu.locator('[data-place="0"]').click();
+  await page.waitForTimeout(900);
+  assert(await menu.locator("#map-goal").isVisible());
+  assert.deepEqual(await frozen(), paused);
+  await menu.locator("#map-goal").click();
   await clickDrawing(page, 1074, 474);
+  assert(await page.evaluate(() => !!game.walk.target));
+  await menu.locator("#map-goal").click();
   assert(await menu.isVisible());
   assert.deepEqual(await frozen(), paused);
   assert.equal(await page.evaluate(() => game.walk.target), undefined);
-  assert.doesNotMatch(
-    await menu.locator(".menu-hints").innerText(),
-    /前往|走過去/,
-  );
+  assert.match(await menu.locator(".menu-hints").innerText(), /前往/);
   await key("Tab");
   await key("Escape");
   assert.equal(await page.locator("#island-map [data-pin]").count(), 3);

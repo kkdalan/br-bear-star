@@ -61,6 +61,8 @@ export function combatControls({
       if (!attack) return;
       enemy.aim(actor);
     }
+    // Only a successful attack should lower the guard (e.g. no ammo or SP).
+    actor.guard.release();
     stopWalking();
     actor.sitting = false;
     actor.wave = 0;
@@ -80,6 +82,10 @@ export function combatControls({
         stopWalking();
         enemy.aim(a);
       }
+      return true;
+    }
+    if (k === "KeyX") {
+      attack(a);
       return true;
     }
     if (a.guard.held && k !== "Tab") return true;
@@ -122,10 +128,6 @@ export function combatControls({
       return true;
     }
 
-    if (k === "KeyX") {
-      attack(a);
-      return true;
-    }
     return false;
   }
   function selectSpell(code: string, hero: Actor) {

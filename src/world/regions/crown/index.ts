@@ -1,5 +1,8 @@
+import { firstStep, landing, hallWall, tableX, tableWidth } from "./upperFloor";
+import { towers } from "./turrets";
 import { centres } from "../../geography/plan";
 import type { Region, Point, Footprint } from "../types";
+import { onStairApproach } from "./approach";
 import { draw } from "./sketch";
 import { telescope } from "./telescope";
 import { palace } from "./palace";
@@ -17,24 +20,28 @@ export const crags: Point[] = [
 
 const walls: Footprint[] = [];
 for (const s of [-1, 1]) {
-  for (let i = 2; i <= 9; i++) walls.push({ x: 17, z: s * i, r: 0.23 });
-  for (let i = 19; i <= 22; i++) walls.push({ x: i, z: s * 3, r: 0.16 });
+  for (let i = 2; i <= 9; i++)
+    walls.push({ x: hallWall - centres.crown[0] - 0.22, z: s * i, r: 0.36 });
+  for (let i = 0; i <= 10; i++)
+    walls.push({
+      x: firstStep - centres.crown[0] + ((landing - firstStep) * i) / 10,
+      z: s * 1.65,
+      r: 0.12,
+    });
+  for (let i = 3; i <= 9; i++) walls.push({ x: 20, z: s * i, r: 0.16 });
 }
 for (let i = 0; i <= 20; i++) {
-  for (const x of [3.6, 23]) walls.push({ x, z: i - 10, r: 0.45 });
+  for (const x of [3.6, Math.abs(i - 10) < 3 ? 24 : 23])
+    walls.push({ x, z: i - 10, r: 0.45 });
   for (const z of [-10, 10]) walls.push({ x: 3.6 + 0.97 * i, z, r: 0.45 });
 }
-for (const z of [-6, 0, 6])
-  for (const offset of [-0.76, 0, 0.76])
-    walls.push({ x: 20, z: z + offset, r: 1.06 });
-
 for (const side of [-1, 1]) {
   walls.push(
     { x: -9, z: side * 4.35 * 1.18, r: 2.08 },
-    ...Array.from({ length: 7 }, (_, i) => ({
-      x: 8.4 + i,
+    ...Array.from({ length: 11 }, (_, i) => ({
+      x: tableX - centres.crown[0] + (tableWidth - 1.8) * (i / 10 - 0.5),
       z: side * 4.2,
-      r: 1.25,
+      r: 1.04,
     })),
   );
   for (const x of [-6.8, -4.2, -1.6, 1, 3.6])
@@ -57,7 +64,7 @@ export const crown: Region = {
   structures: [{ x: 0, z: 10.7, r: 1.2, kind: "telescope", build: telescope }],
   decorate: palace,
   crags,
-  blockers: [...walls, { x: -1, z: 0, r: 1.43 }],
+  blockers: [...walls, ...towers, { x: -1, z: 0, r: 1.43 }],
   palette: ["#9db272", "#6f9264", "#c9bda5"],
   forest: {
     trees: "fir",
@@ -67,6 +74,7 @@ export const crown: Region = {
     exclude: (x, z, d) =>
       (x > 2 && x < 26 && Math.abs(z) < 12) ||
       d < 16 ||
+      onStairApproach(x, z) ||
       (x < 0 && Math.abs(z) < 7),
   },
   notebook: { draw, color: "#a3b982", anchor: [4, 0], reveal: [-4, 0] },

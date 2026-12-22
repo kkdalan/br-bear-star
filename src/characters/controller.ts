@@ -1,3 +1,9 @@
+import {
+  upperY,
+  upstairsAt,
+  galleryCeiling,
+  walkGallery,
+} from "../world/regions/crown/upperFloor";
 import { ratingBonus } from "../world/chapter";
 import { bedX, bedZ, byBed, type BedSite } from "../world/buildings/bed";
 import { ceiling, shopAt } from "../world/buildings/dimensions";
@@ -32,6 +38,7 @@ export class Actor {
   }
   readonly wallet = new Wallet();
   diningEnergy?: number;
+  upstairs = false;
   readonly guard = guard();
   readonly dodge = dodge();
   readonly combat: ReturnType<typeof combatController>;
@@ -41,6 +48,7 @@ export class Actor {
   magic?: MagicFlight;
   takeOff() {
     if (
+      this.upstairs ||
       !flightLearned() ||
       this.magic ||
       this.submerged ||
@@ -71,12 +79,14 @@ export class Actor {
       this.submerged ||
       (this.layer === "surface" &&
         !this.onCloud &&
+        !this.upstairs &&
         !this.airborne &&
         heightAt(this.pos.x, this.pos.z) < seaLevel - 0.4)
     );
   }
   current = new StarCurrent();
   ground() {
+    this.upstairs = false;
     this.guard.release();
     this.dodge.cancel();
     this.combat.cancel();
@@ -234,7 +244,9 @@ export class Actor {
     // Only the terrain drop counts toward fall damage.
     this.jumpStartY = this.pos.y;
     this.eating.stop();
-    const normal = groundNormal(this.pos.x, this.pos.z, this.onCloud);
+    const normal = this.upstairs
+      ? new T.Vector3(0, 1, 0)
+      : groundNormal(this.pos.x, this.pos.z, this.onCloud);
     this.flight.launch(
       -normal.dot(this.velocity) / normal.y,
       this.abilities.takeoff,
@@ -277,7 +289,7 @@ export class Actor {
     }
     const speed = this.velocity.length();
     const root = this.model.root;
-    if (speed > 0.14) {
+    if (speed > 0.14 && !this.guard.held) {
       const d = Math.atan2(this.velocity.x, this.velocity.z) - root.rotation.y;
       root.rotation.y +=
         Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 14));
@@ -301,19 +313,27 @@ export class Actor {
         this.current.carry(this.pos, dir, delta, dt, waypoint);
       else this.current.reset();
       const walkway = this.onCloud ? keepOnBank(this.pos, delta) : undefined;
-      move(
-        this.pos,
-        delta,
-        others,
-        walkway,
-        this.flight.airborne ? previousY : undefined,
-      );
+      if (this.upstairs) walkGallery(this.pos, delta, others ?? []);
+      else
+        move(
+          this.pos,
+          delta,
+          others,
+          walkway,
+          this.flight.airborne ? previousY : undefined,
+        );
       this.onCloud =
         this.layer === "surface" &&
         (this.onCloud || cloudOpen) &&
         onBank(this.pos, this.onCloud);
     } else this.current.reset();
-    const floor = heightAt(this.pos.x, this.pos.z, this.onCloud);
+    this.upstairs =
+      this.layer === "surface" &&
+      !this.onCloud &&
+      upstairsAt(this.pos, this.upstairs);
+    const floor = this.upstairs
+      ? upperY
+      : heightAt(this.pos.x, this.pos.z, this.onCloud);
     const sea =
       this.layer === "surface" && !this.onCloud && floor < seaLevel - 0.4;
     const base = sea
@@ -362,11 +382,12 @@ export class Actor {
       : (this.magic ? base : floor) + this.h;
     this.shadow.visible = !water;
     if (impact > 0) this.pose.stuffing.land(impact);
-    const normal = groundNormal(
-      this.pos.x,
-      this.pos.z,
-      this.onCloud,
-    ).applyAxisAngle(new T.Vector3(0, 1, 0), -root.rotation.y);
+    const normal = this.upstairs
+      ? new T.Vector3(0, 1, 0)
+      : groundNormal(this.pos.x, this.pos.z, this.onCloud).applyAxisAngle(
+          new T.Vector3(0, 1, 0),
+          -root.rotation.y,
+        );
     this.shadow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal);
     this.wave -= dt;
     if (
@@ -425,9 +446,11 @@ export class Actor {
       this.layer === "surface" &&
       !this.onCloud &&
       this.airborne &&
-      previousY < ceiling &&
-      shopAt(this.pos.x, this.pos.z)
+      (this.upstairs || (previousY < ceiling && shopAt(this.pos.x, this.pos.z)))
     ) {
+      const roof = this.upstairs
+        ? galleryCeiling(this.pos.x, this.pos.z)
+        : ceiling;
       // Measure the animated ears and headwear in world space, including grown forms.
       const head = this.model.head;
       head.updateWorldMatrix(true, true);
@@ -445,7 +468,7 @@ export class Actor {
       const motion = this.magic ?? this.flight;
       const excess = Math.min(
         motion.height,
-        top + 0.023 + 0.07 * this.wallet.length - ceiling,
+        top + 0.023 + 0.07 * this.wallet.length - roof,
       );
       if (excess > 0) {
         motion.height -= excess;

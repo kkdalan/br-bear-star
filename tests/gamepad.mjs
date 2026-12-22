@@ -86,8 +86,9 @@ try {
     await p.evaluate(async (i) => {
       const frame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve));
+      // One sampled frame is a tap even when opening a map takes longer
+      // than the controller's key-repeat delay.
       pad.buttons[i].pressed = true;
-      await frame();
       await frame();
       pad.buttons[i].pressed = false;
       await frame();
@@ -347,6 +348,35 @@ try {
   console.log("aim, fire, weapons, food and rest passed");
   await p.evaluate(() => (pad.buttons[4].pressed = true));
   await p.waitForFunction(() => game.actors[0].guard.held);
+  const facing = await p.evaluate(() => {
+    pad.axes[0] = 1;
+    return game.actors[0].model.root.rotation.y;
+  });
+  await p.waitForFunction(() => game.actors[0].velocity.x > 1.45);
+  assert(
+    await p.evaluate((yaw) => {
+      const a = game.actors[0];
+      return (
+        a.guard.held &&
+        a.velocity.length() < a.abilities.walk * 0.46 &&
+        a.model.root.rotation.y === yaw
+      );
+    }, facing),
+  );
+  await tap(2);
+  assert(
+    await p.evaluate(() => {
+      const a = game.actors[0];
+      return !a.guard.held && a.combat.wand.busy;
+    }),
+  );
+  await p.evaluate(() => {
+    pad.axes[0] = 0;
+    pad.buttons[4].pressed = false;
+  });
+  await idle();
+  await hold(4, true);
+  await p.waitForFunction(() => game.actors[0].guard.held);
   await p.evaluate(() => (pad.connected = false));
   await p.waitForFunction(() => !game.actors[0].guard.held);
   await p.evaluate(() => {
@@ -429,6 +459,67 @@ try {
   assert.equal(await currentRow(), last);
   await tap(1);
   console.log("weapon shop navigation passed");
+
+  // Aim north from the meadow with the camera initially facing backwards.
+  const sp = await p.evaluate(() => {
+    const [hero, cat, dog] = game.actors;
+    hero.pos.set(0, 0, 0);
+    cat.pos.set(-4, 0, 0);
+    dog.pos.set(3, 0, 3);
+    hero.velocity.setScalar(0);
+    game.orbit.yaw = Math.PI;
+    game.orbit.pitch = 1.2;
+    pad.axes = [0, 0, 0, 0];
+    return hero.vitals.sp;
+  });
+  await tap(17);
+  await p.waitForSelector("#island-map[open] .route-hint");
+  assert.equal(
+    await p.locator(".map-hint .route-hint").textContent(),
+    "點選✕標記自動前往",
+  );
+  assert(await p.locator(".map-hint .route-hint svg").isVisible());
+  await p.evaluate(async () => {
+    const paper = document.querySelector("#paper-view").transform.baseVal;
+    const start = paper.consolidate().matrix.f;
+    pad.axes[1] = -1;
+    for (let i = 0; i < 100 && paper.consolidate().matrix.f < start + 350; i++)
+      await new Promise(requestAnimationFrame);
+    pad.axes[1] = 0;
+  });
+  await tap(0);
+  assert(await p.evaluate(() => game.walk.target?.z < -5));
+  const markedAt = await p.evaluate(() => game.actors[0].pos.toArray());
+  await p.waitForTimeout(900);
+  assert(await p.locator("#island-map[open] #map-goal").isVisible());
+  assert.deepEqual(
+    await p.evaluate(() => game.actors[0].pos.toArray()),
+    markedAt,
+  );
+  await tap(1);
+  await p.waitForSelector("#island-map[open]", {
+    state: "detached",
+    timeout: 3000,
+  });
+  await p.waitForFunction(
+    () => {
+      const hero = game.actors[0],
+        v = hero.velocity;
+      const { yaw, pitch } = game.orbit;
+      return (
+        v.length() > hero.abilities.run * 0.9 &&
+        -Math.sin(yaw) * v.x - Math.cos(yaw) * v.z > v.length() * 0.98 &&
+        Math.abs(pitch - 0.24) < 0.05
+      );
+    },
+    null,
+    { timeout: 5000 },
+  );
+  assert.equal(await p.evaluate(() => game.actors[0].vitals.sp), sp);
+  await p.evaluate(() => (pad.axes[0] = 1));
+  await p.waitForFunction(() => !game.walk.target);
+  await p.evaluate(() => (pad.axes[0] = 0));
+  console.log("map ✕, auto-run, forward camera, SP and manual override passed");
   assert.deepEqual(errors, []);
   console.log("jump, guard and disconnect passed");
 } finally {

@@ -145,7 +145,33 @@ try {
     "Closed perimeter, locked flight and unrestricted portal round trip passed",
     sealed,
   );
-  await visit(5, -9.55, "sword");
+  await page.evaluate(async () => {
+    const { free, move } = await import("/src/physics/move.ts");
+    const { targetSite } = await import("/src/world/chapter.ts");
+    const { x, z } = targetSite;
+    const p = game.actors[0].pos.clone().set(x, 0, z);
+    const delta = p.clone().setScalar(0);
+    if (free(x, z, [])) throw Error("Missing school target collision");
+    move(p, delta);
+    if (!free(p.x, p.z, []) || p.z <= z + 1)
+      throw Error("Old save inside the target did not resolve in front");
+    p.set(x, 0, -5.5);
+    for (let i = 0; i < 120; i++) move(p, delta.set(0, 0, -0.12));
+    if (p.z <= z + 1 || Math.abs(p.x - x) > 0.01)
+      throw Error("Pushing forward slid through the practice target");
+  });
+  await visit(0, 0, "sword");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ArrowRight");
+  await page.locator('[data-site="練習靶"] circle').last().click();
+  await page.waitForSelector("#island-map[open]", { state: "detached" });
+  await page.waitForFunction(() => !game.walk.target);
+  assert(
+    await page.evaluate(() => {
+      const { x, z } = game.actors[game.active].pos;
+      return Math.abs(x - 5) < 0.05 && z > -9.3 && z < -8.9;
+    }),
+  );
   await attack();
   await step(2);
   await visit(5, -5.5, "bow");

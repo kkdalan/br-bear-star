@@ -2,7 +2,7 @@ import { favoriteSnack, type Favorite, type SnackKind } from "../food/menu";
 
 export type RestPose = "standing" | "sitting" | "lying" | "sleeping";
 export const maximum = 100;
-export const attackCost = 5;
+export const attackCost = 3;
 export const flightCost = { start: 5, hover: 1, move: 2, climb: 3, descend: 1 };
 const foodEnergy: Record<SnackKind, number> = {
   chicken: 45,

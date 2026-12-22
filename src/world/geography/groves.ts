@@ -3,7 +3,8 @@ import { containsShop } from "../buildings/dimensions";
 import { regions } from "../regions";
 import { woodlandPacks } from "../habitats";
 import { coastAt, roadAt } from "./field";
-import { clearings, landmass, bounds } from "./plan";
+import { onStairApproach } from "../regions/crown/approach";
+import { centres, clearings, landmass, bounds } from "./plan";
 import { surfaceHeight, snowCover } from "./relief";
 import { sequence } from "../archipelago/sites";
 
@@ -136,11 +137,14 @@ for (let i = 0; i < 1500; i++) {
   trees.push(tree);
   nearby.push(tree);
 }
-// Leave a clear view of the cabin from the path in front of each porch.
+// Leave a clear view of the cabin from the path in front of each porch and up the castle steps.
 for (const group of [trees, stones]) {
   for (let i = group.length - 1; i >= 0; i--) {
     const { x, z } = group[i];
-    if (cottages.some((c) => Math.abs(x - c.x) < 6 && z > c.z && z < c.z + 18))
+    if (
+      onStairApproach(x - centres.crown[0], z - centres.crown[1]) ||
+      cottages.some((c) => Math.abs(x - c.x) < 6 && z > c.z && z < c.z + 18)
+    )
       group.splice(i, 1);
   }
 }

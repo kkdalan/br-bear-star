@@ -1,6 +1,6 @@
 import * as T from "three";
 import { containsShop } from "../buildings/dimensions";
-import { heightAt, radius, shops } from "../layout";
+import { heightAt, radius, shops, inPalace } from "../layout";
 import { focus, paws, seconds, breeze } from "../../render/weather";
 
 // The blades belong to fixed cells in the landscape. The finite drawing
@@ -84,8 +84,11 @@ export function grassField(
           ? Math.max(0, Math.min(255, (paint[k + 1] - paint[k] - 2) * 13))
           : 0;
       if (
-        stores.length &&
-        stores.some((s) => containsShop(s, u + x, v + z, 0.24 + (2 * r) / size))
+        inPalace(u + x, v + z) ||
+        (stores.length &&
+          stores.some((s) =>
+            containsShop(s, u + x, v + z, 0.24 + (2 * r) / size),
+          ))
       )
         data[k + 2] = 0;
       data[k + 3] = paint[k + 1];

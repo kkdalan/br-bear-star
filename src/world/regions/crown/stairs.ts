@@ -1,53 +1,41 @@
 import { Group, MathUtils, type Scene } from "three";
 import { Bricks } from "../../buildings/kit";
-import { centres } from "../../geography/plan";
 import { surfaceHeight } from "../../geography/relief";
+import { centres } from "../../geography/plan";
+import { approaches, inner, width, curb } from "./approach";
 
 const [cx, cz] = centres.crown;
-const inner = 13,
-  width = 3.4,
-  curb = 0.22;
-// Sample the graded hillside at the uphill edge of each slab.
-export const flights = [
-  [-31.5, 0],
-  [-8, -25],
-  [-7, 26],
-].map(([x, z]) => {
-  const outer = Math.hypot(x, z),
-    vx = x / outer,
-    vz = z / outer;
-  const count = Math.ceil((outer - inner) / 0.35),
-    depth = (outer - inner) / count;
-  const tops = Array.from({ length: count }, (_, i) => {
-    const r = inner + i * depth;
-    return (
-      Math.max(
-        ...[-1.7, -0.85, 0, 0.85, 1.7].map((t) =>
-          surfaceHeight(cx + vx * r + vz * t, cz + vz * r - vx * t),
-        ),
-      ) + 0.065
-    );
-  });
-  return { vx, vz, outer, depth, tops, inner, width };
+// Clear the triangulated ground where the road curves into the lower landing.
+const lip = 0.055;
+export const flights = approaches.map((road) => {
+  const length = road.outer - inner;
+  const count = Math.ceil(length / 0.38);
+  const depth = length / count;
+  const tops = Array.from(
+    { length: count },
+    (_, i) => road.grade(inner + i * depth) + lip,
+  );
+  return { ...road, depth, tops };
 });
 
 export function stairHeight(x: number, z: number) {
   const dx = x - cx,
     dz = z - cz;
   if (Math.abs(dx) > 32 || Math.abs(dz) > 32) return;
-  for (const { vx, vz, outer, depth, tops } of flights) {
+  for (const { vx, vz, outer, depth, grade } of flights) {
     const r = dx * vx + dz * vz,
       side = Math.abs(dx * vz - dz * vx);
     if (r < inner || r >= outer || side > width / 2 + curb) continue;
-    // Ease the foot over the riser while keeping the tread level.
-    const t = (r - inner) / depth,
-      i = Math.floor(t);
-    return (
-      MathUtils.lerp(
-        tops[i],
-        tops[i + 1] ?? tops[i],
-        MathUtils.smoothstep(t - i, 0.55, 1),
-      ) + (side > width / 2 ? 0.105 : 0)
+    // Follow the continuous pitch through the tread centres, not a succession
+    // of short jumps. Ease across the low curb when entering from the side.
+    const edge = MathUtils.smoothstep(side, width / 2 - 0.08, width / 2 + 0.08);
+    const y = grade(r - depth / 2) + lip + 0.065 * edge;
+    const end = Math.min(r - inner, outer - r);
+    if (end >= depth) return y;
+    return MathUtils.lerp(
+      surfaceHeight(x, z),
+      y,
+      MathUtils.smoothstep(end, 0, depth),
     );
   }
 }
@@ -61,7 +49,7 @@ export function buildStairs(scene: Scene) {
     const run = b.at(0, 0, 0, Math.atan2(vx, vz));
     tops.forEach((y, i) => {
       const r = inner + (i + 0.5) * depth;
-      run.box(0x887c72, 0, y - 0.48, r, width, 0.94, depth);
+      run.box(0x887c72, 0, y - 0.13, r, width, 0.22, depth);
       const n = i % 2 ? 3 : 4;
       for (let j = 0; j < n; j++) {
         run.box(
@@ -77,14 +65,14 @@ export function buildStairs(scene: Scene) {
       run.box(0xf2deb9, 0, y - 0.042, r + depth / 2, width, 0.055, 0.035);
       for (const sign of [-1, 1]) {
         const x = (sign * (width + curb)) / 2;
-        run.box(0x988877, x, y - 0.45, r, curb, 1, depth);
+        run.box(0x988877, x, y - 0.1, r, curb, 0.25, depth);
         run.box(
           i % 6 === 0 ? 0xc29753 : 0xe6d3ae,
           x,
-          y + 0.055,
+          y + 0.025,
           r,
           curb + 0.025,
-          0.1,
+          0.08,
           depth - 0.009,
         );
       }

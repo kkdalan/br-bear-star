@@ -14,13 +14,13 @@ const full = 56;
 const coinReward = 50;
 export function mushroom(
   scene: T.Scene,
-  camera: T.Camera,
+  _camera: T.Camera,
   home: T.Vector3,
   phase: number,
   notify: (text: string) => void,
   practice = false,
 ) {
-  const { root, bounce, draw } = mushroomView(scene, camera, practice, full);
+  const { root, bounce, draw, healthBar } = mushroomView(scene, practice, full);
   const reaction = heroReaction(notify);
   const p = root.position.copy(home);
   const start = p.clone(),
@@ -289,6 +289,7 @@ export function mushroom(
     });
   }
   return {
+    healthBar,
     aim,
     blast,
     challenge,

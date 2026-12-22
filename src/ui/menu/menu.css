@@ -1479,3 +1479,17 @@ body[data-hud="shown"] #watch-time {
 .story-caption{pointer-events:none;width:max-content;max-width:min(78vw,32em);bottom:13%;background:#1c1c3ada}
 .story-action[hidden],.story-caption[hidden]{display:none}
 #game-menu .honor-badge{background:#fae5b3;color:#79511f;border:1px solid #c0924e;border-radius:2em;padding:.28em .82em;margin-top:.7em;width:fit-content;font-weight:800}
+
+.royal-service:not([hidden]) {
+ position:fixed;left:50%;bottom:3%;transform:translateX(-50%);z-index:10;
+ display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:.42em;
+ background:#311d17e8;border:1px solid #ffdc90;border-radius:1.45em;
+ padding:.68em .94em;color:#fff3d0;text-align:center;
+ box-shadow:0 .28em .8em #1e090a55;font:bold clamp(12px,1.35vw,21px)/1.4 "PingFang TC",sans-serif;
+ width:max-content;max-width:96vw;
+}
+.royal-service button{font:inherit;background:#fff3d9;color:#623820;min-height:2.2em;min-width:2.2em;border:0;border-radius:1.2em;padding:.22em .64em;cursor:pointer}
+.royal-service button:nth-child(2){background:linear-gradient(#ffe699,#ffc150);min-width:9.2em;}
+.royal-service button:hover{filter:brightness(1.1)}
+.royal-service button:disabled{opacity:.4}
+.royal-service small{grid-column:1/-1;letter-spacing:.05em}

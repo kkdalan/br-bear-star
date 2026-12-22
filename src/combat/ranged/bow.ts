@@ -7,7 +7,7 @@ export const bow = {
   pack: 10,
   price: 60,
   range: 15,
-  sp: 5,
+  sp: 3,
   damage: 32,
   speed: 18,
   radius: 0.13,

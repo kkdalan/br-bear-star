@@ -147,8 +147,7 @@ export const restVine = Array.from({ length: count }, (_, i) =>
 );
 
 export function addLash(p: T.Group) {
-  const coil = p.getObjectByName("rose-coil")!;
-  coil.scale.setScalar(idleScale);
+  p.getObjectByName("rose-coil")?.scale.setScalar(idleScale);
   const lash = group(p, 0, 0.36);
   lash.name = "rose-lash";
   lash.visible = false;
@@ -164,4 +163,5 @@ export function addLash(p: T.Group) {
     ).name = "stem";
     ornament(segment, i, 1.15 - (0.38 * i) / count);
   }
+  return lash;
 }

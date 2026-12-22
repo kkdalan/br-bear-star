@@ -28,7 +28,8 @@ import {
   leap,
   coil,
   launch,
-  clang,
+  shieldHit,
+  shieldParry,
   cloth,
   dive,
   gulp,
@@ -218,7 +219,12 @@ class GameAudio {
     );
   }
   deflect(perfect: boolean) {
-    this.mix?.play(clang, "effects", perfect ? 1.14 : 0.58, perfect ? 1 : 0.74);
+    this.mix?.play(
+      perfect ? shieldParry : shieldHit,
+      "effects",
+      perfect ? 1 : 0.9,
+      0.97 + Math.random() * 0.06,
+    );
   }
   mushroom(windup: boolean, heavy: boolean) {
     if (heavy) {

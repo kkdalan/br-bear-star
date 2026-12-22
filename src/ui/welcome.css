@@ -79,6 +79,7 @@ body:not(.loading) #welcome h1 {
 }
 .opening #shortcuts,
 #restart,
+#return-title,
 #guide {
   position: fixed;
   inset: 0;
@@ -95,44 +96,46 @@ body:not(.loading) #welcome h1 {
 }
 .opening #shortcuts::backdrop,
 #restart::backdrop,
+#return-title::backdrop,
 #guide::backdrop {
   background: #26392950;
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
 }
-#restart {
+:is(#restart, #return-title) {
   width: min(412px, 92vw);
   max-width: none;
   text-align: center;
 }
-#restart section {
+:is(#restart, #return-title) section {
   padding: clamp(20px, 4vw, 32px);
 }
-#restart h2 {
+:is(#restart, #return-title) h2 {
   margin: 0;
   font-size: clamp(21px, 5vw, 25px);
 }
-#restart p {
+:is(#restart, #return-title) p {
   margin: 14px 0 24px;
   font-size: clamp(14px, 3.7vw, 16px);
   font-weight: 600;
   line-height: 1.85;
 }
-#restart section div {
+:is(#restart, #return-title) section div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
-#restart button {
+:is(#restart, #return-title) button {
   min-height: 46px;
   background: #fff1d6;
   box-shadow: 0 4px #dab98b;
 }
-#restart #restart-confirm {
+#restart #restart-confirm,
+#return-title #return-confirm {
   background: linear-gradient(#ffdf78, #ffc447);
   box-shadow: 0 4px #b86e31;
 }
-#restart button:focus {
+:is(#restart, #return-title) button:focus {
   outline: 3px solid #287b7a;
   outline-offset: 4px;
 }
@@ -309,6 +312,16 @@ body:not(.loading) #welcome h1 {
 }
 .story-skip {
   right: 3%;
+}
+.story-skip:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.58em;
+}
+.story-skip svg {
+  width: 1.06em;
+  height: 1.53em;
+  filter: drop-shadow(0 2px 0 #20181270);
 }
 .story-shade {
   position: absolute;

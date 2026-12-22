@@ -1,7 +1,9 @@
 import type { Object3D } from "three";
+import { facing, front } from "../../world/buildings/dimensions";
+import { doorX } from "../../world/buildings/plan";
 import { flights } from "../../world/regions/crown/stairs";
 import { centres } from "../../world/geography/plan";
-import { passageBlocked } from "../../world/chapter";
+import { passageBlocked, practiceSpot } from "../../world/chapter";
 import type { Exploration } from "../../world/exploration";
 import { mushroomPatches, woodlandPacks } from "../../world/habitats";
 import { briars } from "../../world/thicket";
@@ -26,7 +28,7 @@ const icons: Record<string, string> = {
   camp: '<path fill="#e0a256" d="M-19-1-6-24 7-22 18-2 6 0Z"/><path fill="#fff0c8" d="M-19-1-6-24 6 0Z"/><path fill="#80553b" d="M-12-1-6-14 0 0Z"/><path fill="#ee7133" d="M14 1Q6-2 13-8L14-14Q25 0 14 1Z"/>',
   elder:
     trunk +
-    '<path fill="#ffd34c" d="m-8-17 6 3-4 2Zm16 0-6 3 4 2Z"/><path d="M-5-6q5-6 10 0" fill="none"/>',
+    '<path fill="#74ff93" d="m-8-17 6 3-4 2Zm16 0-6 3 4 2Z"/><path d="M-5-6q5-6 10 0" fill="none"/>',
   hollow:
     trunk +
     '<path fill="#42362c" stroke="#e1b274" d="M-7 0Q-8-16 0-16T7 0"/><path fill="#fcdb86" stroke="none" d="M-4 0Q-3-8 0-8T4 0"/>',
@@ -41,7 +43,7 @@ const icons: Record<string, string> = {
     '<path fill="#ffe4b4" d="M-6-14Q-11 2 0 0T6-14Z"/><path fill="#984970" d="M-16-12C-12-34 12-34 16-12Q13-6-16-12Z"/><path stroke="#fff2cc" stroke-linecap="round" stroke-width="5" d="M-8-16h.1M0-22h.1M7-15h.1"/>',
   bee: '<path fill="#ebf9ef" d="M0-12C-30-14-10-38 0-12C10-38 30-14 0-12Z"/><ellipse fill="#ffcb47" cy="-9" rx="10" ry="7"/><path stroke-width="4" d="M-4-15V-3M3-15V-3"/>',
   wolf: '<path fill="#90898a" d="M-13-13-15-28-5-21H5L15-28 13-13 15-8 0 0-15-8Z"/><path fill="#fff2d4" d="M-11-11 0-6 11-11 0 0Z"/><path stroke-width="3" d="M-8-15l4 2m12-2-4 2M-2-6h4"/>',
-  wood: '<path fill="#a57950" d="M-12 0-9-14-17-23-8-19-5-29 0-17 12-24 8-14 13 0Z"/><path stroke="#ffe17d" stroke-width="3" d="M-6-12l4 2m8-2-4 2"/>',
+  wood: '<path fill="#a57950" d="M-12 0-9-14-17-23-8-19-5-29 0-17 12-24 8-14 13 0Z"/><path fill="#170c08" stroke="none" d="M-7-14Q-3-14-1-10Q-6-10-7-14ZM7-14Q3-14 1-10Q6-10 7-14Z"/>',
   shop: house,
   mill:
     '<path fill="#ffe7c5" d="M-9 0-6-21H6L9 0Z"/><path fill="#cc6542" d="M-9-20 0-29 9-20Z"/>' +
@@ -131,7 +133,13 @@ export function fieldInk(svg: SVGSVGElement, scene: Object3D) {
         markup += `<g data-site="王城石階" transform="translate(${x} ${y}) rotate(${(Math.atan2(-vx, vz) * 180) / Math.PI}) scale(${scale})" stroke="#806955" stroke-width=".22"><rect x="${-width / 2}" y="${inner}" width="${width}" height="${outer - inner}" fill="#eddabd"/><path d="${lines}"/></g>`;
       }
     }
-    const draw = (kind: string, x: number, z: number, label = names[kind]) => {
+    const draw = (
+      kind: string,
+      x: number,
+      z: number,
+      label = names[kind],
+      at = [x, z],
+    ) => {
       const { x: u, y: v } = paper(x, z);
       if (u < 0 || u > 1536 || v < 0 || v > 1024) return;
       const habitat = ["bee", "wood", "wolf", "mushroom"].includes(kind);
@@ -160,7 +168,7 @@ export function fieldInk(svg: SVGSVGElement, scene: Object3D) {
       const tx = right ? u + 22 * factor : u - 22 * factor,
         ty = v - (kind === "elder" || kind === "hollow" ? 22 : 8) * factor;
       const start = markup.length;
-      markup += `<g data-site="${label}"><title>${label}</title><g ${faint} transform="translate(${u} ${v}) scale(${factor})" stroke="#533e2b" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">${icons[kind]}</g>`;
+      markup += `<g data-site="${label}" data-at="${at.join(",")}"><title>${label}</title><g ${faint} transform="translate(${u} ${v}) scale(${factor})" stroke="#533e2b" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">${icons[kind]}</g>`;
       if (density >= (small ? 12 : 2.6)) {
         const mid = tx + ((right ? 1 : -1) * label.length * textSize) / 2;
         const free = !labels.some(
@@ -185,13 +193,18 @@ export function fieldInk(svg: SVGSVGElement, scene: Object3D) {
           kind === "elder" && !passageBlocked() ? "hollow" : kind,
           node.position.x,
           node.position.z,
+          undefined,
+          kind === "school" || kind === "target" ? practiceSpot() : undefined,
         );
     }
     if (density >= 5) {
       draw("mill", windmill.x, windmill.z);
       for (const s of shops)
         if (s.kind !== "home" && page?.id !== "home")
-          draw("shop", s.x, s.z, s.label);
+          draw("shop", s.x, s.z, s.label, [
+            s.x + facing(s) * doorX,
+            s.z + facing(s) * (front + 1.5),
+          ]);
     }
     if (density >= 6) {
       for (const [x, z] of mushroomPatches) draw("mushroom", x, z);

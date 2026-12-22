@@ -5,7 +5,8 @@ import { regions, type Region } from "../regions";
 import { bridges } from "../archipelago/bridges";
 import { roadAt, coastGrid, index } from "./field";
 import { shoreGrid } from "./seaMarks";
-import { bounds, landmass, peaks, clearings } from "./plan";
+import { gradeApproaches } from "../regions/crown/approach";
+import { bounds, centres, landmass, peaks, clearings } from "./plan";
 import { seaLevel } from "../regions/lagoon/basin";
 import { shoreWidth, waterDepth, ledgeRise } from "./bathymetry";
 export { shoreWidth };
@@ -147,6 +148,15 @@ for (const sign of [1, -1, 1, -1]) {
       );
     }
 }
+// The broad terrain pass can leave a steep lip where it meets a road.
+// Grade the three approaches last so the ground mesh and stonework agree.
+const [castleX, castleZ] = centres.crown;
+for (let dz = -56; dz <= 56; dz++)
+  for (let dx = -56; dx <= 56; dx++) {
+    const i = index(castleX + dx, castleZ + dz);
+    height[i] = gradeApproaches(dx, dz, height[i]);
+  }
+
 // Sample the same diagonal as the tiled PlaneGeometry, so shoes and terrain
 // coincide even at a sharp crest or on the sloping bed of a river.
 export function surfaceHeight(x: number, z: number) {

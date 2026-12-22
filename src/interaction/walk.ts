@@ -23,6 +23,7 @@ export class AutoWalk {
     others: readonly Vector3[],
     cloud = false,
   ) {
+    if (actor.guard.held) return;
     this.toCloud = cloud;
     this.route =
       actor.onCloud || cloud
@@ -59,7 +60,7 @@ export class AutoWalk {
       if (distance > (last ? 0.035 : 0.16)) {
         // Ease out against the movement controller's existing inertia.
         dir.setLength(
-          Math.min(actor.abilities.walk, distance * (last ? 4 : 8)),
+          Math.min(actor.abilities.run, distance * (last ? 4 : 8)),
         );
         return;
       }

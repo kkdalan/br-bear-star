@@ -1,6 +1,6 @@
 import * as T from "three";
 import { audio } from "../../audio/gameAudio";
-import { group, shape } from "../../core/shapes";
+import { group } from "../../core/shapes";
 import { chapter } from "../../world/chapter";
 import { heightAt } from "../../world/layout";
 import { trials, type Trial } from "../../world/royalRoad";
@@ -43,15 +43,6 @@ function challenger(spec: Trial): EnemySpawn {
         depthWrite: false,
       });
       const zone = group(scene);
-      for (const r of [1, 0.86]) {
-        const w = shape(
-          zone,
-          new T.RingGeometry(reach * r - 0.084, reach * r, 48),
-          halo,
-        );
-        w.rotation.x = -Math.PI / 2;
-        w.castShadow = false;
-      }
       const sparks = new T.InstancedMesh(
         new T.OctahedronGeometry(0.13),
         halo,
@@ -215,25 +206,20 @@ function challenger(spec: Trial): EnemySpawn {
           body.rotation.x = charging ? -0.19 * u : 0.3 * strike;
           if (pounce && charging > 0 && charging < 0.23)
             body.position.y += 0.74 * Math.sin((Math.PI * charging) / 0.23);
-          zone.visible = !!(charging || effect);
+          zone.visible = effect > 0;
           if (!zone.visible) return;
-          halo.opacity = charging ? 0.6 + 0.34 * Math.sin(18 * time) : 1 - u;
-          zone.scale.setScalar(charging ? 1 : 0.92 + 0.23 * u);
+          halo.opacity = 1 - u;
+          zone.scale.setScalar(0.92 + 0.23 * u);
           for (let j = 0; j < sparks.count; j++) {
             const q = j * 2.4 + time * 2.3,
-              r =
-                reach *
-                (charging ? 0.95 : 0.25 + 0.75 * u) *
-                (1 - 0.13 * (j % 3));
+              r = reach * (0.25 + 0.75 * u) * Math.sqrt(((j * 17) % 26) / 26);
             tmp.position.set(
               Math.sin(q) * r,
-              charging
-                ? 0.065 + 0.065 * Math.cos(q * 4)
-                : strike * (0.58 + 0.47 * (j % 4)),
+              strike * (0.58 + 0.47 * (j % 4)),
               Math.cos(q) * r,
             );
             tmp.rotation.set(time, q, 0);
-            tmp.scale.setScalar(charging ? 0.48 : 1.3);
+            tmp.scale.setScalar(1.3);
             tmp.updateMatrix();
             sparks.setMatrixAt(j, tmp.matrix);
           }

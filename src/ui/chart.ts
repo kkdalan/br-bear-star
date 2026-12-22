@@ -59,6 +59,7 @@ export function colourTrail(svg: SVGSVGElement, journal: Journal) {
       );
       for (const k of ["href", "x", "y", "width", "height"] as const)
         icon.setAttribute(k, String(mark[k]));
+      icon.dataset.at = mark.world.join(",");
       if (mark.royal) icon.setAttribute("data-emblem", "pearl");
       if (!drawn) {
         icon.setAttribute("filter", "url(#graphite)");
