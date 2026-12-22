@@ -5,6 +5,8 @@ try {
   const p = await browser.newPage({ viewport: { width: 1100, height: 780 } });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
+  // Isolate synthetic input from any real controller connected to the Mac.
+  await p.route("**/__dual-sense", (route) => route.fulfill({ status: 204 }));
   await p.addInitScript(() => {
     localStorage.setItem(
       "BrBearStar.island.v2",

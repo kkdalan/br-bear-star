@@ -1,5 +1,8 @@
 // Optional, read-only WebHID fallback for the wired Sony DualSense.
+const dualSense = { vendorId: 0x054c, productId: 0x0ce6 };
 type Device = EventTarget & {
+  vendorId: number;
+  productId: number;
   open(): Promise<void>;
   close(): Promise<void>;
   opened: boolean;
@@ -7,6 +10,7 @@ type Device = EventTarget & {
 const hid = (
   navigator as Navigator & {
     hid?: EventTarget & {
+      getDevices(): Promise<Device[]>;
       requestDevice(o: {
         filters: { vendorId: number; productId: number }[];
       }): Promise<Device[]>;
@@ -76,31 +80,89 @@ function receive(e: Event) {
   latest = decodeUSB(data);
   usbMessage = "";
 }
+// Serialize opening and closing so a quick refocus never reuses a closing handle.
+let transfer = Promise.resolve();
+let generation = 0;
+const active = () => !document.hidden && document.hasFocus();
 function release() {
-  device?.removeEventListener("inputreport", receive);
-  if (device?.opened) void device.close().catch(() => {});
-  latest = device = undefined;
+  generation++;
+  const old = device;
+  device = latest = undefined;
+  if (!old) return;
+  old.removeEventListener("inputreport", receive);
+  transfer = transfer
+    .then(async () => {
+      if (old.opened) await old.close();
+    })
+    .catch(() => {});
 }
+function attach(selected: Device) {
+  if (device === selected && selected.opened) return;
+  release();
+  const token = generation;
+  device = selected;
+  transfer = transfer
+    .then(async () => {
+      if (token !== generation) return;
+      if (!selected.opened) await selected.open();
+      if (token !== generation) return;
+      usbMessage = "已開啟 USB，等待按鍵訊號。";
+      selected.addEventListener("inputreport", receive);
+    })
+    .catch((error) => {
+      if (token === generation) {
+        device = undefined;
+        usbMessage =
+          "USB 連線失敗（" +
+          (error instanceof Error ? error.name : "未知錯誤") +
+          "），請按下方按鈕重試。";
+      }
+    });
+  return transfer;
+}
+function matches(d: Device) {
+  return (
+    d.vendorId === dualSense.vendorId && d.productId === dualSense.productId
+  );
+}
+// getDevices only returns devices previously approved for this origin.
+// Only the manual button may open a permission prompt.
+async function restoreUSB() {
+  if (!hid || pending || device || !active()) return;
+  const token = ++generation;
+  try {
+    const selected = (await hid.getDevices()).find(matches);
+    if (selected && token === generation && active() && !pending)
+      await attach(selected);
+  } catch {
+    if (token === generation)
+      usbMessage = "無法查詢已授權的手把，請手動連接 USB。";
+  }
+}
+hid?.addEventListener("connect", (e) => {
+  if (matches((e as Event & { device: Device }).device)) void restoreUSB();
+});
 hid?.addEventListener("disconnect", (e) => {
-  if (device && device === (e as Event & { device: Device }).device) {
+  if (device === (e as Event & { device: Device }).device) {
     release();
-    usbMessage = "USB 已中斷，請重新連接。";
+    usbMessage = "USB 已中斷，插回後會自動重連。";
   }
 });
 window.addEventListener("pagehide", release);
+window.addEventListener("pageshow", restoreUSB);
+window.addEventListener("blur", release);
+window.addEventListener("focus", restoreUSB);
+document.addEventListener("visibilitychange", () =>
+  document.hidden ? release() : void restoreUSB(),
+);
+void restoreUSB();
+
 export async function connectUSB() {
   if (!hid || pending) return;
   pending = true;
   try {
-    const [selected] = await hid.requestDevice({
-      filters: [{ vendorId: 0x054c, productId: 0x0ce6 }],
-    });
-    if (!selected) return;
-    if (device !== selected) release();
-    if (!selected.opened) await selected.open();
-    device = selected;
-    usbMessage = "已開啟 USB，等待按鍵訊號。";
-    device.addEventListener("inputreport", receive);
+    const [selected] = await hid.requestDevice({ filters: [dualSense] });
+    if (selected) await attach(selected);
   } catch (e) {
     usbMessage =
       "USB 連線失敗（" + (e instanceof Error ? e.name : "未知錯誤") + "）";

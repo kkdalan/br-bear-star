@@ -1,3 +1,4 @@
+import { macPad } from "./macPad";
 import { usbPad } from "./dualSenseUsb";
 import type { Actor } from "../characters/controller";
 import type { rifleScope } from "../combat/ranged/aiming";
@@ -41,7 +42,7 @@ syncPadWindow();
 export function readPad() {
   padError = "";
   if (!padFocused()) return undefined;
-  const wired = usbPad();
+  const wired = usbPad() ?? macPad();
   if (wired) return wired;
   if (!window.isSecureContext) {
     padError = "請改用 HTTPS，或在遊戲主機用 http://127.0.0.1:5173/ 開啟。";
