@@ -7,6 +7,7 @@ import { growTree } from "../../botany/canopy";
 import { textures } from "../../../render/surfaces";
 import { heightAt } from "../../layout";
 import { yard } from "../../royalRoad";
+import { speedLines } from "./speedLines";
 import { moonrise } from "./moonrise";
 import { carrotVolley } from "./carrots";
 import type { swarm } from "./swarm";
@@ -17,7 +18,11 @@ const left = new V(-4.61, 4.142, -3.46),
   right = new V(4.61, 4.142, -3.46);
 const perch = new V(-4.26, 9.296, -2.35),
   moonEye = new V(-0.94, 1.53, 7.05);
-export const rescueEnd = 24.05;
+// Compress only the airborne volley. Keep the two close-ups and the
+// dialogue at their original pace.
+const volleyGain = 1.5;
+export const rescueEnd = 24.05 - volleyGain;
+const vanishAt = 18.31;
 
 // Each two-second approach consumes a quarter second of action. Integrate a
 // linear speed ramp at each end so dropped frames cannot move the impact.
@@ -31,7 +36,11 @@ export function rescueTime(elapsed: number) {
     if (x < 2 + r) return 2 - (2 + r - x) ** 2 / (4 * r);
     return 2;
   }
-  return elapsed - 0.875 * (stretch(0.75) + stretch(4.5));
+  return (
+    elapsed -
+    0.875 * (stretch(0.75) + stretch(4.5)) +
+    volleyGain * rise(elapsed, 9.2, 15.32)
+  );
 }
 function buildRescue() {
   const stage = new T.Group();
@@ -39,6 +48,7 @@ function buildRescue() {
   stage.add(bunny.root);
   bunny.root.rotation.order = "YXZ";
   const moon = moonrise(stage, perch, moonEye);
+  const wind = speedLines(stage);
   // Backlight the final silhouette, leaving a thin silver edge.
   const outline = new T.ShaderMaterial({
     vertexShader: `varying float edge;
@@ -144,15 +154,28 @@ function buildRescue() {
     branches.finish();
   }
   const roof = new V(1, 5.119 + floor(2, -10), -9.84);
-  const hops: [number, number, T.Vector3, T.Vector3, number][] = [
-    [0.59, 1.98, left, right, 3.3],
-    [5.44, 6.68, right, roof, 2.84],
-    [7.12, 8.37, roof, left, 2.61],
-    [8.42, 9.96, left, right, 3.55],
-    [10.54, 11.72, right, roof, 2.47],
-    [11.88, 13.16, roof, perch, 2.36],
-    [18.31, 19.27, perch, new V(-7.2, 18.98, -5.9), 1.02],
+  // Last field shifts the apex. A late turn over the roof is followed by
+  // a quick cut across the yard, then a longer arch above the party.
+  type Hop = [number, number, T.Vector3, T.Vector3, number, number];
+  const hops: Hop[] = [
+    [0.59, 1.98, left, right, 3.3, 0],
+    [5.44, 6.68, right, roof, 2.84, -0.16],
+    [7.12, 8.37, roof, left, 2.61, 0.126],
+    [8.42, 9.96, left, right, 3.55, -0.035],
+    [10.54, 11.72, right, roof, 2.47, 0.095],
+    [11.88, 13.16, roof, perch, 2.36, -0.062],
   ];
+  function leap(out: T.Vector3, hop: Hop, age: number) {
+    const [start, end, from, to, height, skew] = hop;
+    const phase = Math.min(1, age / (end - start));
+    // Fast push-off, hang for the throw, then accelerate into the landing.
+    const x = 2 * (phase + skew * 4 * phase * (1 - phase)) - 1;
+    const u = 0.5 + 0.5 * x * (0.235 + 0.765 * x * x);
+    const air = 4 * u * (1 - u);
+    out.lerpVectors(from, to, u);
+    out.y += height * air;
+    return air;
+  }
   const pos = bunny.root.position;
   const focus = new V();
   function tick(
@@ -165,7 +188,9 @@ function buildRescue() {
       spin = 0,
       bank = 0;
     pos.copy(left);
-    for (const [start, end, from, to, height] of hops) {
+    wind.clear();
+    for (const hop of hops) {
+      const [start, end, from, to, , skew] = hop;
       if (t >= start && t - dt < start) audio.swing(0, 1);
       crouch +=
         rise(t, start - 0.23, start - 0.065) *
@@ -173,13 +198,24 @@ function buildRescue() {
         rise(t, end - 0.07, end + 0.052) *
           (1 - rise(t, end + 0.052, end + 0.28));
       if (t < start) break;
-      const u = Math.min(1, (t - start) / (end - start));
-      air = 4 * u * (1 - u);
-      pos.lerpVectors(from, to, u);
-      pos.y += height * air;
-      bank = Math.sign(to.x - from.x) * air;
-      spin = Math.sign(to.x - from.x) * Math.PI * 2 * rise(u, 0.07, 0.93);
+      const age = t - start,
+        duration = end - start;
+      air = leap(pos, hop, age);
+      const direction = Math.sign(to.x - from.x);
+      bank = direction * air;
+      // Finish the tighter turns before releasing the mid-air shots.
+      spin =
+        direction *
+        2 *
+        Math.PI *
+        rise(age / duration, 0.052, skew > 0 ? 0.478 : 0.766);
+      if (t < end && start >= 5.44)
+        wind.dash(age, duration, (out, a) => leap(out, hop, a));
     }
+    const exitAge = t - vanishAt;
+    if (exitAge >= 0 && exitAge < dt) audio.swing(0, 1);
+    crouch += rise(exitAge, -0.16, -0.022);
+    wind.vanish(exitAge, perch);
     const silhouette = t >= 11.88;
     if (hidden !== silhouette) {
       bunny.root.traverse((mesh) => {
@@ -192,8 +228,8 @@ function buildRescue() {
     }
     // Until the second explosion only show the missiles. The rig still
     // moves between launch sites, even while out of the shot.
-    bunny.root.visible = t >= 5.04 && t < 19.25;
-    moon.update(t);
+    bunny.root.visible = t >= 5.04 && exitAge < 0;
+    moon.update(t, exitAge);
     bunny.root.rotation.y =
       Math.atan2(-pos.x, -pos.z) + spin - 0.22 * rise(t, 13.16, 13.7);
     const cast = volley.cast(t);
@@ -225,9 +261,9 @@ function buildRescue() {
       const kick = rise(age, 2.72, 3.21);
       const zoom = push - 0.54 * kick;
       const follow = 1 - rise(age, 2.55, 2.8);
-      const approach = rise(age, 0.18, 0.69);
+      const approach = rise(age, 0.24, 0.69);
       look.copy(shot.to);
-      if (age < 0.18) look.set(second ? -5.7 : 1.2, 0.6, second ? -0.47 : 4.28);
+      if (age < 0.24) look.set(second ? -5.7 : 1.2, 0.6, second ? -0.47 : 4.28);
       if (approach < 1)
         look.lerp(second ? right : left, (1 - approach) * 0.405);
       if (follow > 0 && approach > 0)
@@ -271,16 +307,22 @@ function buildRescue() {
       look.y += 1.354;
       cam.fov = 29 + 7 * n;
     } else if (t < 11.88) {
-      const n = rise(t, 5.04, 11.88);
-      eye.set(3.85 - 7.05 * n, 4.13 + 1.16 * n, 5.25);
-      // Open out for the long spinning leap across the courtyard.
-      const wide = rise(t, 7.92, 8.88) * (1 - rise(t, 9.89, 10.82));
-      look.set(
-        pos.x * (0.82 - 0.43 * wide),
-        1.05 + pos.y * (0.72 - 0.105 * wide),
-        pos.z * 0.73,
+      // Let the rabbit cross the frame. Pull back as the barrage sweeps
+      // from the far wall to the scorpions on the near side of the yard.
+      const n = rise(t, 5.7, 11.88);
+      const pull = rise(t, 5.7, 6.18);
+      const wide = rise(t, 8.04, 9.07);
+      eye.set(
+        3.25 - 6.1 * n,
+        5.4 + 2.15 * pull + 2.35 * wide,
+        5.7 + 2.35 * pull + 4.41 * wide,
       );
-      cam.fov = 46 + 14 * wide;
+      look.set(
+        pos.x * (0.46 - 0.25 * wide),
+        1.08 + pos.y * (0.66 - 0.434 * pull) + pull * 1.97,
+        -3.68 + wide * 2.86,
+      );
+      cam.fov = 47 + 6 * pull + 4 * wide;
     } else if (t < 13.32) {
       eye.set(2.1, 8.1, 8.9);
       look.set(-1, 0.84, -1);
@@ -294,8 +336,13 @@ function buildRescue() {
       eye.copy(moonEye);
       const n = rise(t, 13.32, 17.08);
       look.copy(perch);
-      look.y += 0.9 + 0.32 * n + 1.51 * rise(t, 18.35, 19.24);
-      cam.fov = 31 - 7 * n + 5 * rise(t, 18.32, 19.22);
+      const kick = t - vanishAt;
+      look.y +=
+        0.9 +
+        0.32 * n +
+        0.34 * rise(kick, 0, 0.12) -
+        0.23 * rise(kick, 0.12, 0.46);
+      cam.fov = 31 - 7 * n + 2.7 * rise(kick, 0, 0.14);
     }
   }
   return { stage, tick, frame };
@@ -307,7 +354,8 @@ export function rescueScene(arena: T.Group) {
   arena.add(scene.stage);
   return scene;
 }
-export function rescueLine(t: number, name: string) {
+export function rescueLine(elapsed: number, name: string) {
+  const t = elapsed + volleyGain;
   if (t < 17.41) return "";
   if (t < 20.58) return "「你們沒事吧？小心點！」";
   if (t < 22.15) return name + "　「你是誰？」";

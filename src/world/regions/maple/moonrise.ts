@@ -75,13 +75,12 @@ export function moonrise(stage: T.Group, perch: T.Vector3, eye: T.Vector3) {
   for (let i = 0; i < 10; i++)
     leaves.setColorAt(i, new T.Color([0x983726, 0x692437, 0xc06532][i % 3]));
   stage.add(leaves);
-  function update(t: number) {
+  function update(t: number, u: number) {
     moon.visible = t >= 13.32 && (t < 17.08 || t >= 18.08);
-    leaves.visible = t >= 18.31;
+    leaves.visible = u >= 0;
     if (!leaves.visible) return;
-    const u = t - 18.31;
     for (let i = 0; i < 10; i++) {
-      const lift = 1 - Math.exp(-4 * u);
+      const lift = 1 - Math.exp(-7.5 * u);
       pivot.position.copy(perch);
       pivot.position.x += Math.sin(i * 13.7) * lift * 1.1 + u * 0.27;
       pivot.position.y += lift * (0.45 + (2.18 * (i % 4)) / 3) - u * u * 0.57;

@@ -88,16 +88,16 @@ function carrot() {
 
 // Launch and impact times use the slowed action clock, shared by the whole cast.
 const launches = [
-  [0.12, 1, 0],
-  [0.26, 1.14, 9],
-  [2.12, 3, 7],
-  [2.24, 3.12, 8],
-  [5.5, 6.43, 6],
-  [6.56, 7.44, 5],
-  [7.21, 8.12, 3],
-  [8.48, 9.28, 1],
-  [9.86, 10.78, 2],
-  [10.64, 11.63, 4],
+  [0.24, 1, 0],
+  [0.35, 1.14, 9],
+  [2.24, 3, 7],
+  [2.36, 3.12, 8],
+  [5.5, 6.13, 6],
+  [6.32, 6.84, 5],
+  [7.59, 8.18, 3],
+  [8.64, 9.16, 1],
+  [9.45, 10.07, 2],
+  [11.04, 11.58, 4],
 ];
 const tipLength = 0.56,
   shellDepth = 0.3;
@@ -108,24 +108,19 @@ export function carrotVolley(arena: T.Group, emitter: T.Object3D) {
     const root = model.clone();
     arena.add(root);
     root.userData.target = target;
+    // A tapered tube stays readable when the camera sees the arc edge-on.
+    const slices = 12,
+      sides = 6;
     const tail = new T.Mesh(
-      new T.BufferGeometry().setAttribute(
-        "position",
-        new T.BufferAttribute(new Float32Array(22 * 3), 3),
-      ),
+      new T.CylinderGeometry(1, 0, 1, sides, slices, true),
       new T.MeshBasicMaterial({
         transparent: true,
-        side: T.DoubleSide,
-        color: 0xffba52,
-        opacity: 0.64,
+        color: 0xffb546,
+        opacity: i < 4 ? 0.61 : 0.91,
         blending: T.AdditiveBlending,
         depthWrite: false,
       }),
     );
-    const indices = [];
-    for (let k = 0; k < 20; k += 2)
-      indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
-    tail.geometry.setIndex(indices);
     tail.frustumCulled = false;
     arena.add(tail);
     const from = new V(),
@@ -133,7 +128,8 @@ export function carrotVolley(arena: T.Group, emitter: T.Object3D) {
       strike = new V();
     const p = new V(),
       axis = new V(),
-      side = new V();
+      side = new V(),
+      up = new V();
     // Fade the bend before contact so the final tangent is aimed at the shell.
     function path(u: number) {
       const arc = 6.75 * u * (1 - u) ** 2;
@@ -141,9 +137,16 @@ export function carrotVolley(arena: T.Group, emitter: T.Object3D) {
       p.y += arc * (i < 4 ? 1.66 : 0.95 * T.MathUtils.smoothstep(u, 0, 0.31));
       return p.addScaledVector(side, arc * (i % 2 ? -1.72 : 1.43));
     }
-    function fly(u: number) {
+    // Burst out, bend across the frame, then drive the tip into the shell.
+    // The opening close-ups already have their own slow-motion ramp.
+    function progress(f: number) {
+      return i < 4 ? f : f + f * (1 - f) * (0.78 - 1.97 * f);
+    }
+    function fly(phase: number) {
+      const u = progress(phase);
       axis.subVectors(to, from).normalize();
       side.set(-axis.z, 0, axis.x).normalize();
+      up.crossVectors(axis, side);
       // Root is the pivot, 56 cm behind the tip. Contact is on the near side of the shell.
       strike.copy(to).addScaledVector(axis, -tipLength - shellDepth);
       root.position.copy(path(u));
@@ -152,22 +155,22 @@ export function carrotVolley(arena: T.Group, emitter: T.Object3D) {
       root.quaternion.setFromUnitVectors(nose, axis);
       root.rotateY((i % 2 ? -1 : 1) * u * 4 * Math.PI);
       const points = tail.geometry.attributes.position;
-      for (let j = 0; j <= 10; j++) {
-        const age = Math.max(0, u - j * 0.017);
-        const v = path(age);
-        const w = 0.049 * (1 - j / 10) * root.scale.x;
-        points.setXYZ(
-          2 * j,
-          v.x - w * side.x,
-          v.y - w * 0.48,
-          v.z - w * side.z,
-        );
-        points.setXYZ(
-          2 * j + 1,
-          v.x + w * side.x,
-          v.y + w * 0.48,
-          v.z + w * side.z,
-        );
+      for (let j = 0; j <= slices; j++) {
+        const f = j / slices;
+        const age = Math.max(0, phase - f * (i < 4 ? 0.17 : 0.325));
+        const v = path(progress(age));
+        const w = (i < 4 ? 0.042 : 0.081) * (1 - f) * root.scale.x;
+        for (let k = 0; k <= sides; k++) {
+          const angle = (k * 2 * Math.PI) / sides;
+          const a = w * Math.cos(angle),
+            b = w * Math.sin(angle);
+          points.setXYZ(
+            j * (sides + 1) + k,
+            v.x + a * side.x + b * up.x,
+            v.y + b * up.y,
+            v.z + a * side.z + b * up.z,
+          );
+        }
       }
       points.needsUpdate = true;
     }

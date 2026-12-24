@@ -15,7 +15,7 @@ const memories = [
   { step: 18, time: 1.32, title: "從天而降的紅蘿蔔" },
   { step: 18, time: 6.56, title: "爆開的火光" },
   { step: 18, time: 9.27, title: "屋簷上的黑影" },
-  { step: 18, time: 19.97, title: "楓樹上的兔子" },
+  { step: 18, time: 18.47, title: "楓樹上的兔子" },
 ];
 const postcard = import.meta.glob<string>("./postcards/portal/maple.jpg", {
   eager: true,

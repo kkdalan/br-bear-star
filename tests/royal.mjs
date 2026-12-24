@@ -330,9 +330,10 @@ try {
   const [high, turnYaw] = await rabbit();
   assert(high > perched + 1 && Math.abs(turnYaw - startYaw) > 1.3);
   assert((await countVisible("黑甲毒蠍")) < 10);
-  await atNight(18, 12.54);
+  await atNight(18, 12.18);
+  assert.equal(await countVisible("飛躍風切線"), 1);
   await shot("crossing");
-  await atNight(18, 18.86);
+  await atNight(18, 17.36);
   assert.equal(await countVisible("黑甲毒蠍"), 0);
   assert.equal(await countVisible("楓梢滿月"), 1);
   assert((await rabbit())[0] > perched + 4);
@@ -342,16 +343,21 @@ try {
   );
   await together();
   await shot("rescue");
-  await atNight(18, 21.07);
+  await atNight(18, 19.57);
   assert.match(
     await page.locator(".night-raid .story-caption").textContent(),
     /你是誰？/,
   );
   await shot("who");
-  await atNight(18, 21.98);
-  assert((await rabbit())[0] > 10);
+  await atNight(18, 20.12);
+  assert.equal(await countVisible("楓影忍兔"), 1);
+  assert.equal(await countVisible("月下瞬身線"), 0);
+  await atNight(18, 20.36);
+  assert.equal(await countVisible("楓影忍兔"), 0);
+  assert.equal(await countVisible("月下瞬身線"), 1);
   await shot("gone");
-  await atNight(18, 23.15);
+  await atNight(18, 20.74);
+  assert.equal(await countVisible("月下瞬身線"), 0);
   assert.equal(await countVisible("楓影忍兔"), 0);
   assert.equal(await countVisible("楓梢滿月"), 1);
   await shot("after");
