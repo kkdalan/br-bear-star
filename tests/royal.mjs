@@ -193,22 +193,46 @@ try {
   await shot("guest");
   await atNight(15, 4.72);
   await shot("scorpion");
-  await atNight(15, 6.45);
+  await atNight(15, 7.54);
+  assert(
+    await page.evaluate(
+      () =>
+        game.actors.every((a) => a.pose.recline > 0.98) && !game.night.playing,
+    ),
+  );
+  await shot("surround");
+  await atNight(15, 9.02);
+  assert(
+    await page.evaluate(
+      () =>
+        game.actors.some((a) => a.pose.recline < 0.1) &&
+        game.actors.some((a) => a.pose.recline > 0.95),
+    ),
+  );
+  await atNight(15, 10.42);
   await shot("wake");
-  await atNight(15, 8.84);
-  await shot("venom");
+  await atNight(15, 12.79);
+  assert(
+    await page.evaluate(
+      () =>
+        game.actors.every((a) => a.pose.recline === 0 && a.vitals.hp === 100) &&
+        !game.night.playing,
+    ),
+  );
+  await atNight(15, 17.31);
   await page.keyboard.press("x");
+  await shot("venom");
   await page.waitForFunction(
     () =>
       document.querySelector(".night-raid output").textContent === "反擊成功",
   );
-  await atNight(15, 9.97);
+  await atNight(15, 18.37);
   await page.keyboard.press("z");
   await page.waitForFunction(
     () => document.querySelector(".night-raid output").textContent === "閃過了",
   );
   await page.keyboard.down("c");
-  await atNight(15, 13.5);
+  await atNight(15, 21.93);
   assert.equal(await state(), 15);
   assert(
     await page.evaluate(
@@ -233,17 +257,104 @@ try {
   );
   await atNight(17, 2.97);
   await shot("crossfire");
-  await atNight(18, 2.7);
+  await atNight(18, 0.79);
   await page.keyboard.up("c");
-  assert(
-    await page.evaluate(() =>
+  const countVisible = (name) =>
+    page.evaluate((name) => {
+      let n = 0;
       game.actors[0].model.root.parent
-        .getObjectByName("月光結界")
-        ?.children.some((o) => o.isPointLight && o.intensity >= 32),
-    ),
+        .getObjectByName("聽楓宿・毒蠍夜襲")
+        .traverseVisible((o) => {
+          if (o.name === name) n++;
+        });
+      return n;
+    }, name);
+  const missile = () =>
+    page.evaluate(() => {
+      const arena =
+        game.actors[0].model.root.parent.getObjectByName("聽楓宿・毒蠍夜襲");
+      const targets = arena.children.filter((o) => o.name === "黑甲毒蠍");
+      let result;
+      arena.traverseVisible((o) => {
+        if (o.name !== "紅蘿蔔炸彈" || result) return;
+        const to = targets[o.userData.target].position.clone();
+        to.y += 0.59;
+        const axis = o.position
+          .clone()
+          .set(0, -1, 0)
+          .applyQuaternion(o.quaternion);
+        const offset = to.sub(o.position);
+        result = {
+          distance: offset.length(),
+          alignment: axis.dot(offset.normalize()),
+          fov: game.night.camera.fov,
+        };
+      });
+      return result;
+    });
+  for (const [start, label] of [
+    [0, "carrots"],
+    [3.75, "reverse"],
+  ]) {
+    await atNight(18, start + 0.88);
+    assert.equal(await countVisible("紅蘿蔔炸彈"), 2);
+    assert.equal(await countVisible("楓影忍兔"), 0);
+    const far = await missile();
+    await shot(label);
+    await atNight(18, start + 2.32);
+    const near = await missile();
+    assert(near.alignment > 0.999 && far.alignment > 0.999);
+    assert(near.distance < far.distance && near.fov < far.fov - 10);
+    await shot(label + "-close");
+    await atNight(18, start + 2.79);
+    await shot(label + "-impact");
+    await atNight(18, start + 3.15);
+    assert.equal(await countVisible("紅蘿蔔炸彈"), 0);
+  }
+  await atNight(18, 7.82);
+  await shot("look");
+  const rabbit = () =>
+    page.evaluate(() => {
+      const bunny =
+        game.actors[0].model.root.parent.getObjectByName("楓影忍兔");
+      return [bunny.position.y, bunny.rotation.y];
+    });
+  await atNight(18, 8.84);
+  assert.equal(await countVisible("楓影忍兔"), 1);
+  const [perched, startYaw] = await rabbit();
+  await shot("launch");
+  await atNight(18, 9.1);
+  assert.equal(await countVisible("紅蘿蔔炸彈"), 1);
+  await shot("leap");
+  await atNight(18, 9.54);
+  const [high, turnYaw] = await rabbit();
+  assert(high > perched + 1 && Math.abs(turnYaw - startYaw) > 1.3);
+  assert((await countVisible("黑甲毒蠍")) < 10);
+  await atNight(18, 12.54);
+  await shot("crossing");
+  await atNight(18, 18.86);
+  assert.equal(await countVisible("黑甲毒蠍"), 0);
+  assert.equal(await countVisible("楓梢滿月"), 1);
+  assert((await rabbit())[0] > perched + 4);
+  assert.equal(
+    await page.locator(".night-raid .story-caption").textContent(),
+    "「你們沒事吧？小心點！」",
   );
   await together();
   await shot("rescue");
+  await atNight(18, 21.07);
+  assert.match(
+    await page.locator(".night-raid .story-caption").textContent(),
+    /你是誰？/,
+  );
+  await shot("who");
+  await atNight(18, 21.98);
+  assert((await rabbit())[0] > 10);
+  await shot("gone");
+  await atNight(18, 23.15);
+  assert.equal(await countVisible("楓影忍兔"), 0);
+  assert.equal(await countVisible("楓梢滿月"), 1);
+  await shot("after");
   await step(19);
   await wait(800);
   await shot("dawn");
@@ -274,7 +385,7 @@ try {
       JSON.parse(localStorage.getItem("BrBearStar.mapleAlbum")),
     ).map((value) => value.length),
   );
-  assert.equal(prints.length, 9);
+  assert.equal(prints.length, 12);
   assert(prints.every((size) => size > 12000));
   await shot("album");
   await page.keyboard.press("Tab");

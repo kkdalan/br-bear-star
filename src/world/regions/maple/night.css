@@ -112,3 +112,5 @@ body.maple-raid #vitals [data-vital="sp"],
     top: 33%;
   }
 }
+
+.night-raid .story-caption {bottom: 5%;}

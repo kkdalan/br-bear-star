@@ -12,11 +12,13 @@ import type { SkyUniforms } from "../../environment/lighting";
 // follow the sight line so the player can never run into a cloud on a mountain.
 export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
   const elapsed = { value: 0 };
+  const showMoon = { value: true };
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
     uniforms: {
       elapsed,
+      showMoon,
       constellations,
       starReveal,
       gateSlope: { value: gateSlope },
@@ -37,6 +39,7 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
       `
       varying vec3 ray;
       uniform float elapsed, starReveal;
+      uniform bool showMoon;
       uniform vec2 gateSlope;
       uniform vec3 sunDirection, moonDirection;
       uniform vec3 horizonColor, skyColor, topColor;
@@ -50,7 +53,7 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
         vec3 d=normalize(ray);
         float h=max(d.y,0.);
         float sun=max(dot(d,sunDirection),0.);
-        float moon=max(dot(d,moonDirection),0.);
+        float moon=showMoon ? max(dot(d,moonDirection),0.) : 0.;
         float day=1.-darkness;
         float lowSun=1.-smoothstep(.015,.56,sunDirection.y);
         vec3 base=mix(horizonColor,skyColor,smoothstep(-.025,.226,h));
@@ -131,6 +134,9 @@ export function daylight(scene: T.Scene, skyLight: SkyUniforms) {
       }`,
   });
   const sky = new T.Mesh(new T.SphereGeometry(1, 32, 20), material);
+  sky.onBeforeRender = (_renderer, _scene, camera) => {
+    showMoon.value = !camera.userData.lunarCloseUp;
+  };
   sky.frustumCulled = false;
   sky.renderOrder = 10;
   scene.add(sky);

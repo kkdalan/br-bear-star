@@ -11,6 +11,10 @@ export function groom(
   face:
     | boolean
     | "puppy"
+    | "bunny"
+    | "bunnyEar"
+    | "bunnyCream"
+    | "pom"
     | { y: number; width: number; height: number } = false,
 ) {
   const geo = mesh.geometry,
@@ -38,7 +42,14 @@ export function groom(
   const pos = new Float32Array(count * size * 3),
     normals = new Float32Array(pos.length),
     uvs = new Float32Array(count * size * 2);
-  const growth = new Float32Array(pos.length);
+  // Only the playable plush characters use the growing-coat morph.
+  const growth =
+    face === "bunny" ||
+    face === "bunnyEar" ||
+    face === "bunnyCream" ||
+    face === "pom"
+      ? undefined
+      : new Float32Array(pos.length);
   const triangles = new Uint32Array(count * (size - 2) * 3);
   const root = new T.Vector3(),
     n = new T.Vector3(),
@@ -81,16 +92,48 @@ export function groom(
     // Brush the kitten's fur out from the nose. Adjacent teddy fibers curl together.
     const whirl =
       Math.sin(24 * x + 7 * Math.sin(9 * y)) + Math.cos(21 * z + 15 * y);
-    const direction = curly
-      ? whirl * 2.7 + random() * 0.82
-      : Math.atan2(x * 1.8, -0.9 - y) + 0.16 * whirl + 0.32 * (random() - 0.5);
+    const rabbit = face === "bunny";
+    const cream = face === "bunnyCream" || face === "pom";
+    const ear = face === "bunnyEar";
+    let direction: number;
+    if (ear) direction = 0.084 * whirl + 0.11 * (random() - 0.5);
+    else if (face === "pom")
+      direction = Math.atan2(x * n.z, y - 0.16) + 0.06 * whirl;
+    else if (rabbit)
+      direction =
+        z < 0.15
+          ? Math.atan2(-x, y - 0.574) + 0.1 * whirl + 0.17 * (random() - 0.5)
+          : Math.atan2(x * 1.47, y + 0.18 - 0.62 * Math.abs(x)) +
+            0.065 * whirl +
+            0.22 * (random() - 0.5);
+    else
+      direction = curly
+        ? whirl * 2.7 + random() * 0.82
+        : Math.atan2(x * 1.8, -0.9 - y) +
+          0.16 * whirl +
+          0.32 * (random() - 0.5);
     dir
       .copy(t)
       .multiplyScalar(Math.sin(direction))
       .addScaledVector(up, Math.cos(direction));
+    if (ear) {
+      // Follow the turn at the tip of the folded ear, on both sides.
+      const angle =
+        x < 0
+          ? -0.339
+          : 0.23 + 2.22 * T.MathUtils.smoothstep(texX, 0.405, 0.817);
+      dir.set(Math.sin(angle), Math.cos(angle), 0.1);
+      dir
+        .addScaledVector(n, -n.dot(dir))
+        .normalize()
+        .applyAxisAngle(n, direction);
+    }
     across.crossVectors(dir, n);
     const clear =
       face &&
+      !rabbit &&
+      !ear &&
+      !cream &&
       z > 0.55 &&
       (Math.hypot(Math.abs(x) - 0.38, y - (curly ? 0.1 : -0.14)) <
         (curly ? 0.144 : 0.31) ||
@@ -116,12 +159,29 @@ export function groom(
               1.52,
             )
           : 1;
-    const trim = typeof face === "object" ? muzzle : 0.12 + 0.88 * muzzle;
+    const trim =
+      rabbit && z > 0.15
+        ? 0.18 +
+          0.82 *
+            T.MathUtils.smoothstep(
+              Math.min(
+                Math.hypot(Math.abs(x) - 0.425, y - 0.127),
+                Math.hypot(x * 0.78, (y + 0.225) * 0.72),
+              ),
+              0.085,
+              0.22,
+            )
+        : typeof face === "object"
+          ? muzzle
+          : 0.12 + 0.88 * muzzle;
     const len =
       length * (0.61 + 0.68 * random()) * (clear ? Math.min(0.23, trim) : trim);
     const width =
-      length * trim * (curly ? 0.15 : 0.086) * (0.65 + 0.62 * random());
-    const tilt = (random() - 0.5) * 0.6;
+      length *
+      trim *
+      (rabbit || ear ? 0.026 : cream ? 0.047 : curly ? 0.15 : 0.086) *
+      (0.65 + 0.62 * random());
+    const tilt = (random() - 0.5) * (rabbit || ear ? 0.404 : 0.6);
     const brow =
       face && z > 0.48
         ? T.MathUtils.smoothstep(
@@ -156,7 +216,7 @@ export function groom(
           .toArray(pos, j * 3);
         lighting.toArray(normals, j * 3);
         // Keep the roots fixed and protect the eye sockets and embroidered features.
-        if (!clear && length > 0.019) {
+        if (growth && !clear && length > 0.019) {
           const extra =
             f *
             brow *
@@ -169,8 +229,11 @@ export function groom(
           a.y -= extra * f * (face ? 0.29 : 0.59);
           a.toArray(growth, j * 3);
         }
-        uvs[j * 2] = texX;
-        uvs[j * 2 + 1] = texY;
+        // Preserve both ear UVs under the pile. Pack the per-strand tint
+        // into whole bands beyond the ear's original [0, 1.38] range.
+        uvs[j * 2] = rabbit || cream ? 1 + v : ear ? 2 + texX : texX;
+        uvs[j * 2 + 1] =
+          rabbit || cream ? f : ear ? texY + 2 * Math.floor(v * 9) : texY;
         j++;
         if (h === steps) break;
       }
@@ -187,8 +250,10 @@ export function groom(
   strands.setAttribute("normal", new T.BufferAttribute(normals, 3));
   strands.setAttribute("uv", new T.BufferAttribute(uvs, 2));
   strands.setIndex(new T.BufferAttribute(triangles, 1));
-  strands.morphTargetsRelative = true;
-  strands.morphAttributes.position = [new T.BufferAttribute(growth, 3)];
+  if (growth) {
+    strands.morphTargetsRelative = true;
+    strands.morphAttributes.position = [new T.BufferAttribute(growth, 3)];
+  }
   const fibers = new T.Mesh(strands, mesh.material);
   fibers.name = "plush-pile";
   fibers.receiveShadow = true;

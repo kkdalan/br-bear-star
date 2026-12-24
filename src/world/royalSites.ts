@@ -216,36 +216,6 @@ export function royalSites(scene: T.Scene) {
     sightline: true,
     volumes: [new T.Box3().setFromObject(inn)],
   };
-  const protection = group(scene);
-  protection.name = "月光結界";
-  const light = new T.PointLight(0xa4edff, 0, 10);
-  light.position.y = 2.3;
-  protection.add(light);
-  const moon = new T.MeshBasicMaterial({
-    color: 0xb7faff,
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const dome = shape(
-    protection,
-    new T.SphereGeometry(1, 48, 24, 0, pi * 2, 0, pi / 2),
-    moon,
-  );
-  dome.castShadow = false;
-  const rim = new T.MeshBasicMaterial({ color: 0xfff0ac });
-  const seal = shape(
-    protection,
-    new T.TorusGeometry(1, 0.023, 8, 72),
-    rim,
-    0,
-    0.12,
-  );
-  seal.rotation.x = pi / 2;
-  const glitter = new T.InstancedMesh(new T.OctahedronGeometry(0.062), rim, 84);
-  protection.add(glitter);
-  const pivot = new T.Object3D();
-  protection.visible = false;
   function animate(
     time: number,
     p: T.Vector3,
@@ -287,29 +257,6 @@ export function royalSites(scene: T.Scene) {
     }
     paper.emissiveIntensity = night ? 1.27 + 0.25 * Math.sin(time * 5) : 0.31;
     lampLight.visible = moonLight.visible = night;
-    protection.visible = surface && chapter.step === 18;
-    if (!protection.visible) return;
-    protection.position.copy(p);
-    const rise = T.MathUtils.smoothstep(elapsed, 1.7, 2.46),
-      fade = T.MathUtils.smoothstep(elapsed, 4, 5.3);
-    const r = (0.001 + rise * 3.24) * (1 - fade);
-    light.intensity = rise * (1 - fade) * 36;
-    dome.scale.setScalar(r);
-    moon.opacity = 0.44 * (1 - rise * 0.67);
-    seal.scale.setScalar(r);
-    for (let j = 0; j < glitter.count; j++) {
-      const a = j * 2.4 + time,
-        radius = r * (0.68 + 0.052 * (j % 11));
-      pivot.position.set(
-        radius * Math.cos(a),
-        ((j * 0.073 + time * 0.39) % 1) * 4,
-        radius * Math.sin(a),
-      );
-      pivot.scale.setScalar(r * 0.32);
-      pivot.updateMatrix();
-      glitter.setMatrixAt(j, pivot.matrix);
-    }
-    glitter.instanceMatrix.needsUpdate = true;
   }
   return { animate, scenery: [inn] };
 }

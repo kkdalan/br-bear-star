@@ -333,10 +333,13 @@ export function guestRoom(owners: string[]) {
     },
   };
 }
+export const wakeAt = (bed: number) => 8.4 + [0.39, 0, 0.87][bed];
+export const standAt = (bed: number) => 13.74 + bed * 0.22;
+export const wakeEnd = 16.3;
 export function sleepLean(t: number, i: number) {
   const start = [-2.4, -0.81, -0.33][i];
   return (
     T.MathUtils.smoothstep(t, start, start + 1.42) *
-    (1 - T.MathUtils.smoothstep(t, 5.26 + i * 0.15, 6.18 + i * 0.15))
+    (1 - T.MathUtils.smoothstep(t, wakeAt(i), wakeAt(i) + 0.82))
   );
 }

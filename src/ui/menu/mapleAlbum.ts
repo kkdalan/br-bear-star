@@ -7,12 +7,15 @@ const memories = [
   { step: 15, time: -1.03, title: "第一個進入夢鄉" },
   { step: 15, time: 1.82, title: "聽楓宿的三張床" },
   { step: 15, time: 4.83, title: "紙門後的毒針" },
-  { step: 15, time: 6.5, title: "深夜驚醒" },
-  { step: 15, time: 8.92, title: "逃出榻榻米房" },
+  { step: 15, time: 10.42, title: "深夜驚醒" },
+  { step: 15, time: 17.34, title: "逃出榻榻米房" },
   { step: 16, time: 0.73, title: "衝下石階" },
   { step: 16, time: 2.82, title: "庭院中的包圍網" },
   { step: 17, time: 1.76, title: "交錯的毒液" },
-  { step: 18, time: 2.83, title: "月下的援手" },
+  { step: 18, time: 1.32, title: "從天而降的紅蘿蔔" },
+  { step: 18, time: 6.56, title: "爆開的火光" },
+  { step: 18, time: 9.27, title: "屋簷上的黑影" },
+  { step: 18, time: 19.97, title: "楓樹上的兔子" },
 ];
 const postcard = import.meta.glob<string>("./postcards/portal/maple.jpg", {
   eager: true,

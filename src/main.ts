@@ -581,23 +581,24 @@ function landscape(camera = orbit.camera) {
 }
 const expose = lens(renderer);
 const sea = scene.getObjectByName("tidal-water")!;
-function draw(camera: T.PerspectiveCamera) {
+function draw(camera: T.PerspectiveCamera, focusDistance?: number) {
   positionHealthBars(enemy.pack, camera);
   if (sea.parent === scene) sea.userData.mirror(renderer, scene, camera);
   expose(
     scene,
     camera,
-    title.open
-      ? title.inRoom
-        ? 3
-        : camera.position.length()
-      : camera === scope.camera || orbit.scenic
-        ? 440
-        : T.MathUtils.lerp(
-            orbit.center.distanceTo(camera.position),
-            440,
-            starReveal.value,
-          ),
+    focusDistance ??
+      (title.open
+        ? title.inRoom
+          ? 3
+          : camera.position.length()
+        : camera === scope.camera || orbit.scenic
+          ? 440
+          : T.MathUtils.lerp(
+              orbit.center.distanceTo(camera.position),
+              440,
+              starReveal.value,
+            )),
   );
 }
 function resize() {
@@ -714,7 +715,7 @@ function frame(now: number) {
       orbit.center.copy(hero.pos);
       light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
       landscape(raid.camera);
-      draw(raid.camera);
+      draw(raid.camera, raid.focusDistance);
     }
     takePhoto(canvas, raid.stage, raid.time, dt);
     requestAnimationFrame(frame);

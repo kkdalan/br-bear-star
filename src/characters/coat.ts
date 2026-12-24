@@ -21,6 +21,35 @@ float nap(vec3 p) {
 `;
 
 const patterns = {
+  bunny: `
+    float edge=abs(p.x)+.047*(nap(p*39.)-.5)+.032*(nap(p*15.)-.5);
+    float blaze=1.-smoothstep(.118,.368,edge+.059*p.y-.049*cos(8.*p.y));
+    float bib=1.-smoothstep(-.35,.066,p.y-.076*cos(4.5*edge));
+    float white=max(max(bib,blaze)*smoothstep(-.16,.54,p.z),1.-smoothstep(-.576,-.106,p.y));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.952,.945,.973),white);
+    float ash=nap(p*8.)*.12+.06*nap(p*29.);
+    diffuseColor.rgb *= (1.058-.265*(1.-smoothstep(-.326,.195,p.z))+ash)*(1.-.142*(1.-white)*smoothstep(.31,.87,p.z)-.042*white*smoothstep(.57,1.,p.z));
+    float socket=length(vec2((abs(p.x)-.425)*1.046,p.y-.126));
+    float fold=(p.y-.128-.129*smoothstep(.417,.68,edge));
+    float crease=exp(-fold*fold*721.-pow(abs(edge-.549)*10.,2.));
+    diffuseColor.rgb*=1.-.397*crease*smoothstep(.28,.59,p.z);
+    diffuseColor.rgb*=1.-.749*(1.-smoothstep(.081,.146,socket))*smoothstep(.27,.52,p.z);
+    float nose=length(vec2(p.x,(p.y+.17)*1.33));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.40,.35),.78*smoothstep(1.088,1.241,p.z)*(1.-smoothstep(.02,.144,nose)));
+    if(vUvCoat.x>1.) diffuseColor.rgb*=.508+.757*(vUvCoat.x-1.)+.27*vUvCoat.y;
+  `,
+  bunnyCream: `
+    if(vUvCoat.x>1.) diffuseColor.rgb*=.678+.479*(vUvCoat.x-1.)+.223*vUvCoat.y;
+  `,
+  bunnyEar: `
+    float strand=step(1.5,vUvCoat.x);
+    float t=vUvCoat.x-strand*2.;
+    float tint=floor(vUvCoat.y*.5);
+    float inner=smoothstep(.265,.94,vUvCoat.y-tint*2.)*(1.-smoothstep(.72,.982,t));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.493,.456),inner);
+    diffuseColor.rgb*=(.673+.414*smoothstep(.07,.74,t))*(.86+.25*nap(p*vec3(70.,24.,22.)));
+    diffuseColor.rgb*=1.+strand*(.107*tint-.354);
+  `,
   puppy: `
     float socket=length(vec2(abs(p.x)-.41,p.y-.04));
     float muzzle=length((p.xy-vec2(0.,-.33))*vec2(1.96,2.24));

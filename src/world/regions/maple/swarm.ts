@@ -8,7 +8,6 @@ import { yard } from "../../royalRoad";
 const { smoothstep } = T.MathUtils;
 const flight = 0.53;
 export const waveSeconds = 12;
-export const wakeEnd = 7.85;
 export const dashOut = 1.75;
 const delay = 0.73;
 
@@ -30,6 +29,7 @@ export function swarm(arena: T.Group) {
     stagger: 0,
     winding: 0,
     snap: 0,
+    retreat: -1,
   }));
   const green = venomMaterial();
   const jets = Array.from({ length: 4 }, () => venomJet(arena, green));
@@ -60,7 +60,10 @@ export function swarm(arena: T.Group) {
   function reset() {
     shots.length = splashes.length = 0;
     turn = next = 0;
-    for (const c of crowd) c.stagger = c.winding = c.snap = 0;
+    for (const c of crowd) {
+      c.stagger = c.winding = c.snap = 0;
+      c.retreat = -1;
+    }
   }
   function tick(
     dt: number,
@@ -79,7 +82,7 @@ export function swarm(arena: T.Group) {
     drops.count = 0;
     const ingress = (i: number) => {
       if (!room) return 0;
-      const start = 2.64 + i * 0.395;
+      const start = 2.64 + i * 0.68;
       const cycle = (Math.max(0, combat) + i * 1.09) % 8.7;
       const withdraw =
         smoothstep(cycle, 5.6, 7.05) * (1 - smoothstep(cycle, 7.05, 8.7));
@@ -88,7 +91,7 @@ export function swarm(arena: T.Group) {
         withdraw * smoothstep(combat, 0.2, 2.2),
       );
     };
-    if ((combat >= next && !rescue) || (rescue && turn === 0 && t >= 0.74)) {
+    if (combat >= next && !rescue) {
       const fire = (index: number) => {
         const bug = crowd[index];
         bug.winding = delay;
@@ -100,22 +103,18 @@ export function swarm(arena: T.Group) {
           back: false,
         });
       };
-      if (rescue) {
-        // One last volley breaks against the incoming light.
-        for (const i of [0, 3, 6, 8]) fire(i);
-      } else
-        for (let k = 0; k < count; k++) {
-          const i = (turn * 7 + (room ? 2 : 1) + k) % count;
-          const c = crowd[i];
-          if (!c.stagger && !c.winding && ingress(i) < 0.1) {
-            fire(i);
-            break;
-          }
+      for (let k = 0; k < count; k++) {
+        const i = (turn * 7 + (room ? 2 : 1) + k) % count;
+        const c = crowd[i];
+        if (!c.stagger && !c.winding && ingress(i) < 0.1) {
+          fire(i);
+          break;
         }
+      }
       turn++;
       next += room ? 1.06 : rush ? 0.73 : 1.13;
     }
-    const recoil = smoothstep(t, 1.68, 4.22);
+
     crowd.forEach((c, i) => {
       const p = c.root.position;
       c.root.visible = i < count;
@@ -123,6 +122,8 @@ export function swarm(arena: T.Group) {
       c.stagger = Math.max(0, c.stagger - dt);
       c.snap = Math.max(0, c.snap - dt * 3.7);
       c.winding = Math.max(0, c.winding - dt);
+      const since = c.retreat < 0 ? -1 : t - c.retreat;
+      const recoil = smoothstep(since, 0, 1.67);
       let pace = 0;
       if (room) {
         const [x, z] = entrances[i];
@@ -146,11 +147,15 @@ export function swarm(arena: T.Group) {
       } else {
         const a = i * Math.PI * 0.2 + 0.21;
         const radius = rescue
-          ? 1 - 0.195 * smoothstep(t, 0, 1.66) + recoil * 1.1
+          ? 1 - 0.112 * smoothstep(t, 0, 1.36) + recoil * 1.48
           : 1 + (stage === 16 ? (1 - smoothstep(t, 0.3, 2.16)) * 0.42 : 0);
         p.set(Math.sin(a) * 6.47 * radius, 0, Math.cos(a) * 4.94 * radius);
         pace = rescue || (stage === 16 && t < 2.2) ? 1 : 0.28;
-        if (rescue && recoil > 0.88) c.root.visible = false;
+        if (
+          rescue &&
+          (recoil >= 0.99 || (p.z < -6.32 && p.x > -2.4 && p.x < 6.4))
+        )
+          c.root.visible = false;
       }
       const heading = Math.atan2(position.x - p.x, position.z - p.z);
       const dist =
@@ -159,7 +164,9 @@ export function swarm(arena: T.Group) {
       p.x -= Math.sin(heading) * dist;
       p.z -= Math.cos(heading) * dist;
       if (!room) p.y = heightAt(p.x + yard.x, p.z + yard.z) - arena.position.y;
-      c.root.rotation.y = heading;
+      c.root.rotation.y = heading + Math.PI * smoothstep(since, 0.08, 0.63);
+      if (since >= 0)
+        p.y += 0.36 * Math.sin(Math.PI * smoothstep(since, 0, 0.53));
       c.root.rotation.x = -0.24 * smoothstep(c.stagger, 0.63, 1);
       c.pose(
         t + i,
@@ -183,7 +190,7 @@ export function swarm(arena: T.Group) {
         bug.tip.getWorldPosition(source).sub(arena.position);
         goal.copy(position);
         goal.y += 0.81;
-        if (rescue) goal.lerp(source, 0.52);
+
         bug.snap = 1;
         audio.swing(0, 2);
       }
@@ -204,7 +211,7 @@ export function swarm(arena: T.Group) {
         bead(v, r, r * (2.7 + Math.sin(i)));
       }
       if (shot.age < flight) continue;
-      const outcome = back || rescue ? "hit" : impact(goal);
+      const outcome = back ? "hit" : impact(goal);
       splashes.push({ age: 0, at: goal.clone() });
       if (outcome === "counter") {
         source.copy(goal);
@@ -246,6 +253,7 @@ export function swarm(arena: T.Group) {
   }
   return {
     tick,
+    crowd,
     reset,
     dispose() {
       drops.dispose();

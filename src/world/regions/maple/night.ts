@@ -3,10 +3,19 @@ import type { Actor } from "../../../characters/controller";
 import { audio } from "../../../audio/gameAudio";
 import { input } from "../../../input/controls";
 import { stick } from "../../../input/pad";
-import { beds, guestRoom, sill, sleepLean } from "./guestRoom";
-import { dashOut, swarm, wakeEnd, waveSeconds, type Impact } from "./swarm";
+import {
+  beds,
+  guestRoom,
+  sill,
+  sleepLean,
+  wakeAt,
+  standAt,
+  wakeEnd,
+} from "./guestRoom";
+import { dashOut, swarm, waveSeconds, type Impact } from "./swarm";
 import { yard } from "../../royalRoad";
 import { heightAt } from "../../layout";
+import { rescueScene, rescueTime, rescueEnd, rescueLine } from "./rescue";
 import "./night.css";
 
 const { smoothstep: rise, lerp, clamp } = T.MathUtils;
@@ -42,6 +51,8 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       outside: a.pos.clone(),
     };
   });
+  const bear = slots.find((s) => s.actor.model.spec.id === "bear")!;
+  let rescue: ReturnType<typeof rescueScene> | undefined;
   const aim = slots[0].local,
     run = new T.Vector3(),
     dodgeDir = new T.Vector3(),
@@ -162,6 +173,7 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       world.add(arena);
       arena.position.set(yard.x, heightAt(yard.x, yard.z), yard.z);
     }
+    if (stage === 18) rescue = rescueScene(arena);
     if (retry) {
       hero.vitals.restore();
       attempt++;
@@ -188,7 +200,7 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
     if (Math.abs(run.x) > 0.93) run.z = Math.min(run.z, sill - 0.68);
     return stage === 15 ? dir.length() : 0;
   }
-  function animateParty(dt: number, speed: number) {
+  function animateParty(dt: number, speed: number, t: number) {
     const indoor = stage === 15;
     const sprint = stage === 16 ? rise(t, 0, dashOut) : 1;
     const defend = guard || padGuard;
@@ -196,7 +208,7 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       const f = a.model,
         player = a === hero;
       const lean = indoor ? sleepLean(t, bed) : 0;
-      const step = indoor ? rise(t, 6.37 + 0.11 * bed, wakeEnd) : 1;
+      const step = indoor ? rise(t, standAt(bed), wakeEnd) : 1;
       const ready = step === 1 && sprint === 1;
       const shift = player
         ? Math.max(0, Math.sin(((0.53 - evade) * Math.PI) / 0.53))
@@ -242,7 +254,7 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
         t,
         dt,
         pace,
-        indoor && t < 6.36 + bed * 0.14,
+        indoor && t < standAt(bed),
         false,
         0,
         0,
@@ -256,9 +268,56 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       a.shadow.rotation.x = -Math.PI / 2;
       a.shadow.position.set(0, 0.021, 0);
       f.root.rotation.set(0, ready ? side * 1.22 * (1 - speed) : 0, 0);
-      if (ready) {
+      if (indoor && t > wakeAt(bed) && !ready) {
+        // Sit bolt upright, flinch away from the nearest claw, then check the other side.
+        const u = t - wakeAt(bed);
+        const alert = rise(u, 0.31, 0.86) * (1 - rise(step, 0, 0.64));
+        const glance =
+          (side || 1) *
+          alert *
+          (1 -
+            2 * rise(u, 1.4, 1.98) +
+            1.72 * rise(u, 2.74, 3.21) -
+            0.72 * rise(u, 3.7, 4.25));
+        const jolt = Math.sin(Math.PI * rise(u, 0.47, 1.12));
+        f.head.rotation.y += glance * 1.04;
+        f.head.rotation.x +=
+          alert * (0.2 + 0.09 * Math.sin(6 * u)) - jolt * 0.32;
+        f.head.rotation.z += 0.1 * glance;
+        f.body.rotation.y += 0.23 * glance;
+        f.body.position.y += 0.14 * jolt;
+        for (const [j, arm] of f.arms.entries()) {
+          arm.rotation.x -=
+            alert * (0.94 + 0.26 * Math.sin(14 * u + j)) + 0.74 * jolt;
+          arm.rotation.z += (j * 2 - 1) * (0.48 * jolt + 0.23 * alert);
+        }
+      }
+      if (stage === 18 && t >= 3.42) {
+        const up = rise(t, 3.42, 3.95);
+        const search = up * (1 - rise(t, 4.92, 5.54));
+        const turn = rise(t, 4.82, 5.44);
+        const track =
+          1.84 -
+          0.84 * rise(t, 5.44, 6.68) -
+          rise(t, 7.12, 8.37) +
+          1.84 * rise(t, 8.42, 9.96) -
+          0.84 * rise(t, 10.54, 11.72) -
+          rise(t, 11.88, 13.16);
+        f.root.rotation.y =
+          side * 0.39 * search + turn * (-2.17 - 1.06 * track);
+        f.head.rotation.y +=
+          search * 0.69 * Math.sin((t - 3.76) * 4.35 + side * 0.6);
+        f.head.rotation.x -=
+          up * (0.42 + 0.07 * Math.cos(3 * t)) +
+          0.26 * rise(t, 11.88, 13.16) +
+          0.27 * rise(t, 18.32, 18.91);
+        if (a === bear.actor) f.arms[0].rotation.x -= search * 2.24;
+        if (player)
+          f.arms[1].rotation.x -=
+            1.64 * rise(t, 16.98, 17.45) * (1 - rise(t, 18.29, 19.18));
+      } else if (ready) {
         f.head.rotation.y += 0.31 * Math.sin(t * 3.1 + side);
-        if (stage !== 18 || t < 1.89) {
+        if (stage !== 18 || t < 3.42) {
           f.body.rotation.z += player
             ? dodgeDir.x * shift * 0.57
             : shift * side * 0.3;
@@ -294,10 +353,20 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
         pos.set(3.31, 1.25 + 0.28 * n, 2.46 - n);
         focus.set(6.4 - 0.84 * n, 0.92, -0.74);
         camera.fov = 51;
+      } else if (t < 8.35) {
+        const n = rise(t, 5.18, 8.35);
+        pos.set(1.58 - 3.12 * n, 2.1 + 1.65 * n, 4.58);
+        focus.set(-1.86 + 3.53 * n, 0.85, -2.04);
+        camera.fov = lerp(52, 65, n);
+      } else if (t < 12.48) {
+        const n = rise(t, 8.35, 12.48);
+        pos.set(-0.92 + 1.8 * n, 2.69 + 0.56 * n, 3.15);
+        focus.set(-0.64 + 1.27 * n, 1.27, -1.55);
+        camera.fov = 54;
       } else if (t < wakeEnd) {
-        const n = rise(t, 5.18, wakeEnd);
+        const n = rise(t, 12.48, wakeEnd);
         pos.set(-1.38 + n, 4.32 + n * 2.46, 5.01);
-        focus.set(0, 0.65, -1.23 + n);
+        focus.set(0, 0.78, -1.23 + 1.8 * n);
         camera.fov = lerp(48, 63, n);
       } else {
         pos.set(run.x * 0.32, 6.34, run.z * 0.57 - 5.79);
@@ -305,19 +374,23 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
         camera.fov = 62;
       }
     } else {
-      const riseOut = stage === 16 ? rise(t, 0.24, 2.3) : 1;
-      const close = stage === 18 ? rise(t, 0, 3.61) : 0;
-      pos.set(
-        1.45 * (1 - riseOut) + close * 2.2,
-        lerp(2.05, 10.5, riseOut) - close * 7.87,
-        lerp(3.34, 8.43, riseOut) - close * 1.24,
-      );
-      focus.set(
-        0,
-        0.69 + close * 0.44,
-        stage === 16 ? lerp(-4.87, 0.45, rise(t, 0, 2.3)) : 0.45,
-      );
-      camera.fov = lerp(45, 56, riseOut) - close * 11;
+      if (stage === 18 && rescue) {
+        rescue.frame(t, camera, focus, bear.local, aim);
+      } else {
+        const riseOut = stage === 16 ? rise(t, 0.24, 2.3) : 1;
+
+        pos.set(
+          1.45 * (1 - riseOut),
+          lerp(2.05, 10.5, riseOut),
+          lerp(3.34, 8.43, riseOut),
+        );
+        focus.set(
+          0,
+          0.69,
+          stage === 16 ? lerp(-4.87, 0.45, rise(t, 0, 2.3)) : 0.45,
+        );
+        camera.fov = lerp(45, 56, riseOut);
+      }
       pos.add(arena.position);
       focus.add(arena.position);
     }
@@ -344,12 +417,17 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
             : "最後一盞燈暗了下來。"
           : t < 5.18
             ? "沙……沙……紙門後傳來一陣細響。"
-            : "「快醒醒！床邊有毒蠍！」"
+            : t < 8.35
+              ? "一隻、兩隻……連枕頭後面也有動靜。"
+              : t < 11.2
+                ? "「快醒醒！床邊有毒蠍！」"
+                : t < 13.74
+                  ? "「左邊也有！……後面也是！」"
+                  : "「紙門還開著！快走！」"
         : stage === 18
-          ? t < 1.75
-            ? "毒蠍又逼近了一步。"
-            : "一道光從鳥居下掠過，擋住了蠍群。"
+          ? rescueLine(t, hero.name)
           : "「別分開！背靠背！」";
+      caption.hidden = !caption.textContent;
     } else {
       hint.textContent = indoor
         ? "毒蠍不停湧入　·　向前跑到庭院"
@@ -372,6 +450,9 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
   document.body.classList.add("maple-raid");
   return {
     camera,
+    get focusDistance() {
+      return camera.position.distanceTo(cameraTarget);
+    },
     get time() {
       return t;
     },
@@ -394,10 +475,6 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       const previous = t;
       t += dt;
       if (stage === 15 && previous < 2.74 && t >= 2.74) audio.journey("wait");
-      if (stage === 18 && previous < 1.75 && t >= 1.75) {
-        audio.portal("open");
-        hero.vitals.restore();
-      }
       combat = t - (stage === 15 ? wakeEnd : stage === 16 ? dashOut : 0);
       notice -= dt;
       hurt = Math.max(0, hurt - dt);
@@ -406,8 +483,11 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       flash = Math.max(0, flash - dt);
       const speed = playable() ? move(dt) : 0;
       room?.update(t);
-      animateParty(dt, speed);
-      foes.tick(dt, stage, t, combat, aim, impact);
+      const actionTime = stage === 18 ? rescueTime(t) : t;
+      const step = stage === 18 ? actionTime - rescueTime(previous) : dt;
+      animateParty(step, speed, actionTime);
+      foes.tick(step, stage, actionTime, combat, aim, impact);
+      rescue?.tick(actionTime, step, foes.crowd);
       view(aspect);
       ui();
       axis.setScalar(0);
@@ -422,7 +502,7 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       return stage === 15
         ? run.z > sill
         : stage === 18
-          ? t >= 5.6
+          ? t >= rescueEnd
           : combat >= waveSeconds;
     },
     drawRoom(expose: Expose) {
@@ -443,6 +523,7 @@ export function nightRaid(world: T.Scene, actors: Actor[], hero: Actor) {
       }
     },
     dispose() {
+      rescue?.stage.removeFromParent();
       arena.removeFromParent();
       foes.dispose();
       room?.dispose();
