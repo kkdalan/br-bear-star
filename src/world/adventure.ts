@@ -3,7 +3,8 @@ import { royalVisit } from "./regions/crown/visit";
 import { royalSites } from "./royalSites";
 import type { GameClock } from "../environment/clock";
 import type { Orbit } from "../camera/orbit";
-import { court, king, trials, shrine, lodge, yard } from "./royalRoad";
+import { nightRaid } from "./regions/maple/night";
+import { court, king, trials, shrine, lodge } from "./royalRoad";
 import { free } from "../physics/move";
 import { shopAt } from "./buildings/dimensions";
 import * as T from "three";
@@ -33,6 +34,8 @@ export function adventure(
   orbit: Orbit,
   press: () => void,
 ) {
+  let raid: ReturnType<typeof nightRaid> | undefined;
+  const raiding = () => chapter.step >= 15 && chapter.step <= 18;
   const palace = royalVisit(scene, actors, active, save, notify, clock, orbit);
   const scenery: T.Object3D[] = [];
   const art = trailArt(scene, scenery);
@@ -171,21 +174,13 @@ export function adventure(
     chapter.step++;
     elapsed = 0;
     prompt.hidden = true;
-    if (chapter.step === 16) {
-      clock.restore(7, clock.pinned);
-      placeParty(yard.x, -94.4);
-    }
-    if (chapter.step === 18) {
-      placeParty(yard.x, -94.4);
-      orbit.pitch = 0.29;
-      orbit.zoom = 0.7;
-    }
+    if (chapter.step === 16) clock.restore(7, clock.pinned);
     if (chapter.step === 19) {
       clock.restore(6 * 60 + 20, clock.pinned);
       placeParty(lodge.x, -95);
       audio.start();
     }
-    if ([9, 10, 11, 13, 16, 19].includes(chapter.step))
+    if ([9, 10, 11, 13, 15, 19].includes(chapter.step))
       for (const a of actors) a.vitals.restore();
     if ([1, 4, 6, 8].includes(chapter.step)) gather();
     if (chapter.step === 6) active().vitals.restore();
@@ -200,11 +195,7 @@ export function adventure(
       "</div><small>" +
       stage.goal +
       "</small>";
-    seconds =
-      trials.some((t) => t.step === chapter.step) ||
-      [15, 18].includes(chapter.step)
-        ? 0
-        : 8;
+    seconds = trials.some((t) => t.step === chapter.step) || raiding() ? 0 : 8;
     note.hidden = false;
     audio.select();
     save();
@@ -263,14 +254,14 @@ export function adventure(
   return {
     interact,
     scenery: [...royal.scenery, ...scenery],
-    get lodging() {
-      return chapter.step === 15;
+    get night() {
+      return raid;
     },
     get busy() {
-      return palace.busy || !!bow || chapter.step === 15 || chapter.step === 18;
+      return palace.busy || !!bow || raiding();
     },
-    get diningPad() {
-      return palace.diningPad;
+    get eventPad() {
+      return raid?.pad ?? palace.diningPad;
     },
     camera: palace.camera,
     pose() {
@@ -320,20 +311,19 @@ export function adventure(
       palace.tick(visible ? dt : 0);
       if (visible) chapter.collapse = Math.max(0, chapter.collapse - dt);
       if (visible) {
-        const before = elapsed;
         elapsed += dt;
         if (chapter.step === 14 && bow > 1.32 && bow - dt <= 1.32)
           audio.journey("wait");
         bow = Math.max(0, bow - dt);
-        if (chapter.step === 15 && before < 2.2 && elapsed >= 2.2)
-          audio.journey("wait");
-        if (chapter.step === 15 && elapsed >= 4.7) advance();
-        if (chapter.step === 18) {
-          if (before < 1.75 && elapsed >= 1.75) {
-            audio.portal("open");
-            hero.vitals.restore();
+        if (raiding()) {
+          raid ??= nightRaid(scene, actors, hero);
+          if (raid.tick(dt, chapter.step, orbit.camera.aspect)) {
+            advance();
+            if (!raiding()) {
+              raid.dispose();
+              raid = undefined;
+            }
           }
-          if (elapsed >= 5.6) advance();
         }
       }
       art(time, hero.pos, surface);
@@ -344,19 +334,8 @@ export function adventure(
           (t) =>
             t.step === chapter.step && Math.hypot(x - t.at.x, z - t.at.z) < 12,
         );
-      caption.hidden = !visible || (!intro && ![15, 18].includes(chapter.step));
-      if (!caption.hidden) {
-        const line = intro
-          ? currentStage().text
-          : chapter.step === 15
-            ? elapsed < 2.2
-              ? "聽楓宿　·　夜深了，紙門後的燈一盞盞熄滅。"
-              : "叮……第三聲鈴響了。窗外那盞燈，怎麼長出了眼睛？"
-            : elapsed < 1.75
-              ? "狐影撲了過來，三人已無處可退。"
-              : "小兔子「靠近我，別分開！」";
-        if (caption.textContent !== line) caption.textContent = line;
-      }
+      caption.hidden = !visible || !intro;
+      if (!caption.hidden) caption.textContent = currentStage().text;
       const hint = bow ? "" : palace.hint();
       prompt.hidden = !visible || (!hint && !nearAction());
       if (!prompt.hidden) {
@@ -416,6 +395,7 @@ export function adventure(
         if (bossLabel.textContent !== label) bossLabel.textContent = label;
       }
       tracker.hidden =
+        raiding() ||
         palace.busy ||
         !visible ||
         (finished() && !quests.tracked) ||

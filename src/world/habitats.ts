@@ -1,12 +1,11 @@
 import { centres, outlyingMeadows } from "./geography/plan";
 // Habitat markers describe the area, not an individual roaming enemy.
-const { forest, farm, maple, summit } = centres;
+const { forest, farm, summit } = centres;
 export const mushroomPatches = [
   ...outlyingMeadows,
   [forest[0] + 4, forest[1] + 2],
   [forest[0] - 6, forest[1] - 6],
   [farm[0] + 13, farm[1] + 5],
-  [maple[0] - 6, maple[1] + 8],
   [summit[0] - 7, summit[1] - 6],
 ];
 

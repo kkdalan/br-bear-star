@@ -1,0 +1,114 @@
+body.maple-raid #views,
+body.maple-raid header aside,
+body.maple-raid #vitals [data-vital="am"],
+body.maple-raid #actions,
+body.maple-raid #arrows,
+body.maple-raid #keyboard,
+body.raid-cinema #vitals,
+body.raid-cinema #pad,
+body.maple-raid #vitals [data-vital="mp"],
+body.maple-raid #vitals [data-vital="sp"],
+.night-raid [hidden] {
+  display: none !important;
+}
+.night-raid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  color: #fff7d8;
+  font:
+    700 clamp(14px, 1.26vw, 22px) / 1.48 "PingFang TC",
+    sans-serif;
+  transition: box-shadow 0.13s;
+}
+.night-raid.hurt {
+  box-shadow: inset 0 0 7vw #a51f33d1;
+}
+.night-raid.block {
+  box-shadow: inset 0 0 4vw #8ce4ffff;
+}
+.night-raid .raid-goal,
+.night-raid output,
+.night-raid .raid-exit {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.56em 1.37em;
+  border-radius: 2em;
+}
+.night-raid .raid-goal {
+  top: 4%;
+  background: #221c2fe6;
+  border: 1px solid #e9ca8b;
+  color: #fff1c6;
+}
+.night-raid output {
+  top: 13%;
+  text-shadow:
+    0 2px 3px #201915,
+    0 0 6px #201915;
+}
+.night-raid nav {
+  position: absolute;
+  display: flex;
+  gap: 0.62em;
+  bottom: 4%;
+  right: 3%;
+}
+.night-raid button {
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  padding: 0.42em 0.88em;
+  display: flex;
+  align-items: center;
+  gap: 0.43em;
+  background: #241c2ce8;
+  border: 1px solid #eed5a5;
+  border-radius: 2em;
+  box-shadow: 0 0.19em 0 #271a17ab;
+  font: inherit;
+  color: inherit;
+}
+.night-raid .raid-exit {
+  top: 23%;
+  background: #ffe093f2;
+  color: #4b2e22;
+}
+.night-raid button b {
+  font-size: 1.21em;
+  color: #ffd582;
+}
+.night-raid button small {
+  color: #dfcaaa;
+}
+.night-raid button.pressed,
+.night-raid button:active {
+  background: #775332;
+}
+@media (max-width: 740px), (pointer: coarse) {
+  .night-raid button small {
+    display: none;
+  }
+  .night-raid nav {
+    gap: 0.25em;
+    right: 1.4%;
+  }
+  .night-raid button {
+    padding: 0.4em 0.58em;
+  }
+  body.maple-raid #vitals {
+    top: 4%;
+    bottom: auto;
+    left: 2%;
+    font-size: 11px;
+  }
+  .night-raid .raid-goal {
+    top: 11%;
+  }
+  .night-raid output {
+    top: 33%;
+  }
+}

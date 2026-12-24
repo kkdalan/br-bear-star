@@ -119,7 +119,7 @@ export function pollPad(
     move(dt: number, x: number, y: number, zoom: number): void;
     select(): void;
   },
-  dining?: (p: Gamepad, pressed: (i: number) => boolean, dt: number) => void,
+  eventPad?: (p: Gamepad, pressed: (i: number) => boolean, dt: number) => void,
 ) {
   const swimming = actor.afloat || !!actor.magic;
   const focused = p?.mapping === "standard" && padFocused();
@@ -137,8 +137,8 @@ export function pollPad(
   index = p?.index ?? -1;
   const pressed = (i: number) => current.has(i) && (!same || !previous.has(i));
   const menuPad = focused && blocked ? p : undefined;
-  if (menuPad && dining) {
-    dining(menuPad, pressed, dt);
+  if (menuPad && eventPad) {
+    eventPad(menuPad, pressed, dt);
     clearPad();
     return;
   }

@@ -14,8 +14,8 @@ import type { EnemySpawn } from "./types";
 
 function challenger(spec: Trial): EnemySpawn {
   const { at, kind, wind, reach } = spec;
-  const pounce = kind === "tiger" || kind === "fox";
-  const ranged = kind === "cobra" || kind === "lamp";
+  const pounce = kind === "tiger";
+  const ranged = kind === "cobra";
   return {
     home: new T.Vector3(at.x, heightAt(at.x, at.z), at.z),
     create(scene, camera, home, phase, notify) {
@@ -27,14 +27,7 @@ function challenger(spec: Trial): EnemySpawn {
         target = home.clone(),
         from = home.clone(),
         back = new T.Vector3();
-      const hue =
-        kind === "cobra"
-          ? 0x94ff39
-          : kind === "lamp"
-            ? 0x9bcfff
-            : kind === "fox"
-              ? 0xff4c74
-              : 0xffad35;
+      const hue = kind === "cobra" ? 0x94ff39 : 0xffad35;
       const halo = new T.MeshBasicMaterial({
         color: hue,
         transparent: true,
@@ -72,13 +65,10 @@ function challenger(spec: Trial): EnemySpawn {
       const { hit, blast } = damageReceiver({
         root,
         body,
-        zones:
-          kind === "lamp"
-            ? [[1.32, 0.76]]
-            : [
-                [0.87, 0.76],
-                [2, 0.87],
-              ],
+        zones: [
+          [0.87, 0.76],
+          [2, 0.87],
+        ],
         recoil: new T.Vector3(),
         alive: () => enabled() && hp > 0,
         awake: () => true,
@@ -143,12 +133,7 @@ function challenger(spec: Trial): EnemySpawn {
           const range = ranged ? 7 : pounce ? 5 : 2.75;
           const walking = !charging && !effect && d > range;
           if (walking) {
-            const dest = p
-              .clone()
-              .lerp(
-                a.pos,
-                Math.min(1, (dt * (kind === "fox" ? 5.15 : 3.7)) / d),
-              );
+            const dest = p.clone().lerp(a.pos, Math.min(1, (dt * 3.7) / d));
             if (safe(dest.x, dest.z, others))
               p.set(dest.x, heightAt(dest.x, dest.z), dest.z);
           }
@@ -176,7 +161,7 @@ function challenger(spec: Trial): EnemySpawn {
                 p.set(next.x, heightAt(next.x, next.z), next.z);
             }
             if (!charging) {
-              wait = kind === "fox" ? 0.81 : 1.12;
+              wait = 1.12;
               effect = 0.51;
               audio.swing(1, 2);
               if (canContact(a, target, reach, 2) && clearLane(from, a.pos)) {

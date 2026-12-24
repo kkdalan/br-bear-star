@@ -1,0 +1,89 @@
+#game-menu[data-page="quests"] .menu-empty:has(.maple-album) {
+  padding: clamp(18px, 2.35vw, 42px);
+  height: 94%;
+}
+#game-menu .chapter-page:has(.maple-album) {
+  line-height: 1.5;
+  font-size: 0.94em;
+}
+#game-menu .chapter-page:has(.maple-album) h2 {
+  margin: 0.18em 0;
+}
+#game-menu .chapter-page:has(.maple-album) + .menu-cta:disabled {
+  display: none;
+}
+#game-menu .chapter-page:has(.maple-album) :is(p, .lesson-checks, small) {
+  margin: 0.38em 0;
+}
+#game-menu .maple-album {
+  margin: 0.7em auto 0.4em;
+  position: relative;
+  width: 100%;
+}
+#game-menu .maple-album img {
+  display: block;
+  max-width: 80%;
+  height: clamp(133px, 27dvh, 318px);
+  margin: 0 auto;
+  object-fit: contain;
+  background: #fffdf8;
+  padding: 0.31em;
+  border-radius: 0.43em;
+  box-shadow: 0 0.1em 0.42em #6f391b42;
+}
+#game-menu .maple-album figcaption {
+  color: #856043;
+  font-size: 0.84em;
+  text-align: center;
+  padding: 0.47em 0 0;
+}
+#game-menu .maple-album button {
+  position: absolute;
+  left: 0.6%;
+  top: 43%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  font: 700 1.48em/1 system-ui;
+  justify-content: center;
+  width: 1.62em;
+  height: 1.62em;
+  padding: 0 0 0.15em;
+  border: 2px solid #fffcf3;
+  border-radius: 50%;
+  color: #774525;
+  background: #ffe5a6;
+  box-shadow: 0 0.12em #c28c58;
+}
+#game-menu .maple-album button:last-child {
+  left: auto;
+  right: 0.6%;
+}
+#game-menu .maple-album button[hidden] {
+  display: none;
+}
+#game-menu .maple-album button:hover {
+  background: #ffca67;
+}
+#game-menu .maple-album + p {
+  padding-top: 0.44em;
+}
+#game-menu .maple-album:has(button[hidden]) {
+  float: right;
+  width: 40%;
+  margin: 0.21em 0 0.28em 0.74em;
+}
+#game-menu .maple-album:has(button[hidden]) img {
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+@media (max-width: 760px) {
+  #game-menu .maple-album img {
+    max-width: 76%;
+    height: auto;
+    max-height: 25dvh;
+  }
+  #game-menu .maple-album button {
+    font-size: 1.15em;
+  }
+}

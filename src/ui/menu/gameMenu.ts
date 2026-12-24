@@ -1,5 +1,6 @@
 import { stick } from "../../input/pad";
 import { audio } from "../../audio/gameAudio";
+import { showAlbum } from "./mapleAlbum";
 import { questList, trackQuest } from "../../world/quests";
 import { chapterPage, direction, recognized } from "../../world/chapter";
 import { capacity, rangedFor } from "../../combat/ranged/catalog";
@@ -165,6 +166,7 @@ export function gameMenu(game: GameActions) {
     trigger.blur();
     run?.();
   }
+  let turnPhoto: ReturnType<typeof showAlbum>;
   function showQuest() {
     const task = questList()[cursor];
     const { x, z } = game.actors[game.active()].pos;
@@ -177,6 +179,7 @@ export function gameMenu(game: GameActions) {
       <h2>${stage.title}</h2><p>${stage.text}</p>
       <div class="chapter-goal">${stage.goal}</div>
       ${done ? "" : "<small>" + direction(x, z, stage) + "</small>"}</article>`;
+    turnPhoto = showAlbum(find(".menu-empty .chapter-page"), stage);
     primary.disabled = done || active;
     primary.textContent = done
       ? "已完成"
@@ -409,7 +412,14 @@ export function gameMenu(game: GameActions) {
     if (page === "map") game.map.turn(cursor);
     if (page === "quests") {
       showQuest();
-      find(".menu-hints > div").innerHTML = hints([["↑ ↓", "選擇任務"]]);
+      find(".menu-hints > div").innerHTML = hints(
+        turnPhoto
+          ? [
+              ["↑ ↓", "選擇任務"],
+              ["← →", "翻相簿"],
+            ]
+          : [["↑ ↓", "選擇任務"]],
+      );
       find(".menu-hints > div:last-child").innerHTML = hints([
         ["Enter", "追蹤"],
         ["Tab", "返回"],
@@ -677,6 +687,7 @@ export function gameMenu(game: GameActions) {
     if (key === "ArrowLeft" || key === "ArrowRight") {
       const dir = key === "ArrowLeft" ? -1 : 1;
       if (page === "settings") settings.change(settingsHost, cursor, dir);
+      else if (page === "quests") turnPhoto?.(dir);
       else if (page === "bag") selectSection(section + dir);
       else if (page === "characters" || page === "map") {
         if (page === "characters") audio.tap();

@@ -155,19 +155,7 @@ export function royalSites(scene: T.Scene) {
     emissive: 0xff4e16,
     emissiveIntensity: 1.25,
   });
-  const watcher = group(inn, -2.45, 2.57, 3.126);
   for (const s of [-1, 1]) {
-    ball(
-      watcher,
-      new T.MeshBasicMaterial({ color: 0xffdf58 }),
-      s * 0.121,
-      0,
-      0,
-      0.082,
-      0.09,
-      0.024,
-    );
-    ball(watcher, 0x251329, s * 0.121, 0, 0.021, 0.035, 0.07, 0.016);
     const lamp = group(inn, 2.45 * s, 2.57, 2.83);
     ball(lamp, paper, 0, 0, 0, 0.326, 0.51, 0.326);
     for (let j = -3; j <= 3; j++)
@@ -229,36 +217,7 @@ export function royalSites(scene: T.Scene) {
     volumes: [new T.Box3().setFromObject(inn)],
   };
   const protection = group(scene);
-  protection.name = "月兔御守";
-  const dusk = new T.MeshBasicMaterial({
-    color: 0x371f47,
-    transparent: true,
-    opacity: 0.91,
-  });
-  const masks = Array.from({ length: 7 }, (_, i) => {
-    const g = group(protection);
-    ball(g, dusk, 0, 0, 0, 0.53, 0.568, 0.373);
-    for (const s of [-1, 1]) {
-      shape(
-        g,
-        new T.ConeGeometry(0.23, 0.68, 6),
-        dusk,
-        s * 0.343,
-        0.51,
-      ).rotation.z = -s * 0.36;
-      ball(
-        g,
-        new T.MeshBasicMaterial({ color: 0xff3846 }),
-        s * 0.203,
-        0.05,
-        0.343,
-        0.14,
-        0.051,
-        0.04,
-      ).rotation.z = s * 0.4;
-    }
-    return g;
-  });
+  protection.name = "月光結界";
   const light = new T.PointLight(0xa4edff, 0, 10);
   light.position.y = 2.3;
   protection.add(light);
@@ -283,41 +242,6 @@ export function royalSites(scene: T.Scene) {
     0.12,
   );
   seal.rotation.x = pi / 2;
-  const charm = group(protection);
-  box(charm, red, 0, 0, 0, 0.54, 0.774, 0.119, 0.067);
-  for (const s of [-1, 1]) {
-    line(
-      charm,
-      cream,
-      0.029,
-      [0, 0.38, 0.05],
-      [s * 0.21, 0.59, 0],
-      [s * 0.32, 0.436, 0],
-      [0, 0.38, 0.05],
-    );
-    ball(charm, rim, 0.071 * s, 0.074, 0.065, 0.044, 0.137, 0.018).rotation.z =
-      -s * 0.205;
-  }
-  ball(charm, rim, 0, -0.094, 0.065, 0.151, 0.125, 0.021);
-  // A keepsake on the doorstep hints at the rescuer, without choosing her design.
-  for (const s of [-1, 1]) {
-    line(
-      charm,
-      gold,
-      0.008,
-      [0, 0.34, 0.064],
-      [s * 0.223, 0.332, 0.064],
-      [s * 0.226, 0, 0.064],
-      [s * 0.22, -0.334, 0.064],
-      [0, -0.34, 0.064],
-    );
-    ball(charm, 0x863338, s * 0.056, -0.095, 0.087, 0.012);
-  }
-  const keepsake = charm.clone();
-  inn.add(keepsake);
-  keepsake.position.set(0.74, 0.36, 2.94);
-  keepsake.rotation.set(-1.23, 0.17, -0.29);
-  keepsake.scale.setScalar(0.68);
   const glitter = new T.InstancedMesh(new T.OctahedronGeometry(0.062), rim, 84);
   protection.add(glitter);
   const pivot = new T.Object3D();
@@ -361,9 +285,6 @@ export function royalSites(scene: T.Scene) {
           : 0;
       windows[i].emissiveIntensity = night ? 0.91 - dim * 0.9 : 0.14;
     }
-    watcher.visible = chapter.step === 15 && elapsed > 2.22;
-    watcher.scale.y = 0.25 + 0.75 * T.MathUtils.smoothstep(elapsed, 2.25, 2.67);
-    keepsake.visible = chapter.step === 19;
     paper.emissiveIntensity = night ? 1.27 + 0.25 * Math.sin(time * 5) : 0.31;
     lampLight.visible = moonLight.visible = night;
     protection.visible = surface && chapter.step === 18;
@@ -371,31 +292,11 @@ export function royalSites(scene: T.Scene) {
     protection.position.copy(p);
     const rise = T.MathUtils.smoothstep(elapsed, 1.7, 2.46),
       fade = T.MathUtils.smoothstep(elapsed, 4, 5.3);
-    masks.forEach((g, i) => {
-      const a = (i * 2 * pi) / 7 + 0.42 * time,
-        r = 4.3 - 2.86 * T.MathUtils.smoothstep(elapsed, 0, 1.94) + rise * 3.7;
-      g.position.set(
-        Math.cos(a) * r,
-        1.5 + 0.44 * Math.sin(3 * time + i) + rise * 2,
-        Math.sin(a) * r,
-      );
-      g.rotation.y = -a - pi / 2;
-      g.scale.setScalar(1 - rise);
-    });
     const r = (0.001 + rise * 3.24) * (1 - fade);
     light.intensity = rise * (1 - fade) * 36;
     dome.scale.setScalar(r);
     moon.opacity = 0.44 * (1 - rise * 0.67);
     seal.scale.setScalar(r);
-    charm.position.set(
-      2.4 * (1 - rise),
-      2.97 + 0.15 * Math.sin(4 * time),
-      0.34,
-    );
-    charm.rotation.y = Math.sin(time * 3) * 0.4;
-    charm.scale.setScalar(
-      T.MathUtils.smoothstep(elapsed, 1.2, 1.73) * (1 - fade),
-    );
     for (let j = 0; j < glitter.count; j++) {
       const a = j * 2.4 + time,
         radius = r * (0.68 + 0.052 * (j % 11));

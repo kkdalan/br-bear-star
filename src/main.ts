@@ -22,6 +22,7 @@ import { GameClock } from "./environment/clock";
 import { lighting } from "./environment/lighting";
 import { watchDisplay } from "./ui/watchDisplay";
 import { renderScale } from "./config/preferences";
+import { newAlbum, takePhoto } from "./ui/menu/mapleAlbum";
 import { gameMenu } from "./ui/menu/gameMenu";
 import type { SnackKind } from "./food/menu";
 import { boot } from "./ui/boot";
@@ -321,6 +322,7 @@ const stores = shopUI(
 let entrance: ReturnType<typeof placePortal> | undefined;
 function action(k: string) {
   if (stores.busy || stores.open) return;
+  if (story.night) return story.night.action(k);
   if (k === "liftGuard") return actors[active].guard.lift();
   if (k === "releaseGuard") return actors[active].guard.release();
   if (rescue.active || story.busy) return;
@@ -523,7 +525,7 @@ const title = welcome(
   },
   () => {
     // Keep the previous slot intact until the new hero's name is confirmed.
-    save(actors, active, journal, clock, "replace");
+    if (save(actors, active, journal, clock, "replace")) newAlbum();
     select(active);
   },
 );
@@ -549,7 +551,13 @@ const cancelPointer = scenePointer(
   scenery,
   selectActor,
   (point, cloud) => {
-    if (stores.busy || travel.busy || paused() || actors[active].sleeping)
+    if (
+      story.busy ||
+      stores.busy ||
+      travel.busy ||
+      paused() ||
+      actors[active].sleeping
+    )
       return;
     walk.start(actors[active], point, others, cloud);
     if (walk.target) audio.tap();
@@ -623,7 +631,7 @@ function frame(now: number) {
     orbit,
     action,
     map.controls,
-    story.diningPad,
+    story.eventPad,
   );
   if (!title.open) {
     const guardian = enemy.pack.find(
@@ -692,6 +700,26 @@ function frame(now: number) {
     return;
   }
   time += dt;
+  const raid = story.night;
+  if (raid) {
+    walk.cancel();
+    if (scope.active) scope.close();
+    enemy.reset();
+    const hero = actors[active];
+    others = stationary();
+    statusHud.update(hero.vitals, dt);
+    updateCombatHud(hero, dt, false, false);
+    if (raid.indoors) raid.drawRoom(expose);
+    else {
+      orbit.center.copy(hero.pos);
+      light.update(clock.minutes, hero.pos, hero.layer, orbit.distance);
+      landscape(raid.camera);
+      draw(raid.camera);
+    }
+    takePhoto(canvas, raid.stage, raid.time, dt);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (!travel.busy) {
     clock.advance(elapsed);
     for (const actor of actors) {
@@ -933,21 +961,11 @@ function frame(now: number) {
     for (const tuft of actor.model.pile) tuft.visible = detailed;
   }
 
-  if (story.lodging) {
-    // The camera stays outside as the party spends the night behind the screens.
-    const guests = actors.filter(
-      (a) => a.model.root.visible && a.pos.distanceTo(hero.pos) < 4,
-    );
-    for (const guest of guests) guest.model.root.visible = false;
-    draw(viewCamera);
-    for (const guest of guests) guest.model.root.visible = true;
-  } else {
-    const visible = hero.model.root.visible;
-    if (scope.active) hero.model.root.visible = false;
-    draw(viewCamera);
-    scope.drawHands(renderer);
-    hero.model.root.visible = visible;
-  }
+  const visible = hero.model.root.visible;
+  if (scope.active) hero.model.root.visible = false;
+  draw(viewCamera);
+  scope.drawHands(renderer);
+  hero.model.root.visible = visible;
   hero.pos.sub(displacement);
   requestAnimationFrame(frame);
 }
@@ -958,6 +976,9 @@ requestAnimationFrame((now) => {
 if (import.meta.env.DEV)
   Object.assign(window, {
     game: {
+      get night() {
+        return story.night;
+      },
       scope,
       enemy,
       clock,

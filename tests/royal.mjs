@@ -5,6 +5,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1100, height: 700 },
   });
+  await page.route("**/__dual-sense", (r) => r.fulfill({ status: 204 }));
   const errors = [];
   page.on("pageerror", (e) => {
     console.error(e.message);
@@ -49,7 +50,7 @@ try {
     await page.waitForFunction(
       ([k, n]) => JSON.parse(localStorage.getItem(k)).chapterStep === n,
       [key, n],
-      { timeout: 35000 },
+      { timeout: 85000 },
     );
     console.log("Step", n);
   };
@@ -171,23 +172,75 @@ try {
   await wait(2300);
   await visit(183, -95.7);
   await interact(15);
-  await wait(1100);
-  await shot("guest");
-  await page.waitForFunction(() =>
-    document.querySelector(".story-caption").textContent.includes("窗外"),
+  const atNight = (step, t) =>
+    page.waitForFunction(
+      ([step, t]) => game.night?.stage === step && game.night.time >= t,
+      [step, t],
+      { timeout: 90000 },
+    );
+  await atNight(15, -1.03);
+  assert(
+    await page.evaluate(
+      () =>
+        game.actors[0].pose.recline > 0.95 &&
+        game.actors.slice(1).every((a) => a.pose.recline < 0.3),
+    ),
   );
-  await wait(950);
-  await shot("eyes");
-  await step(16);
-  await battle(16, "lamp");
-  await battle(17, "fox");
+  await atNight(15, 1.68);
+  assert(
+    await page.evaluate(() => game.actors.every((a) => a.pose.recline > 0.98)),
+  );
+  await shot("guest");
+  await atNight(15, 4.72);
+  await shot("scorpion");
+  await atNight(15, 6.45);
+  await shot("wake");
+  await atNight(15, 8.84);
+  await shot("venom");
+  await page.keyboard.press("x");
   await page.waitForFunction(
     () =>
+      document.querySelector(".night-raid output").textContent === "反擊成功",
+  );
+  await atNight(15, 9.97);
+  await page.keyboard.press("z");
+  await page.waitForFunction(
+    () => document.querySelector(".night-raid output").textContent === "閃過了",
+  );
+  await page.keyboard.down("c");
+  await atNight(15, 13.5);
+  assert.equal(await state(), 15);
+  assert(
+    await page.evaluate(
+      () => game.actors[0].vitals.hp >= 95 && game.actors[0].vitals.hp < 100,
+    ),
+  );
+  await page.keyboard.down("ArrowUp");
+  await step(16);
+  await page.keyboard.up("ArrowUp");
+  await atNight(16, 0.65);
+  await shot("escape");
+  await atNight(16, 3.76);
+  await shot("siege");
+  assert.equal(
+    await page.evaluate(
+      () =>
+        game.actors[0].model.root.parent
+          .getObjectByName("聽楓宿・毒蠍夜襲")
+          .children.filter((o) => o.name === "黑甲毒蠍" && o.visible).length,
+    ),
+    10,
+  );
+  await atNight(17, 2.97);
+  await shot("crossfire");
+  await atNight(18, 2.7);
+  await page.keyboard.up("c");
+  assert(
+    await page.evaluate(() =>
       game.actors[0].model.root.parent
-        .getObjectByName("月兔御守")
+        .getObjectByName("月光結界")
         ?.children.some((o) => o.isPointLight && o.intensity >= 32),
-    null,
-    { timeout: 30000 },
+    ),
   );
   await together();
   await shot("rescue");
@@ -203,6 +256,28 @@ try {
   await start();
   await step(19);
   assert.deepEqual(await stats(), boosted);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("e");
+  await page.locator(".menu-row").filter({ hasText: "榻榻米上的黑影" }).click();
+  await page.waitForFunction(
+    () => document.querySelector(".maple-album img")?.naturalWidth > 100,
+  );
+  const photo = () => page.locator(".maple-album img").getAttribute("alt");
+  assert.equal(await photo(), "第一個進入夢鄉");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await photo(), "聽楓宿的三張床");
+  await page.waitForFunction(
+    () => document.querySelector(".maple-album img")?.naturalWidth > 100,
+  );
+  const prints = await page.evaluate(() =>
+    Object.values(
+      JSON.parse(localStorage.getItem("BrBearStar.mapleAlbum")),
+    ).map((value) => value.length),
+  );
+  assert.equal(prints.length, 9);
+  assert(prints.every((size) => size > 12000));
+  await shot("album");
+  await page.keyboard.press("Tab");
   assert.deepEqual(errors, []);
   console.log("All trials, knighting, shrine, night battle and rescue passed");
 } finally {
